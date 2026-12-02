@@ -1,0 +1,55 @@
+{
+  "name": "elevate-lms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Elevate LMS by Axeno - multi-tenant learning, engagement and competitive excellence platform (web + Android) on Vercel + Supabase",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:admin": "tsx scripts/create-admin.ts",
+    "verify": "npm run typecheck && npm test && npm run build",
+    "android:sync": "cd mobile && npx cap sync android",
+    "android:open": "cd mobile && npx cap open android",
+    "test:integration": "vitest run tests/integration"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "@xyflow/react": "^12.12.1",
+    "clsx": "^2.1.1",
+    "fast-xml-parser": "^4.5.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.468.0",
+    "mammoth": "^1.13.0",
+    "next": "^15.5.29",
+    "nodemailer": "^6.10.1",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "recharts": "^2.15.4",
+    "unpdf": "^0.12.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "postcss": "^8.5.34",
+    "tailwindcss": "3.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

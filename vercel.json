@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["bom1"],
+  "crons": [
+    { "path": "/api/cron/reminders", "schedule": "31 3 * * *" },
+    { "path": "/api/cron/dispatch", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/competitions", "schedule": "*/5 * * * *" }
+  ]
+}

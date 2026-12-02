@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="SUV side profile for the six-point walkaround">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F6"/><stop offset="1" stop-color="#DCE3EA"/></linearGradient>
+  <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4D5E"/><stop offset="1" stop-color="#1D2933"/></linearGradient></defs>
+  <rect width="1200" height="600" fill="url(#sky)"/><rect y="470" width="1200" height="130" fill="#C9CFD6"/><ellipse cx="600" cy="478" rx="470" ry="18" fill="#0003"/>
+  <path d="M170 410 L190 330 Q205 300 250 292 L370 280 L470 190 Q490 172 525 170 L860 170 Q900 172 925 200 L1000 280 L1040 292 Q1070 300 1072 330 L1075 410 Q1075 430 1050 432 L160 432 Q150 430 170 410 Z" fill="url(#body)"/>
+  <path d="M495 200 L520 186 L690 186 L690 280 L400 284 Z" fill="#9FB4C7" opacity=".9"/><path d="M705 186 L860 186 Q885 188 900 206 L960 280 L705 280 Z" fill="#9FB4C7" opacity=".9"/>
+  <rect x="690" y="186" width="15" height="96" fill="#1D2933"/><rect x="235" y="330" width="90" height="16" rx="6" fill="#E8EDF2"/><rect x="1015" y="322" width="44" height="22" rx="6" fill="#C0392B"/>
+  <circle cx="330" cy="432" r="74" fill="#151B22"/><circle cx="330" cy="432" r="40" fill="#8A97A4"/><circle cx="330" cy="432" r="12" fill="#151B22"/>
+  <circle cx="900" cy="432" r="74" fill="#151B22"/><circle cx="900" cy="432" r="40" fill="#8A97A4"/><circle cx="900" cy="432" r="12" fill="#151B22"/>
+  <path d="M560 300 h70" stroke="#E8EDF2" stroke-width="6" stroke-linecap="round"/><path d="M760 300 h70" stroke="#E8EDF2" stroke-width="6" stroke-linecap="round"/>
+  <rect x="455" y="160" width="430" height="10" rx="4" fill="#26323D"/>
+</svg>

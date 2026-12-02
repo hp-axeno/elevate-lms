@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-bg text-ink font-body antialiased; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, .heading { @apply font-heading; letter-spacing: .04em; font-weight: 400; }
+  h3 { letter-spacing: .02em; font-weight: 500; }
+  .caps { text-transform: var(--heading-case); letter-spacing: .14em; }            /* H1: tracking 0.14em */
+  h2.caps, h2 .caps { letter-spacing: .1em; }                                     /* H2: tracking 0.10em */
+  :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
+  ::selection { background: rgb(var(--c-accent) / .2); }
+}
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-brand; }                    /* guidelines §7.2: 1px line, panel fill, flat */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-brand px-[18px] h-[42px] text-[15px] font-semibold transition
+         disabled:opacity-50 disabled:cursor-not-allowed select-none whitespace-nowrap; }
+  .btn-primary { @apply btn bg-primary text-primary-fg border border-primary hover:opacity-90 hover:-translate-y-px active:scale-[.98]; }
+  .btn-accent { @apply btn bg-accent text-accent-fg border border-accent hover:opacity-90 hover:-translate-y-px active:scale-[.98]; }
+  .btn-outline { @apply btn border border-ink text-ink hover:bg-ink/5; }
+  .btn-ghost { @apply btn text-ink hover:bg-ink/5; }
+  .btn-danger { @apply btn border border-danger text-danger bg-transparent hover:bg-danger/10; }   /* destructive: outlined, in the error colour */
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+  .input { @apply w-full h-10 rounded-brand border border-line bg-bg px-3 text-sm text-ink placeholder:text-muted
+           focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent; }
+  textarea.input { @apply h-auto py-2; }
+  .label { @apply block text-xs font-medium text-muted mb-1 uppercase tracking-wider; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .eyebrow { @apply text-[11px] uppercase tracking-[.18em] text-muted font-medium; }
+  .tbl { @apply w-full text-sm; }
+  .tbl th { @apply text-left font-semibold text-muted text-xs px-3 py-2.5 border-b border-line; }
+  .tbl td { @apply px-3 py-2.5 border-b border-line/70 align-middle; }
+  .tbl tr:hover td { @apply bg-ink/[.02]; }
+  .game-gradient { background: linear-gradient(135deg, rgb(var(--c-game-1)), rgb(var(--c-game-2))); }
+  .skeleton { @apply rounded-brand bg-ink/5; background-image: linear-gradient(90deg, transparent, rgb(var(--c-surface) / .7), transparent); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+}
+
+/* Motion respects tenant setting, user switch and OS preference (NF-22). */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Lesson slides: sentence case, 28-36px, at most two lines; scale down on short viewports instead of overflowing. */
+.slide-h { font-family: var(--font-heading); font-weight: 300; text-transform: none; letter-spacing: .005em; line-height: 1.15; font-size: clamp(1.75rem, 1.35rem + 1.2vw, 2.25rem);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-height: 600px) {
+  .slide-h { font-size: clamp(1.25rem, 5vh, 1.625rem); }
+  .slide-pad { padding-top: .75rem !important; padding-bottom: .75rem !important; }
+}
+
+/* Warning TEXT uses an auto-darkened ink so it reaches 4.5:1 (guidelines §12.2); fills and borders keep the warning colour. */
+.text-warning { color: rgb(var(--c-warning-ink, var(--c-warning)) / var(--tw-text-opacity, 1)); }

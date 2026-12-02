@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">JLR Excellence</string>
+    <string name="title_activity_main">JLR Excellence</string>
+    <string name="package_name">com.axeno.elevate</string>
+    <string name="custom_url_scheme">com.axeno.elevate</string>
+</resources>

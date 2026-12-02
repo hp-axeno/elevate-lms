@@ -1,0 +1,11 @@
+# Minimal Supabase CLI config. `supabase link --project-ref <ref>` then `supabase db push`.
+project_id = "elevate-lms"
+[api]
+schemas = ["public"]
+[auth]
+site_url = "https://your-app.vercel.app"
+additional_redirect_urls = ["https://your-app.vercel.app/auth/callback", "capacitor://localhost", "http://localhost:3000/auth/callback"]
+[auth.email]
+enable_confirmations = false
+[auth.password]
+min_length = 10

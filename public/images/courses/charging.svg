@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Electric vehicle charging at a home wall box and a public rapid charger">
+  <rect width="1200" height="600" fill="#F1F4F7"/><rect y="470" width="1200" height="130" fill="#D5DBE1"/>
+  <rect x="80" y="150" width="120" height="190" rx="14" fill="#27455C"/><rect x="100" y="175" width="80" height="40" rx="6" fill="#7FB8E3"/><circle cx="140" cy="270" r="22" fill="#E8EDF2"/>
+  <path d="M200 280 C 300 300, 320 420, 420 380" stroke="#1E1E1E" stroke-width="8" fill="none"/>
+  <path d="M380 410 L400 350 Q410 325 450 320 L560 312 L640 250 Q655 240 680 240 L900 240 Q925 242 945 262 L1000 312 L1030 320 Q1055 326 1056 350 L1058 410 Q1058 428 1036 430 L395 430 Q382 428 380 410 Z" fill="#3A4D5E"/>
+  <circle cx="500" cy="432" r="58" fill="#151B22"/><circle cx="500" cy="432" r="30" fill="#8A97A4"/><circle cx="930" cy="432" r="58" fill="#151B22"/><circle cx="930" cy="432" r="30" fill="#8A97A4"/>
+  <path d="M660 258 L690 250 L820 250 L820 312 L590 314 Z" fill="#9FB4C7"/><path d="M830 250 L900 250 Q915 252 925 266 L965 312 L830 312 Z" fill="#9FB4C7"/>
+  <rect x="1080" y="120" width="90" height="320" rx="10" fill="#1E1E1E"/><rect x="1095" y="145" width="60" height="70" rx="4" fill="#4FD1A5"/><text x="1125" y="190" font-family="Arial" font-size="26" fill="#1E1E1E" text-anchor="middle">DC</text>
+  <path d="M1080 330 C 1060 360, 1060 380, 1045 360" stroke="#1E1E1E" stroke-width="8" fill="none"/>
+  <text x="140" y="380" font-family="Arial" font-size="22" fill="#27455C" text-anchor="middle">AC wall box</text><text x="1125" y="470" font-family="Arial" font-size="22" fill="#1E1E1E" text-anchor="middle">Rapid DC</text>
+</svg>

@@ -1,0 +1,162 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X } from 'lucide-react';
+import { supabaseBrowser } from '@/lib/supabase/client';
+import { cn, relTime } from '@/lib/utils';
+import { Avatar } from './ui';
+import { GlobalSearch } from './global-search';
+import { registerPush, initNativeShell } from '@/lib/native';
+
+const ICONS = { home: Home, compass: Compass, trophy: Trophy, calendar: Calendar, user: User, users: Users, chart: BarChart3, layers: Layers, sparkles: Sparkles, check: CheckSquare, settings: Settings, flag: Flag };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
+type Me = { id: string; name: string; avatar: string | null; xp: number; level: number; streak: number; title: string };
+type Notif = { id: string; title: string; body: string; link: string | null; read_at: string | null; created_at: string; kind: string };
+
+export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; branding: { product_name: string; logo_url: string | null; logo_dark_url: string | null }; me: Me; perms: string[]; children: React.ReactNode }) {
+  const path = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [items, setItems] = useState<Notif[]>([]);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const on = () => setOffline(false); const off = () => setOffline(true);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    const stop = initNativeShell(setOffline);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); stop(); };
+  }, []);
+  const unread = items.filter((i) => !i.read_at).length;
+  const groups = [...new Set(nav.map((n) => n.group))];
+  // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
+  const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
+  const active = (href: string) => href === best;
+
+  useEffect(() => {
+    const sb = supabaseBrowser();
+    const load = () => sb.from('notifications').select('id,title,body,link,read_at,created_at,kind').order('created_at', { ascending: false }).limit(30).then(({ data }) => setItems((data as Notif[]) ?? []));
+    load();
+    const ch = sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, load).subscribe();
+    registerPush().catch(() => undefined);
+    return () => { sb.removeChannel(ch); };
+  }, [me.id]);
+  useEffect(() => { setDrawer(false); setOpen(false); }, [path]);
+
+  async function markAll() {
+    const sb = supabaseBrowser();
+    await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+    setItems((x) => x.map((i) => ({ ...i, read_at: i.read_at ?? new Date().toISOString() })));
+  }
+  async function signOut() { await supabaseBrowser().auth.signOut(); router.push('/login'); router.refresh(); }
+
+  const Logo = () => (
+    <Link href="/home" className="flex items-center gap-2" aria-label={branding.product_name}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {branding.logo_url ? <><img src={branding.logo_url} alt={branding.product_name} className="h-7 w-auto dark:hidden" /><img src={branding.logo_dark_url || branding.logo_url} alt="" className="h-7 w-auto hidden dark:block" /></>
+        : <span className="font-heading caps text-lg">{branding.product_name}</span>}
+    </Link>
+  );
+
+  const SideNav = () => (
+    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="Main">
+      {groups.map((g) => (
+        <div key={g}>
+          <p className="eyebrow px-3 mb-2">{g}</p>
+          {nav.filter((n) => n.group === g).map((n) => {
+            const I = ICONS[n.icon];
+            return (
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
+                className={cn('flex items-center gap-3 px-3 py-2 rounded-brand text-sm transition', active(n.href) ? 'bg-primary text-primary-fg' : 'text-ink/80 hover:bg-ink/5')}>
+                <I className="h-4 w-4" />{n.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen flex">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-surface sticky top-0 h-screen">
+        <div className="h-16 flex items-center px-6 border-b border-line"><Logo /></div>
+        <SideNav />
+        <div className="p-3 border-t border-line">
+          <button onClick={signOut} className="btn-ghost w-full justify-start text-muted"><LogOut className="h-4 w-4" />Sign out</button>
+        </div>
+      </aside>
+
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
+          <aside className="absolute left-0 top-0 bottom-0 w-72 bg-surface flex flex-col animate-rise">
+            <div className="h-16 flex items-center justify-between px-5 border-b border-line"><Logo /><button className="btn-ghost btn-sm" onClick={() => setDrawer(false)} aria-label="Close menu"><X className="h-4 w-4" /></button></div>
+            <SideNav />
+            <div className="p-3 border-t border-line"><button onClick={signOut} className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" />Sign out</button></div>
+          </aside>
+        </div>
+      )}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="h-16 sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="flex items-center gap-3">
+            <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
+            <div className="lg:hidden"><Logo /></div>
+            <GlobalSearch perms={perms} />
+          </div>
+          <div className="flex items-center gap-2 md:gap-4">
+            <Link href="/me" className="hidden sm:flex items-center gap-3 text-xs">
+              <span className="chip bg-warning/15 text-warning" title="Daily streak"><Flame className="h-3.5 w-3.5" />{me.streak}</span>
+              <span className="chip bg-accent/10 text-accent" title="Level and XP">L{me.level} · {me.xp.toLocaleString()} XP</span>
+            </Link>
+            <div className="relative">
+              <button className="btn-ghost btn-sm relative" onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>
+                <Bell className="h-5 w-5" />
+                {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-danger text-white text-[10px] flex items-center justify-center px-1 animate-pop">{unread > 9 ? '9+' : unread}</span>}
+              </button>
+              {open && (
+                <div className="absolute right-0 mt-2 w-[min(92vw,380px)] card shadow-lift z-50 animate-rise">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+                    <p className="font-medium text-sm">Notifications</p>
+                    {unread > 0 && <button className="text-xs text-accent" onClick={markAll}>Mark all read</button>}
+                  </div>
+                  <ul className="max-h-[60vh] overflow-y-auto divide-y divide-line">
+                    {items.length === 0 && <li className="p-6 text-sm text-muted text-center">You are all caught up.</li>}
+                    {items.map((n) => (
+                      <li key={n.id}>
+                        <Link href={n.link || '#'} onClick={() => { setOpen(false); if (!n.read_at) supabaseBrowser().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => undefined); }}
+                          className={cn('block px-4 py-3 hover:bg-ink/5', !n.read_at && 'bg-accent/5')}>
+                          <p className="text-sm font-medium">{n.title}</p>
+                          {n.body && <p className="text-xs text-muted mt-0.5 line-clamp-2">{n.body}</p>}
+                          <p className="text-[11px] text-muted mt-1">{relTime(n.created_at)}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <Link href="/me" className="flex items-center gap-2" aria-label="My profile">
+              <Avatar name={me.name} url={me.avatar} size={34} />
+              <span className="hidden md:block text-sm leading-tight"><span className="block font-medium">{me.name}</span><span className="block text-[11px] text-muted max-w-[180px] truncate">{me.title}</span></span>
+            </Link>
+          </div>
+        </header>
+        {offline && <div role="status" className="bg-warning text-white text-sm text-center py-1.5">You are offline. Your progress is saved; quiz answers are sent when you reconnect.</div>}
+        <main className="flex-1 px-4 md:px-8 py-6 pb-28 lg:pb-10 max-w-[1400px] w-full mx-auto">{children}</main>
+      </div>
+
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
+        {nav.filter((n) => n.group === 'Learn').slice(0, 5).map((n) => {
+          const I = ICONS[n.icon];
+          return (
+            <Link key={n.href} href={n.href} className={cn('flex flex-col items-center gap-0.5 py-2 text-[11px]', active(n.href) ? 'text-ink' : 'text-muted')}>
+              <I className={cn('h-5 w-5', active(n.href) && 'animate-pop')} />{n.label.split(' ')[0]}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

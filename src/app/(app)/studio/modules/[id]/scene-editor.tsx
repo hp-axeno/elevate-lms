@@ -1,0 +1,169 @@
+'use client';
+import { useState } from 'react';
+import { AlignLeft, ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown, Columns2, Copy, GripVertical, HelpCircle, Hash, Heading, Image as ImageIcon, Lightbulb, List, ListOrdered, MapPin, MessageSquare, Plus, Quote, RotateCw, Sparkles, Trash2, Video, Wand2, GitCommitHorizontal } from 'lucide-react';
+import type { ModuleContent, Scene, SceneType } from '@/lib/types';
+import { SceneView } from '@/components/scene-view';
+import { Field, Menu, Spinner, toast, Select, useConfirm, type MenuItem } from '@/components/ui';
+import { cn, uid } from '@/lib/utils';
+
+const TYPES: { type: SceneType; label: string }[] = [
+  { type: 'title', label: 'Title' }, { type: 'text', label: 'Text' }, { type: 'bullets', label: 'Key points' }, { type: 'callout', label: 'Callout' },
+  { type: 'stat', label: 'Big number' }, { type: 'comparison', label: 'Comparison' }, { type: 'scenario', label: 'Scenario' }, { type: 'quote', label: 'Quote' },
+  { type: 'image', label: 'Image' }, { type: 'video', label: 'Video' },
+  { type: 'flipcards', label: 'Flip cards' }, { type: 'accordion', label: 'Accordion' }, { type: 'steps', label: 'Process steps' }, { type: 'timeline', label: 'Timeline' },
+  { type: 'hotspot', label: 'Image hotspots' }, { type: 'knowledge_check', label: 'Knowledge check' },
+];
+const TYPE_ICON: Record<SceneType, React.ComponentType<{ className?: string }>> = {
+  title: Heading, text: AlignLeft, bullets: List, callout: Lightbulb, stat: Hash, comparison: Columns2, scenario: MessageSquare, quote: Quote, image: ImageIcon, video: Video,
+  flipcards: RotateCw, accordion: ChevronsUpDown, steps: ListOrdered, timeline: GitCommitHorizontal, hotspot: MapPin, knowledge_check: HelpCircle,
+};
+const CARD_LABELS: Partial<Record<SceneType, [string, string]>> = { flipcards: ['Front', 'Back'], accordion: ['Heading', 'Detail'], steps: ['Step', 'Detail'], timeline: ['When', 'What happened'] };
+const blank = (type: SceneType): Scene => ({
+  id: uid('s'), type, title: TYPES.find((t) => t.type === type)!.label, animation: 'rise',
+  ...(type === 'bullets' ? { bullets: ['First point', 'Second point'] } : {}),
+  ...(type === 'stat' ? { stat: { value: '100%', label: 'Describe the number' } } : {}),
+  ...(type === 'comparison' ? { columns: [{ heading: 'Option A', points: ['Point'] }, { heading: 'Option B', points: ['Point'] }] } : {}),
+  ...(type === 'scenario' ? { body: 'Describe a realistic situation…', choices: [{ id: uid('c'), text: 'Best response', feedback: 'Why it works', best: true }, { id: uid('c'), text: 'Weaker response', feedback: 'Why it falls short' }] } : {}),
+  ...(['text', 'callout', 'quote', 'title'].includes(type) ? { body: 'Write here…' } : {}),
+  ...(['flipcards', 'accordion', 'steps', 'timeline'].includes(type) ? { cards: [{ id: uid('k'), front: 'First', back: 'Explain it here' }, { id: uid('k'), front: 'Second', back: 'Explain it here' }, { id: uid('k'), front: 'Third', back: 'Explain it here' }] } : {}),
+  ...(type === 'hotspot' ? { image_url: '', hotspots: [{ id: uid('h'), x: 30, y: 40, label: 'Feature', detail: 'Describe what the learner should notice' }] } : {}),
+  ...(type === 'knowledge_check' ? { title: 'Quick check', check: { prompt: 'Ask a question to check understanding', options: [{ id: uid('o'), text: 'Correct answer', correct: true, feedback: 'Yes, because…' }, { id: uid('o'), text: 'Plausible wrong answer', feedback: 'Not quite, because…' }] } } : {}),
+});
+
+export function SceneEditor({ content, onChange, sources }: { content: ModuleContent; onChange: (c: ModuleContent) => void; sources?: ModuleContent['sources'] }) {
+  const { confirm, node } = useConfirm();
+  const [sel, setSel] = useState(0); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
+  const scenes = content.scenes; const s = scenes[sel];
+  const put = (list: Scene[]) => onChange({ ...content, scenes: list });
+  const patch = (p: Partial<Scene>) => { put(scenes.map((x, i) => (i === sel ? { ...x, ...p } : x))); setPreview((n) => n + 1); };
+  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= scenes.length) return; const l = [...scenes]; [l[i], l[j]] = [l[j]!, l[i]!]; put(l); setSel(j); };
+  function reorder(from: number, to: number) { if (from === to || to < 0 || to >= scenes.length) return; const l = [...scenes]; const [x] = l.splice(from, 1); l.splice(to, 0, x!); put(l); setSel(to); setPreview((n) => n + 1); }
+  async function removeScene() {
+    if (!s || scenes.length <= 1) return;
+    if (!(await confirm(`Delete scene ${sel + 1}${s.title ? ` “${s.title}”` : ''}? You can restore an earlier version from the Versions tab.`, true))) return;
+    put(scenes.filter((_, i) => i !== sel)); setSel(Math.max(0, sel - 1)); setPreview((n) => n + 1);
+  }
+  const sceneMenu: MenuItem[] = [
+    { key: 'up', label: 'Move up', icon: <ArrowUp className="h-4 w-4" />, disabled: sel === 0, onClick: () => move(sel, -1) },
+    { key: 'down', label: 'Move down', icon: <ArrowDown className="h-4 w-4" />, disabled: sel >= scenes.length - 1, onClick: () => move(sel, 1) },
+    { key: 'dup', label: 'Duplicate', icon: <Copy className="h-4 w-4" />, onClick: () => { if (!s) return; put([...scenes.slice(0, sel + 1), { ...s, id: uid('s') }, ...scenes.slice(sel + 1)]); setSel(sel + 1); setPreview((n) => n + 1); } },
+    { key: 'del', label: 'Delete scene…', icon: <Trash2 className="h-4 w-4" />, danger: true, dividerBefore: true, disabled: scenes.length <= 1, onClick: removeScene },
+  ];
+  const aiMenu: MenuItem[] = ['Make it shorter', 'Make it more engaging', 'Simplify the language', 'Turn into key points', 'Add a realistic example'].map((t) => ({ key: t, label: t, icon: <Wand2 className="h-4 w-4" />, disabled: ai, onClick: () => touchUp(t) }));
+  async function touchUp(instruction: string) {
+    if (!s) return; setAi(true);
+    const r = await fetch('/api/ai/touchup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scene: s, instruction }) });
+    const j = await r.json(); setAi(false);
+    if (!r.ok) return toast.error(j.error); patch(j.scene); toast.success('Scene updated. Review before saving.');
+  }
+  return (
+    <div className="grid lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_minmax(0,400px)_minmax(0,1fr)] gap-4">
+      {node}
+      <div className="card p-2 h-fit lg:sticky lg:top-20" aria-label="Scenes">
+        <ol className="space-y-0.5 max-h-48 lg:max-h-[60vh] overflow-auto">
+          {scenes.map((x, i) => {
+            const Icon = TYPE_ICON[x.type] ?? AlignLeft;
+            return (
+              <li key={x.id} draggable onDragStart={(e) => { setDragFrom(i); e.dataTransfer.effectAllowed = 'move'; }} onDragOver={(e) => { e.preventDefault(); setDragOver(i); }} onDragEnd={() => { setDragFrom(null); setDragOver(null); }}
+                onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) reorder(dragFrom, i); setDragFrom(null); setDragOver(null); }}
+                className={cn('flex items-center rounded-brand', dragOver === i && dragFrom !== null && dragFrom !== i && 'ring-2 ring-accent/50', dragFrom === i && 'opacity-50')}>
+                <span className="px-1 text-muted cursor-grab shrink-0" aria-hidden title="Drag to reorder"><GripVertical className="h-4 w-4" /></span>
+                <button onClick={() => { setSel(i); setPreview((n) => n + 1); }} aria-current={i === sel}
+                  onKeyDown={(e) => { if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); reorder(i, i - 1); } if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); reorder(i, i + 1); } }}
+                  className={cn('flex-1 min-w-0 text-left px-2 py-2 rounded-brand text-sm flex items-center gap-2', i === sel ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')}>
+                  <span className="text-xs opacity-60 w-5 tabular-nums shrink-0">{i + 1}</span><span className="flex-1 truncate">{x.title || TYPES.find((t) => t.type === x.type)?.label || x.type}</span>
+                  <Icon className="h-3.5 w-3.5 opacity-60 shrink-0" /><span className="sr-only">{x.type}</span></button>
+              </li>);
+          })}
+        </ol>
+        <p className="hidden lg:block text-[11px] text-muted px-2 pt-2">Drag to reorder, or Alt + ↑/↓.</p>
+        <button className="btn-outline btn-sm w-full mt-2" aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus className="h-3.5 w-3.5" />Add scene</button>
+        {adding && <div className="grid grid-cols-2 gap-1 mt-2" role="menu" aria-label="Scene types">{TYPES.map((t) => { const Icon = TYPE_ICON[t.type]; return <button role="menuitem" key={t.type} className="btn-ghost btn-sm justify-start" onClick={() => { put([...scenes.slice(0, sel + 1), blank(t.type), ...scenes.slice(sel + 1)]); setSel(sel + 1); setPreview((n) => n + 1); setAdding(false); }}><Icon className="h-3.5 w-3.5" />{t.label}</button>; })}</div>}
+      </div>
+      {s ? (
+        <div className="card p-4 space-y-3 h-fit">
+          <div className="flex items-end gap-2">
+            <Field label="Type" className="flex-1 min-w-0"><Select value={s.type} onChange={(e) => patch({ ...blank(e.target.value as SceneType), id: s.id, title: s.title, ...(e.target.value === 'knowledge_check' ? { title: 'Quick check' } : {}) })} aria-label="Scene type">{TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</Select></Field>
+            <Menu items={sceneMenu} label="Scene actions" className="!h-10 !px-3" />
+          </div>
+          <Field label="Heading"><input className="input" value={s.title ?? ''} onChange={(e) => patch({ title: e.target.value })} /></Field>
+          {['title', 'text', 'callout', 'quote', 'scenario', 'image', 'hotspot'].includes(s.type) && s.type !== 'hotspot' && <Field label={s.type === 'scenario' ? 'Situation' : 'Body'}><textarea className="input" rows={5} value={s.body ?? ''} onChange={(e) => patch({ body: e.target.value })} /></Field>}
+          {s.type === 'bullets' && <Field label="Points (one per line)"><textarea className="input" rows={6} value={(s.bullets ?? []).join('\n')} onChange={(e) => patch({ bullets: e.target.value.split('\n') })} /></Field>}
+          {s.type === 'stat' && <div className="grid grid-cols-2 gap-2"><Field label="Value"><input className="input" value={s.stat?.value ?? ''} onChange={(e) => patch({ stat: { value: e.target.value, label: s.stat?.label ?? '' } })} /></Field><Field label="Label"><input className="input" value={s.stat?.label ?? ''} onChange={(e) => patch({ stat: { value: s.stat?.value ?? '', label: e.target.value } })} /></Field></div>}
+          {s.cards && CARD_LABELS[s.type] && (
+            <div className="space-y-2"><span className="label">{TYPES.find((t) => t.type === s.type)?.label} ({s.cards.length})</span>
+              {s.cards.map((c, ci) => (
+                <div key={c.id} className="border border-line rounded-brand p-2 space-y-1">
+                  <div className="flex gap-1"><input className="input !h-8" aria-label={CARD_LABELS[s.type]![0]} placeholder={CARD_LABELS[s.type]![0]} value={c.front} onChange={(e) => patch({ cards: s.cards!.map((x, k) => (k === ci ? { ...x, front: e.target.value } : x)) })} />
+                    <button className="btn-ghost btn-sm" disabled={ci === 0} onClick={() => { const l = [...s.cards!]; [l[ci - 1], l[ci]] = [l[ci]!, l[ci - 1]!]; patch({ cards: l }); }} aria-label="Move up"><ArrowUp className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost btn-sm text-danger" disabled={s.cards!.length <= 1} onClick={() => patch({ cards: s.cards!.filter((_, k) => k !== ci) })} aria-label="Remove"><Trash2 className="h-3.5 w-3.5" /></button></div>
+                  <textarea className="input text-sm" rows={2} aria-label={CARD_LABELS[s.type]![1]} placeholder={CARD_LABELS[s.type]![1]} value={c.back} onChange={(e) => patch({ cards: s.cards!.map((x, k) => (k === ci ? { ...x, back: e.target.value } : x)) })} />
+                </div>))}
+              <button className="btn-ghost btn-sm" onClick={() => patch({ cards: [...s.cards!, { id: uid('k'), front: '', back: '' }] })}><Plus className="h-3.5 w-3.5" />Add</button>
+            </div>)}
+          {s.type === 'hotspot' && (
+            <div className="space-y-2">
+              <Field label="Image URL"><input className="input" value={s.image_url ?? ''} onChange={(e) => patch({ image_url: e.target.value })} placeholder="https://…" /></Field>
+              <span className="label">Markers (position in % from top-left)</span>
+              {s.hotspots?.map((h, hi) => (
+                <div key={h.id} className="border border-line rounded-brand p-2 space-y-1">
+                  <div className="flex gap-1 items-center"><span className="text-xs w-5">{hi + 1}</span><input className="input !h-8" placeholder="Label" value={h.label} onChange={(e) => patch({ hotspots: s.hotspots!.map((x, k) => (k === hi ? { ...x, label: e.target.value } : x)) })} />
+                    <button className="btn-ghost btn-sm text-danger" onClick={() => patch({ hotspots: s.hotspots!.filter((_, k) => k !== hi) })} aria-label="Remove marker"><Trash2 className="h-3.5 w-3.5" /></button></div>
+                  <textarea className="input text-sm" rows={2} placeholder="What the learner sees when they open it" value={h.detail} onChange={(e) => patch({ hotspots: s.hotspots!.map((x, k) => (k === hi ? { ...x, detail: e.target.value } : x)) })} />
+                  <div className="grid grid-cols-2 gap-2 text-xs"><label>X {h.x}%<input type="range" min={0} max={100} value={h.x} className="w-full" onChange={(e) => patch({ hotspots: s.hotspots!.map((x, k) => (k === hi ? { ...x, x: +e.target.value } : x)) })} /></label>
+                    <label>Y {h.y}%<input type="range" min={0} max={100} value={h.y} className="w-full" onChange={(e) => patch({ hotspots: s.hotspots!.map((x, k) => (k === hi ? { ...x, y: +e.target.value } : x)) })} /></label></div>
+                </div>))}
+              <button className="btn-ghost btn-sm" onClick={() => patch({ hotspots: [...(s.hotspots ?? []), { id: uid('h'), x: 50, y: 50, label: 'New marker', detail: '' }] })}><Plus className="h-3.5 w-3.5" />Marker</button>
+            </div>)}
+          {s.type === 'knowledge_check' && s.check && (
+            <div className="space-y-2">
+              <Field label="Question (not graded)"><textarea className="input" rows={2} value={s.check.prompt} onChange={(e) => patch({ check: { ...s.check!, prompt: e.target.value } })} /></Field>
+              <span className="label">Answers (tick the correct one)</span>
+              {s.check.options.map((o, oi) => (
+                <div key={o.id} className="border border-line rounded-brand p-2 space-y-1">
+                  <div className="flex gap-2 items-center"><input type="radio" name={`kc-${s.id}`} checked={!!o.correct} onChange={() => patch({ check: { ...s.check!, options: s.check!.options.map((x) => ({ ...x, correct: x.id === o.id })) } })} aria-label="Correct answer" />
+                    <input className="input !h-8" value={o.text} onChange={(e) => patch({ check: { ...s.check!, options: s.check!.options.map((x, k) => (k === oi ? { ...x, text: e.target.value } : x)) } })} />
+                    <button className="btn-ghost btn-sm" disabled={s.check!.options.length <= 2} onClick={() => patch({ check: { ...s.check!, options: s.check!.options.filter((_, k) => k !== oi) } })} aria-label="Remove answer"><Trash2 className="h-3.5 w-3.5" /></button></div>
+                  <input className="input !h-8 text-xs" placeholder="Feedback" value={o.feedback ?? ''} onChange={(e) => patch({ check: { ...s.check!, options: s.check!.options.map((x, k) => (k === oi ? { ...x, feedback: e.target.value } : x)) } })} />
+                </div>))}
+              <button className="btn-ghost btn-sm" onClick={() => patch({ check: { ...s.check!, options: [...s.check!.options, { id: uid('o'), text: 'Another answer', feedback: '' }] } })}><Plus className="h-3.5 w-3.5" />Answer</button>
+            </div>)}
+          {(s.type === 'image' || s.type === 'video') && <Field label={s.type === 'image' ? 'Image URL' : 'Video URL'}><input className="input" value={(s.type === 'image' ? s.image_url : s.media_url) ?? ''} onChange={(e) => patch(s.type === 'image' ? { image_url: e.target.value } : { media_url: e.target.value })} placeholder="https://…" /></Field>}
+          {s.type === 'comparison' && s.columns?.map((c, ci) => (
+            <div key={ci} className="border border-line rounded-brand p-2 space-y-2"><input className="input !h-8" value={c.heading} onChange={(e) => patch({ columns: s.columns!.map((x, k) => (k === ci ? { ...x, heading: e.target.value } : x)) })} />
+              <textarea className="input" rows={3} value={c.points.join('\n')} onChange={(e) => patch({ columns: s.columns!.map((x, k) => (k === ci ? { ...x, points: e.target.value.split('\n') } : x)) })} /></div>))}
+          {s.type === 'comparison' && <button className="btn-ghost btn-sm" onClick={() => patch({ columns: [...(s.columns ?? []), { heading: 'New column', points: [] }] })}><Plus className="h-3.5 w-3.5" />Column</button>}
+          {s.type === 'scenario' && (
+            <div className="space-y-2"><span className="label">Choices (tick the best one)</span>
+              {s.choices?.map((c, ci) => (
+                <div key={c.id} className="border border-line rounded-brand p-2 space-y-1">
+                  <div className="flex gap-2 items-center"><input type="radio" name="best" checked={!!c.best} onChange={() => patch({ choices: s.choices!.map((x) => ({ ...x, best: x.id === c.id })) })} aria-label="Best choice" />
+                    <input className="input !h-8" value={c.text} onChange={(e) => patch({ choices: s.choices!.map((x, k) => (k === ci ? { ...x, text: e.target.value } : x)) })} />
+                    <button className="btn-ghost btn-sm" onClick={() => patch({ choices: s.choices!.filter((_, k) => k !== ci) })} aria-label="Remove choice"><Trash2 className="h-3.5 w-3.5" /></button></div>
+                  <input className="input !h-8 text-xs" placeholder="Feedback" value={c.feedback} onChange={(e) => patch({ choices: s.choices!.map((x, k) => (k === ci ? { ...x, feedback: e.target.value } : x)) })} />
+                </div>))}
+              <button className="btn-ghost btn-sm" onClick={() => patch({ choices: [...(s.choices ?? []), { id: uid('c'), text: 'Another response', feedback: '' }] })}><Plus className="h-3.5 w-3.5" />Choice</button>
+            </div>
+          )}
+          <details className="group border-t border-line pt-3">
+            <summary className="flex items-center justify-between cursor-pointer select-none text-sm font-medium list-none [&::-webkit-details-marker]:hidden">Advanced<ChevronDown className="h-4 w-4 text-muted transition-transform group-open:rotate-180" aria-hidden /></summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Animation"><Select value={s.animation ?? 'rise'} onChange={(e) => patch({ animation: e.target.value as Scene['animation'] })}>{['fade', 'rise', 'zoom', 'slide'].map((a) => <option key={a}>{a}</option>)}</Select></Field>
+                <Field label="Source ref"><Select value={s.source_ref ?? ''} onChange={(e) => patch({ source_ref: e.target.value })}><option value="">—</option>{(sources ?? []).map((x) => <option key={x.ref} value={x.ref}>{x.ref}{x.location ? ` · ${x.location}` : ''}</option>)}</Select></Field>
+              </div>
+              {s.source_ref && sources?.find((x) => x.ref === s.source_ref) && <p className="text-xs text-muted border-l-2 border-accent pl-2">“{sources.find((x) => x.ref === s.source_ref)!.excerpt.slice(0, 280)}”</p>}
+            </div>
+          </details>
+          <div className="border-t border-line pt-3 flex items-center gap-2">
+            <Menu items={aiMenu} label="AI touch-up" align="left" className="!h-8 !px-3" trigger={<>{ai ? <Spinner /> : <Sparkles className="h-3.5 w-3.5" />}<span className="text-xs">AI touch-up</span><ChevronDown className="h-3.5 w-3.5" /></>} />
+            <span className="text-xs text-muted">Review the result before saving.</span>
+          </div>
+        </div>
+      ) : <p className="text-muted text-sm">Add a scene to begin.</p>}
+      <div className="card p-6 min-h-[420px] lg:col-span-2 xl:col-span-1 flex items-center overflow-hidden" aria-label="Live preview">
+        {s && <SceneView key={s.id + preview} scene={s} />}
+      </div>
+    </div>
+  );
+}

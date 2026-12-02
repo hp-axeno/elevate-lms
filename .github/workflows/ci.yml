@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['54322:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Migrations apply cleanly
+        run: PGPASSWORD=postgres psql -h localhost -p 54322 -U postgres -v ON_ERROR_STOP=1 -q -f tests/ci/bootstrap.sql && for f in supabase/migrations/*.sql; do PGPASSWORD=postgres psql -h localhost -p 54322 -U postgres -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - run: npm run build
+        env: { NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co, NEXT_PUBLIC_SUPABASE_ANON_KEY: ci }

@@ -1,0 +1,33 @@
+# dependencies and build output
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets and machine-specific state: NEVER commit these
+.env
+.env.*
+!.env.example
+.vercel
+supabase/.temp
+supabase/.branches
+supabase/.env
+.seeded
+
+# editors, OS, logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Android app
+mobile/node_modules
+mobile/android/app/build
+mobile/android/app/release
+mobile/android/.gradle
+mobile/android/local.properties
