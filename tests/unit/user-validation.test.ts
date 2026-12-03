@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CreateUserSchema, firstInvalid, validateNewUser, type NewUserForm } from '@/lib/users/validation';
+import { CreateUserSchema, ImportPasswordSchema, firstInvalid, validateNewUser, type NewUserForm } from '@/lib/users/validation';
 
 const ok: NewUserForm = { email: 'jane.doe@dealer.in', full_name: 'Jane Doe', job_title: '', unit_code: 'DL-S', roles: 'sales_consultant', manager_email: '', password: '' };
 
@@ -30,3 +30,13 @@ describe('Add user validation', () => {
     expect(CreateUserSchema.safeParse({ action: 'create', ...ok, unit_code: '' }).success).toBe(false);
   });
 });
+
+describe('Bulk import: optional temporary password', () => {
+  it('blank means "send invitations instead"', () => { expect(ImportPasswordSchema.safeParse('').success).toBe(true); expect(ImportPasswordSchema.parse('')).toBeUndefined(); expect(ImportPasswordSchema.parse(undefined)).toBeUndefined(); });
+  it('accepts a password of 10 to 72 characters', () => { expect(ImportPasswordSchema.parse('Abcdefghij')).toBe('Abcdefghij'); expect(ImportPasswordSchema.safeParse('x'.repeat(72)).success).toBe(true); });
+  it('rejects short and over-long passwords with a clear message', () => {
+    const short = ImportPasswordSchema.safeParse('short'); expect(short.success).toBe(false); if (!short.success) expect(short.error.issues[0]!.message).toBe('Password must be at least 10 characters.');
+    expect(ImportPasswordSchema.safeParse('x'.repeat(73)).success).toBe(false);
+  });
+});
+

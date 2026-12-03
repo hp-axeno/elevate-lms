@@ -149,16 +149,18 @@ function CreateUser({ open, onClose, units, roles, existingEmails, onDone, api }
 const TEMPLATE = [{ email: 'jane.doe@dealer.in', full_name: 'Jane Doe', job_title: 'Sales Consultant', unit_code: 'DL-S', roles: 'sales_consultant', manager_email: 'rohit@elevatelms.com', second_manager_email: '', employee_code: 'E1001', active: 'true' }];
 function ImportUsers({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [rows, setRows] = useState<Record<string, string>[]>([]); const [res, setRes] = useState<{ created: number; updated: number; deactivated: number; errors: { row: number; email: string; error: string }[] } | null>(null);
-  const [busy, setBusy] = useState(false); const [deact, setDeact] = useState(false); const [applied, setApplied] = useState(false);
+  const [busy, setBusy] = useState(false); const [deact, setDeact] = useState(false); const [applied, setApplied] = useState(false); const [pw, setPw] = useState('');
+  const pwErr = pw && pw.length < 10 ? 'At least 10 characters.' : pw.length > 72 ? 'At most 72 characters.' : null;
   async function run(dryRun: boolean) {
+    if (pwErr) return;
     setBusy(true);
-    const r = await fetch('/api/admin/users/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rows, dryRun, deactivateMissing: deact }) });
+    const r = await fetch('/api/admin/users/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rows, dryRun, deactivateMissing: deact, password: pw || undefined }) });
     const j = await r.json(); setBusy(false);
     if (!r.ok) return toast.error(j.error); setRes(j); if (!dryRun) { setApplied(true); toast.success('Import complete'); onDone(); }
   }
   return (
-    <Modal open={open} onClose={() => { onClose(); setRows([]); setRes(null); setApplied(false); }} title="Bulk import users & hierarchy" size="lg"
-      footer={<><button className="btn-outline" disabled={!rows.length || busy} onClick={() => run(true)}>Validate</button><button className="btn-primary" disabled={!res || busy || applied || res.errors.length === rows.length} onClick={() => run(false)}>{busy && <Spinner />}Import valid rows</button></>}>
+    <Modal open={open} onClose={() => { onClose(); setRows([]); setRes(null); setApplied(false); setPw(''); }} title="Bulk import users & hierarchy" size="lg"
+      footer={<><button className="btn-outline" disabled={!rows.length || busy || !!pwErr} onClick={() => run(true)}>Validate</button><button className="btn-primary" disabled={!res || busy || applied || !!pwErr || res.errors.length === rows.length} onClick={() => run(false)}>{busy && <Spinner />}Import valid rows</button></>}>
       <div className="space-y-4">
         <p className="text-sm text-muted">Columns: email, full_name, job_title, unit_code, roles (separate several with ;), manager_email, second_manager_email, employee_code, active. Existing users are updated, not duplicated. Moves keep history.</p>
         <div className="flex gap-2 flex-wrap">
@@ -166,6 +168,9 @@ function ImportUsers({ open, onClose, onDone }: { open: boolean; onClose: () => 
           <label className="btn-primary btn-sm cursor-pointer"><Upload className="h-3.5 w-3.5" />Choose CSV<input type="file" accept=".csv,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setRows(parseCsv(await f.text())); setRes(null); setApplied(false); }} /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deact} onChange={(e) => setDeact(e.target.checked)} />Deactivate users missing from this file</label>
         </div>
+        <Field label="Temporary password for new users (optional)" hint="Everyone CREATED by this import gets this password (10+ characters) and can sign in straight away. Leave blank to email invitation links instead. Existing users are never changed." error={pwErr}>
+          <input id="imp-password" className="input" type="password" autoComplete="new-password" value={pw} onChange={(e) => { setPw(e.target.value); setRes(null); setApplied(false); }} aria-invalid={!!pwErr} />
+        </Field>
         {rows.length > 0 && <p className="text-sm">{rows.length} rows loaded.</p>}
         {res && (
           <div className="card p-4 space-y-2">

@@ -36,3 +36,7 @@ export function validateNewUser(f: NewUserForm, ctx: { existingEmails?: string[]
   return errors;
 }
 export const firstInvalid = (e: NewUserErrors) => NEW_USER_FIELD_ORDER.find((k) => e[k]);
+
+/** Bulk import: an optional shared temporary password for the NEW users it creates (blank = send invitation emails instead). */
+export const ImportPasswordSchema = z.preprocess((v) => (v === '' || v === null ? undefined : v),
+  z.string().min(10, 'Password must be at least 10 characters.').max(72, 'Password must be 72 characters or fewer.').optional());
