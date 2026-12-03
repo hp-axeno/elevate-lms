@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { startWorkflow, decideTask } from '@/lib/workflow/runtime';
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+// The shared demo password of the seeded accounts. Set DEMO_PASSWORD to use another one; the fallback is the demo value (see backlog B9: remove it before real users arrive).
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? 'Elevate@2026';
 const id = async (email: string) => (await db.from('profiles').select('id').eq('email', email).single()).data!.id as string;
 
 describe('workflow runtime against the database', () => {
@@ -29,12 +31,12 @@ describe('workflow runtime against the database', () => {
     expect(after).toEqual({ status: 'published', published_version_id: v!.id });
     // journey defect D-009: Anita decided the final step, so she must still be able to read that task (her Decided tab) after the workflow finished
     const anitaClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-    expect((await anitaClient.auth.signInWithPassword({ email: 'anita@elevatelms.com', password: 'Elevate@2026' })).error).toBeNull();
+    expect((await anitaClient.auth.signInWithPassword({ email: 'anita@elevatelms.com', password: DEMO_PASSWORD })).error).toBeNull();
     const mineAfter = await anitaClient.from('workflow_tasks').select('id,status,decided_by').eq('id', brand.id);
     expect(mineAfter.error).toBeNull(); expect(mineAfter.data).toEqual([{ id: brand.id, status: 'approved', decided_by: anita }]);
     // ...and the new rule does not widen access: Arjun (a learner) still sees none of these tasks
     const arjunClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-    expect((await arjunClient.auth.signInWithPassword({ email: 'arjun@elevatelms.com', password: 'Elevate@2026' })).error).toBeNull();
+    expect((await arjunClient.auth.signInWithPassword({ email: 'arjun@elevatelms.com', password: DEMO_PASSWORD })).error).toBeNull();
     expect((await arjunClient.from('workflow_tasks').select('id').eq('id', brand.id)).data).toEqual([]);
     const { data: notes } = await db.from('notifications').select('title').eq('user_id', priya).ilike('title', '%WF test%');
     expect((notes ?? []).length).toBeGreaterThan(0);
