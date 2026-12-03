@@ -1,6 +1,6 @@
 # Demo content kit
 
-Adds courses, quizzes, badges, catalogues, paths, workflows, certificates, a competition, sessions, announcements and the animated explainer to the JLR India organisation, without touching users. Optional, clearly labelled sample activity for the `@elevatelms.com` demo accounts.
+Adds courses, quizzes, badges, catalogues, paths, workflows, certificates, a competition, sessions, announcements and the animated quick overview to the JLR India organisation, without touching users. Optional, clearly labelled sample activity for the `@elevatelms.com` demo accounts.
 
 In Command Prompt, in the project folder:
 ```

@@ -1,5 +1,5 @@
 /* Demo content kit for the JLR India tenant. Adds courses, quizzes, badges, catalogues, paths, workflows, certificates, competitions, sessions,
-   announcements and the animated explainer WITHOUT touching users, and (optionally) clearly-labelled sample activity.
+   announcements and the animated quick overview WITHOUT touching users, and (optionally) clearly-labelled sample activity.
 
    npm run db:demo -- plan        show what is missing; changes nothing (default)
    npm run db:demo -- add         add what is missing (safe to re-run; also moves old sessions/competitions to the future)
@@ -73,10 +73,15 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
     ['handover_hero', 'Handover Hero', 'Completed The Art of the Luxury Handover', 'star', '#D9A520', { type: 'course' }, 40],
     ['ev_expert', 'EV Expert', 'Completed Electrified Powertrains Explained', 'zap', '#2A7F52', { type: 'course' }, 40],
     ['privacy_guardian', 'Privacy Guardian', 'Completed Data Privacy and Information Security', 'target', '#27455C', { type: 'course' }, 30],
-    ['explainer_watcher', 'Explainer Watcher', 'Watched a course explainer', 'sparkles', '#4F8FBF', { type: 'course' }, 0],
+    ['explainer_watcher', 'Overview Watcher', 'Watched a course quick overview', 'sparkles', '#4F8FBF', { type: 'course' }, 0],
   ] as const;
   const badgeId: Record<string, string> = {};
   for (const [k, n, d, i, c, cr, xp] of badgeDefs) badgeId[k] = await ens('badges', { key: k }, { key: k, name: n, description: d, icon: i, color: c, criteria: cr, xp_reward: xp }, n);
+  // One-time rename-in-place for databases that already hold the old names (safe to repeat; skipped for 'plan').
+  if (!DRY) {
+    fail('rename badge', (await sb.from('badges').update({ name: 'Overview Watcher', description: 'Watched a course quick overview' }).eq('org_id', O).eq('key', 'explainer_watcher')).error);
+    fail('rename job aid', (await sb.from('job_aids').update({ title: 'Powertrain quick-reference card' }).eq('org_id', O).eq('title', 'Powertrain explainer card')).error);
+  }
   if (!DRY) await sb.from('gamification_settings').upsert({ org_id: O }, { onConflict: 'org_id', ignoreDuplicates: true });
   await ens('gamification_templates', { name: 'JLR Night Drive' }, { name: 'JLR Night Drive', kind: 'quiz_player', config: DEFAULT_QUIZ_TEMPLATE, is_default: true }, 'JLR Night Drive');
   await ens('gamification_templates', { name: 'Podium Celebration' }, { name: 'Podium Celebration', kind: 'celebration', config: DEFAULT_CELEBRATION_TEMPLATE, is_default: true }, 'Podium Celebration');
@@ -145,7 +150,7 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
   await ens('certifications', { name: 'Product Genius' }, { name: 'Product Genius', description: 'Complete the full Product Knowledge catalogue.', catalogue_id: isDry(catId.C2) ? null : catId.C2, validity_months: 24, badge_color: '#27455C' }, 'Product Genius');
   await ens('certifications', { name: 'Sales Consultant Essentials' }, { name: 'Sales Consultant Essentials', description: 'Complete learning path LP-1.', path_id: isDry(pathId['LP-1']) ? null : pathId['LP-1'], badge_color: '#D9A520', template_id: isDry(tpl) ? null : tpl }, 'Sales Consultant Essentials');
 
-  log('▶ Enrolment, assignments and the explainer');
+  log('▶ Enrolment, assignments and the quick overview');
   if (!DRY) {
     for (const p of PATHS) if (p.role && pathId[p.code] && !isDry(pathId[p.code])) await sb.from('roles').update({ default_path_id: pathId[p.code] }).eq('org_id', O).eq('key', p.role).is('default_path_id', null);
   }
@@ -175,7 +180,7 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
   await ens('announcements', { title: 'Compliance season is open' }, { title: 'Compliance season is open', body: 'Mandatory and Compliance modules are due over the next three weeks. Complete them early to earn the Always On Time badge.', link: isDry(pathId['LP-6']) ? '/learn' : `/learn/paths/${pathId['LP-6']}`, audience: {}, created_by: admin }, 'Compliance season is open');
   if (north) await ens('announcements', { title: 'Defender Knowledge Cup is live in the North' }, { title: 'Defender Knowledge Cup is live in the North', body: 'Represent your dealership. Every participant counts and scores are normalised by team size.', link: '/compete', audience: { unit_ids: [north] }, created_by: regional }, 'Defender Knowledge Cup');
   await ens('announcements', { title: 'Demo environment' }, { title: 'Demo environment', body: 'This is a demonstration site. The activity, scores and leaderboards you see are sample data created for the demo.', link: null, audience: {}, created_by: admin }, 'Demo environment notice');
-  await ens('job_aids', { title: 'Powertrain explainer card' }, { title: 'Powertrain explainer card', description: 'One-page MHEV / PHEV / BEV comparison for the showroom floor.', url: 'https://example.com/powertrains.pdf', tags: ['electrification'], module_ids: [modId['M-PWR']], created_by: author }, 'Powertrain explainer card');
+  await ens('job_aids', { title: 'Powertrain quick-reference card' }, { title: 'Powertrain quick-reference card', description: 'One-page MHEV / PHEV / BEV comparison for the showroom floor.', url: 'https://example.com/powertrains.pdf', tags: ['electrification'], module_ids: [modId['M-PWR']], created_by: author }, 'Powertrain explainer card');
   await ens('job_aids', { title: 'Handover checklist' }, { title: 'Handover checklist', description: 'The 12-point handover checklist.', url: 'https://example.com/handover.pdf', tags: ['client experience'], module_ids: [modId['M-HND']], created_by: author }, 'Handover checklist');
   const sess: [string, Record<string, unknown>, boolean][] = [
     ['Electrified range: live Q&A with the product team', { module_id: modId['M-PWR'], description: 'Bring your client questions.', starts_at: daysAhead(4), ends_at: new Date(Date.now() + 4 * 86400000 + 3600000).toISOString(), delivery_mode: 'VIRTUAL', capacity: 50, instructor_id: author, created_by: author }, true],

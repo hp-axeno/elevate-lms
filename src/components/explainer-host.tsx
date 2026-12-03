@@ -6,7 +6,7 @@ import { buildHtml } from '@/lib/explainer/package';
 import type { RenderedDef } from '@/lib/explainer/types';
 
 type Initial = { location: string; suspend: string; status: 'completed' | 'incomplete' | 'unknown' };
-/** Plays the explainer at the top of a course page. The page acts as the learning system (LMS): it exposes the standard SCORM 2004 API object, the
+/** Plays the quick overview at the top of a course page. The page acts as the learning system (LMS): it exposes the standard SCORM 2004 API object, the
  *  player inside the iframe finds it exactly as it would in any LMS, and every Commit is sent to the server, which decides progress and the reward. */
 export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: string; def: RenderedDef; initial: Initial; rewardXp: number }) {
   const [height, setHeight] = useState(560);
@@ -22,7 +22,7 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
         const r = await fetch(`/api/explainer/${moduleId}/progress`, { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: final,
           body: JSON.stringify({ location: cmi['cmi.location'] ?? '', suspend_data: cmi['cmi.suspend_data'] ?? '', session_sec: Math.round((Date.now() - started) / 1000) }) });
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.rewarded) toast.success(`Explainer watched: +${j.xp ?? rewardXp} XP${j.badge ? ` and the ${j.badge} badge` : ''}`);
+        if (r.ok && j.rewarded) toast.success(`Quick overview watched: +${j.xp ?? rewardXp} XP${j.badge ? ` and the ${j.badge} badge` : ''}`);
       } catch { /* the next commit retries */ } finally { inflight = false; if (again) { again = false; void save(final); } }
     }
     const api = {
@@ -41,7 +41,7 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
         <h2 id="explainer-h" className="text-base caps flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent" aria-hidden />Watch first: {def.title}</h2>
         <span className="chip border border-line text-muted whitespace-nowrap">{initial.status === 'completed' ? 'Watched' : `+${rewardXp} XP`}</span>
       </div>
-      <iframe ref={frame} title={`Animated explainer: ${def.title}`} srcDoc={srcDoc} className="block w-full border-0 bg-[#0F1A22]" style={{ height }} allow="autoplay" />
+      <iframe ref={frame} title={`Quick overview: ${def.title}`} srcDoc={srcDoc} className="block w-full border-0 bg-[#0F1A22]" style={{ height }} allow="autoplay" />
     </section>
   );
 }
