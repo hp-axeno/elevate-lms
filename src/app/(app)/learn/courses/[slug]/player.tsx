@@ -23,10 +23,10 @@ type Data = {
 };
 type Stage = 'overview' | 'lesson' | 'quiz' | 'result';
 
-export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, rewardBadge }: {
+export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, rewardBadge, explainer }: {
   data: Data; me: { id: string; orgId: string; sound: boolean; celebrations: boolean };
   jobAids: { id: string; title: string; description: string; url: string | null }[]; myRating: number | null;
-  sessions: { id: string; title: string; starts_at: string }[]; preview: boolean; rewardBadge?: { name: string; icon: string; color: string } | null;
+  sessions: { id: string; title: string; starts_at: string }[]; preview: boolean; rewardBadge?: { name: string; icon: string; color: string } | null; explainer?: React.ReactNode;
 }) {
   const sb = supabaseBrowser();
   const router = useRouter();
@@ -157,6 +157,7 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
         </div>
       )}
 
+      {stage === 'overview' && explainer && <div className="mb-6">{explainer}</div>}
       {stage === 'overview' && (
         <div className="grid lg:grid-cols-[1fr_320px] gap-6 animate-rise">
           <div className="card overflow-hidden">
