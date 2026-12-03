@@ -68,7 +68,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
             </div>
             <div className="flex items-center gap-3">
               <button className="btn-accent h-12 px-8" disabled={!file || !opts.formats.length} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
-              <p className="text-xs text-muted">AI engine: {provider ?? 'built-in offline generator (configure Anthropic or OpenAI in Admin › Connectors for richer output)'}</p>
+              <p className="text-xs text-muted">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>
             </div>
             {job?.status === 'error' && <div className="card p-4 border-danger/40 text-sm text-danger flex gap-2"><XCircle className="h-5 w-5" />{job.error}</div>}
             {job?.status === 'done' && job.result_module_id && (

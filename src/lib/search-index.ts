@@ -21,7 +21,7 @@ export const FEATURES: FeatureEntry[] = [
   { label: 'Users and bulk import', href: '/admin/users', group: 'Setting', keywords: 'users invite import csv deactivate accounts people', perms: ['users.manage'] },
   { label: 'Hierarchy and org structure', href: '/admin/hierarchy', group: 'Setting', keywords: 'hierarchy levels units region dealership org chart managers reporting lines', perms: ['hierarchy.manage'] },
   { label: 'Roles and permissions', href: '/admin/roles', group: 'Setting', keywords: 'rbac roles permissions access data scope', perms: ['roles.manage'] },
-  { label: 'Connectors and integrations', href: '/admin/connectors', group: 'Configuration', keywords: 'integrations connectors email smtp resend sendgrid slack teams webhook xapi lrs scim hris ai openai anthropic', perms: ['connectors.manage'] },
+  { label: 'Connectors and integrations', href: '/admin/connectors', group: 'Configuration', keywords: 'integrations connectors email smtp resend sendgrid slack teams webhook xapi lrs scim hris ai openai anthropic gemini google', perms: ['connectors.manage'] },
   { label: 'SMS configuration', href: '/admin/connectors', group: 'Configuration', keywords: 'sms twilio msg91 text message dlt', perms: ['connectors.manage'] },
   { label: 'WhatsApp configuration', href: '/admin/connectors', group: 'Configuration', keywords: 'whatsapp meta cloud api twilio business', perms: ['connectors.manage'] },
   { label: 'Email configuration', href: '/admin/connectors', group: 'Configuration', keywords: 'email smtp resend sendgrid sender', perms: ['connectors.manage'] },
