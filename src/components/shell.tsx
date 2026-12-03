@@ -8,6 +8,7 @@ import { cn, relTime } from '@/lib/utils';
 import { Avatar } from './ui';
 import { GlobalSearch } from './global-search';
 import { registerPush, initNativeShell } from '@/lib/native';
+import { XP_CHANGED_EVENT, parseProfileStats } from '@/lib/explainer/reward';
 
 const ICONS = { home: Home, compass: Compass, trophy: Trophy, calendar: Calendar, user: User, users: Users, chart: BarChart3, layers: Layers, sparkles: Sparkles, check: CheckSquare, settings: Settings, flag: Flag };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
@@ -42,6 +43,16 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
     return () => { sb.removeChannel(ch); };
   }, [me.id]);
   useEffect(() => { setDrawer(false); setOpen(false); }, [path]);
+  // The XP / level pill follows the server: it is refreshed with the page, and at once when something on the page (the quick overview reward) says XP changed.
+  const [stats, setStats] = useState({ xp: me.xp, level: me.level });
+  useEffect(() => { setStats({ xp: me.xp, level: me.level }); }, [me.xp, me.level]);
+  useEffect(() => {
+    const onXp = async () => {
+      try { const { data } = await supabaseBrowser().from('profiles').select('xp,level').eq('id', me.id).maybeSingle(); const s = parseProfileStats(data); if (s) setStats(s); }
+      catch { /* offline or a failed request: keep the numbers already shown; the next page load refreshes them */ }
+    };
+    window.addEventListener(XP_CHANGED_EVENT, onXp); return () => window.removeEventListener(XP_CHANGED_EVENT, onXp);
+  }, [me.id]);
 
   async function markAll() {
     const sb = supabaseBrowser();
@@ -108,7 +119,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           <div className="flex items-center gap-2 md:gap-4">
             <Link href="/me" className="hidden sm:flex items-center gap-3 text-xs">
               <span className="chip bg-warning/15 text-warning" title="Daily streak"><Flame className="h-3.5 w-3.5" />{me.streak}</span>
-              <span className="chip bg-accent/10 text-accent" title="Level and XP">L{me.level} · {me.xp.toLocaleString()} XP</span>
+              <span className="chip bg-accent/10 text-accent" title="Level and XP">L{stats.level} · {stats.xp.toLocaleString()} XP</span>
             </Link>
             <div className="relative">
               <button className="btn-ghost btn-sm relative" onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>

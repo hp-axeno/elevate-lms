@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { toast } from '@/components/ui';
 import { buildHtml } from '@/lib/explainer/package';
 import type { RenderedDef } from '@/lib/explainer/types';
+import { REWARD_BANNER_MS, XP_CHANGED_EVENT, rewardBanner, type RewardBanner } from '@/lib/explainer/reward';
 
 type Initial = { location: string; suspend: string; status: 'completed' | 'incomplete' | 'unknown' };
 /** Plays the quick overview at the top of a course page. The page acts as the learning system (LMS): it exposes the standard SCORM 2004 API object, the
@@ -13,6 +14,8 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
   const reduce = typeof document !== 'undefined' && document.documentElement.classList.contains('reduce-motion');
   const srcDoc = useMemo(() => buildHtml(def, { standard: '2004', inline: true, reduceMotion: reduce }), [def, reduce]);
   const frame = useRef<HTMLIFrameElement>(null);
+  const [banner, setBanner] = useState<(RewardBanner & { still: boolean }) | null>(null);
+  useEffect(() => { if (!banner) return; const t = setTimeout(() => setBanner(null), REWARD_BANNER_MS); return () => clearTimeout(t); }, [banner]);
   useEffect(() => {
     const cmi: Record<string, string> = { 'cmi.location': initial.location, 'cmi.suspend_data': initial.suspend, 'cmi.completion_status': initial.status };
     let inflight = false, again = false, started = Date.now(), err = '0';
@@ -22,7 +25,13 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
         const r = await fetch(`/api/explainer/${moduleId}/progress`, { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: final,
           body: JSON.stringify({ location: cmi['cmi.location'] ?? '', suspend_data: cmi['cmi.suspend_data'] ?? '', session_sec: Math.round((Date.now() - started) / 1000) }) });
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.rewarded) toast.success(`Quick overview watched: +${j.xp ?? rewardXp} XP${j.badge ? ` and the ${j.badge} badge` : ''}`);
+        const b = r.ok ? rewardBanner(j, rewardXp) : null;
+        if (b) {
+          toast.success(b.toast);   // the small toast stays as a backup
+          const still = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+          setBanner({ ...b, still });
+          window.dispatchEvent(new CustomEvent(XP_CHANGED_EVENT));   // the header re-reads XP and level
+        }
       } catch { /* the next commit retries */ } finally { inflight = false; if (again) { again = false; void save(final); } }
     }
     const api = {
@@ -41,7 +50,19 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
         <h2 id="explainer-h" className="text-base caps flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent" aria-hidden />Watch first: {def.title}</h2>
         <span className="chip border border-line text-muted whitespace-nowrap">{initial.status === 'completed' ? 'Watched' : `+${rewardXp} XP`}</span>
       </div>
-      <iframe ref={frame} title={`Quick overview: ${def.title}`} srcDoc={srcDoc} className="block w-full border-0 bg-[#0F1A22]" style={{ height }} allow="autoplay" />
+      <div className="relative">
+        <iframe ref={frame} title={`Quick overview: ${def.title}`} srcDoc={srcDoc} className="block w-full border-0 bg-[#0F1A22]" style={{ height }} allow="autoplay" />
+        {/* The live region is always on the page, so screen readers announce the text when it appears. */}
+        <div role="status" aria-live="polite" className="absolute inset-0 flex items-center justify-center pointer-events-none p-4">
+          {banner && (<>
+            <div aria-hidden="true" className={`rounded-brand text-white text-center px-10 py-6 ring-2 ring-gold shadow-lift ${banner.still ? '' : 'animate-pop'}`} style={{ background: 'linear-gradient(140deg,#0F1B26,#27455C)' }}>
+              <p className="text-5xl md:text-6xl font-light tabular-nums">{banner.headline}</p>
+              {banner.detail && <p className="mt-2 text-sm caps flex items-center justify-center gap-2"><Sparkles className="h-4 w-4 text-gold" aria-hidden />{banner.detail}</p>}
+            </div>
+            <p className="sr-only">{banner.spoken}</p>
+          </>)}
+        </div>
+      </div>
     </section>
   );
 }

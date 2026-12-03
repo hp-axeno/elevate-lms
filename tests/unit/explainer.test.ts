@@ -130,6 +130,17 @@ describe('finding the LMS API', () => {
 
 describe('scenes, captions file and package', () => {
   it('layout audit: every text line inside the safe margins, nothing overlapping or clipped', () => { expect(auditLayout(def)).toEqual([]); });
+  it('the placeholder chip sits fully above the source line, with no overlap at all (journey defect D-003)', () => {
+    const withChip = def.scenes.map((s, i) => [s, i] as const).filter(([s]) => s.placeholder); expect(withChip.length).toBeGreaterThan(0);
+    for (const [s, i] of withChip) {
+      const { boxes } = renderScene(def, i); const chip = boxes.find((b) => b.text === s.placeholder)!; const src = boxes.find((b) => b.text.startsWith('SOURCE'))!;
+      expect(chip.y + chip.h).toBeLessThanOrEqual(src.y);   // tolerance 0: the chip's whole outline ends before the source line starts
+    }
+  });
+  it('the layout audit measures the chip outline, so a chip that lands on other text is reported', () => {
+    const bad = structuredClone(def); bad.scenes[5]!.placeholder = '[' + 'x'.repeat(68) + ']';   // scene 6 has text low on the slide
+    expect(auditLayout(bad).some((p) => p.startsWith('scene 6:') && p.includes('overlaps'))).toBe(true);
+  });
   it('the audit does catch overflow (it is not a rubber stamp)', () => {
     const bad: ExplainerDef = { ...def, scenes: def.scenes.map((s, i) => (i !== 0 ? s : { ...s, visual: { kind: 'cards', cards: [{ title: 'A very long card title that cannot fit', text: 'x '.repeat(200), line: 0 }, { title: 'B', line: 0 }] } })) as any };
     expect(auditLayout(bad).length > 0).toBe(true);

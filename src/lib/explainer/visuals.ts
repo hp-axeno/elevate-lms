@@ -81,7 +81,9 @@ export function renderScene(def: Pick<ExplainerDef, 'scenes'>, index: number): {
   const num = c.text(SAFE.x1, 58, `${String(index + 1).padStart(2, '0')} / ${String(def.scenes.length).padStart(2, '0')}`, 16, { fill: MUTED, anchor: 'end' });
   const src = c.text(SAFE.x0, 424, `SOURCE · ${s.source}`, 13, { fill: MUTED, kind: 'u', spacing: 1 });
   drawVisual(c, s.visual, hc);
-  const ph = s.placeholder ? `<g>${(() => { const w = s.placeholder!.length * cw(13) + 24; const x = SAFE.x1 - w; const t = c.text(x + 12, 410, s.placeholder!, 13, { fill: MUTED }); return `<rect x="${x}" y="394" width="${w}" height="24" rx="12" fill="none" stroke="${MUTED}" stroke-width="2" stroke-dasharray="5 4"/>${t}`; })()}</g>` : '';
+  // The dashed placeholder chip sits on its own row ABOVE the source line (rows: content to y 396, chip 372 to 396, source line 411 to 427). Its whole outline is
+  // recorded as the layout box (not just its text), so the layout audit sees any overlap with the source line or with other text.
+  const ph = s.placeholder ? `<g>${(() => { const w = s.placeholder!.length * cw(13) + 24; const x = SAFE.x1 - w; const t = c.text(x + 12, 388, s.placeholder!, 13, { fill: MUTED }); const b = c.boxes[c.boxes.length - 1]!; b.x = x; b.y = 372; b.w = w; b.h = 24; return `<rect x="${x}" y="372" width="${w}" height="24" rx="12" fill="none" stroke="${MUTED}" stroke-width="2" stroke-dasharray="5 4"/>${t}`; })()}</g>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.title)}. ${esc(s.idea || s.captions[0]!)}" font-family="'Hanken Grotesk', system-ui, 'Segoe UI', Roboto, sans-serif">`
     + `<defs><linearGradient id="g${index}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F1A22"/><stop offset="1" stop-color="#1D3345"/></linearGradient></defs>`
     + `<rect width="${W}" height="${H}" fill="url(#g${index})"/><circle cx="700" cy="400" r="170" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="2"/>`

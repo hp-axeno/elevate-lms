@@ -6,7 +6,7 @@ Updated 3 Dec 2026. Put this file at the repo root. Copy section 1 into `CLAUDE.
 * **Repo:** github.com/hp-axeno/elevate-lms. Branch `demo-explainer` holds the animated quick overview and the demo content kit. **CI is green and the Vercel preview is Ready, but it is not merged into `main` yet.**
 * **Database:** migrations 0001 to 0011 were applied by pasting each file into the Supabase SQL editor, so Supabase's migration history table is empty. Do not run `supabase db push` against it without first marking 0001 to 0011 as applied (`supabase migration repair`).
 * **Data:** 46 demo users imported (`@elevatelms.com`, one shared temporary password), 28 units, demo content loaded (171 items via `npm run db:demo -- add`). Sample activity not loaded yet (`-- activity`). The admin account is a real address, not a demo one.
-* **Quick overview:** plays on the preview, saves progress, and the server gives +25 XP at 90% watched (confirmed in the database). What is missing is on-screen feedback (item B2).
+* **Quick overview:** plays on the preview, saves progress, and the server gives +25 XP at 90% watched (confirmed in the database). The big "+25 XP" banner and the live XP in the header are now built (item B2) but have not yet been checked in a real browser.
 * **Scheduled jobs:** reminders run daily from Vercel (`vercel.json` is the Hobby-safe version). Dispatch (every 10 min) and competitions (every 5 min) run from Supabase `pg_cron` calling the `/api/cron/*` endpoints with `CRON_SECRET`.
 * **Supabase keys** are the new `sb_publishable_…` and `sb_secret_…` keys. They live in the Vercel variables `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (names unchanged).
 
