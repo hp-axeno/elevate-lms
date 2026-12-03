@@ -20,10 +20,13 @@ export function Inbox({ tasks, instances, people, me, myRoles }: { tasks: Task[]
   const [sel, setSel] = useState<Task | null>(null); const [decision, setDecision] = useState<'approved' | 'rejected' | 'changes'>('approved'); const [comment, setComment] = useState(''); const [busy, setBusy] = useState(false);
   async function decide() {
     if (!sel) return; setBusy(true);
-    const r = await fetch('/api/workflow/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ taskId: sel.id, decision, comment }) });
-    const j = await r.json(); setBusy(false);
-    if (!r.ok) return toast.error(j.error);
-    toast.success(decision === 'approved' ? 'Approved' : 'Sent back to the author'); setDecidedHere((p) => new Set(p).add(sel.id)); setSel(null); setComment(''); router.refresh();
+    try {
+      const r = await fetch('/api/workflow/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ taskId: sel.id, decision, comment }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast.error(j.error ?? 'Could not save your decision. Please try again.');
+      toast.success(decision === 'approved' ? 'Approved' : 'Sent back to the author'); setDecidedHere((p) => new Set(p).add(sel.id)); setSel(null); setComment(''); router.refresh();
+    } catch { toast.error('Could not reach the server. Check your connection and try again.'); }   // a dropped connection must not leave the button stuck
+    finally { setBusy(false); }
   }
   const link = (i: Inst) => entityEditUrl(i.entity_type, i.entity_id) ?? '/approvals';
 
