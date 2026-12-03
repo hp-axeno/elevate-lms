@@ -47,7 +47,10 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   const [stats, setStats] = useState({ xp: me.xp, level: me.level });
   useEffect(() => { setStats({ xp: me.xp, level: me.level }); }, [me.xp, me.level]);
   useEffect(() => {
-    const onXp = async () => { const { data } = await supabaseBrowser().from('profiles').select('xp,level').eq('id', me.id).maybeSingle(); const s = parseProfileStats(data); if (s) setStats(s); };
+    const onXp = async () => {
+      try { const { data } = await supabaseBrowser().from('profiles').select('xp,level').eq('id', me.id).maybeSingle(); const s = parseProfileStats(data); if (s) setStats(s); }
+      catch { /* offline or a failed request: keep the numbers already shown; the next page load refreshes them */ }
+    };
     window.addEventListener(XP_CHANGED_EVENT, onXp); return () => window.removeEventListener(XP_CHANGED_EVENT, onXp);
   }, [me.id]);
 
