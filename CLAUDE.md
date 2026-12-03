@@ -30,3 +30,4 @@ Elevate LMS (by Axeno) is a multi-tenant, white-label learning platform: one Nex
 * UI follows the JLR brand guidelines: tokens in `src/lib/branding.ts`, Jost and Hanken Grotesk, outlined status chips, 3 px radius, WCAG 2.1 AA. Use the shared `Modal`, `Select`, `Menu`, `Field` and `Tabs` in `src/components/ui.tsx`; do not add native `<select>` or bespoke dialogs.
 * Say what was **not** tested. Anything that needs a real browser, the real database, an LMS or a phone must be listed as untested in the pull request.
 * Ask before encoding business rules (workflow SLAs, role meanings, reward amounts). The owner is a beginner developer: explain changes in plain language and give steps one at a time.
+* User-visible text never uses the word 'explainer'. The feature is called Quick overview (its badge is Overview Watcher). Internal names still say explainer; renaming them is backlog item B13.

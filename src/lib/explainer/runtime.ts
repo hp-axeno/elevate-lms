@@ -128,9 +128,9 @@ function mount(root, def, opts) {
   var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = false, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false;
   var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
 
-  root.className = 'ex' + (reduce ? ' ex-reduce' : ''); root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Animated explainer: ' + def.title);
+  root.className = 'ex' + (reduce ? ' ex-reduce' : ''); root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Quick overview: ' + def.title);
   var stage = h('div', { 'class': 'ex-stage' }), svgHost = h('div', { 'class': 'ex-svg' });
-  var big = h('button', { 'class': 'ex-bigplay', type: 'button', 'aria-label': 'Play the explainer, about ' + Math.round(tl.total / 60 * 10) / 10 + ' minutes' }, [h('span', { 'class': 'ex-bigicon', 'aria-hidden': 'true', text: '\u25B6' }), h('span', { text: resumed ? 'Resume' : 'Play', 'class': 'ex-biglabel' })]);
+  var big = h('button', { 'class': 'ex-bigplay', type: 'button', 'aria-label': 'Play the quick overview, about ' + Math.round(tl.total / 60 * 10) / 10 + ' minutes' }, [h('span', { 'class': 'ex-bigicon', 'aria-hidden': 'true', text: '\u25B6' }), h('span', { text: resumed ? 'Resume' : 'Play', 'class': 'ex-biglabel' })]);
   stage.appendChild(svgHost); stage.appendChild(big);
   var cap = h('p', { 'class': 'ex-cap', 'aria-live': 'polite' });
   var play = h('button', { 'class': 'ex-btn', type: 'button', 'aria-label': 'Play' , text: '\u25B6' }), restart = h('button', { 'class': 'ex-btn', type: 'button', 'aria-label': 'Restart from the beginning', text: '\u27F2' });

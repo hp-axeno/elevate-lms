@@ -299,7 +299,7 @@ async function main() {
     { org_id: O, title: 'Defender Knowledge Cup is live in the North', body: 'Represent your dealership. Every participant counts and scores are normalised by team size.', link: '/compete', audience: { unit_ids: [regions.north] }, created_by: ids.sunita },
   ]), 'announcements');
   await ok(sb.from('job_aids').insert([
-    { org_id: O, title: 'Powertrain explainer card', description: 'One-page MHEV / PHEV / BEV comparison for the showroom floor.', url: 'https://example.com/powertrains.pdf', tags: ['electrification'], module_ids: [modIds['M-PWR']], created_by: ids.priya },
+    { org_id: O, title: 'Powertrain quick-reference card', description: 'One-page MHEV / PHEV / BEV comparison for the showroom floor.', url: 'https://example.com/powertrains.pdf', tags: ['electrification'], module_ids: [modIds['M-PWR']], created_by: ids.priya },
     { org_id: O, title: 'Handover checklist', description: 'The 12-point handover checklist.', url: 'https://example.com/handover.pdf', tags: ['client experience'], module_ids: [modIds['M-HND']], created_by: ids.priya },
   ]), 'job aids');
   const sess = await ok(sb.from('live_sessions').insert([

@@ -143,12 +143,12 @@ describe('scenes, captions file and package', () => {
   it('captions.vtt has one cue per caption line, timed like the player', () => {
     const vtt = buildVtt(def); const n = def.scenes.reduce((a, s) => a + s.captions.length, 0); expect((vtt.match(/ --> /g) ?? []).length).toBe(n); expect(vtt.startsWith('WEBVTT')).toBe(true); expect(vtt.includes('00:00:00.000 --> 00:00:06.4')).toBe(true);
   });
-  it('manifest: SCORM 1.2 and 2004 each declare one SCO that launches explainer.html', () => {
-    for (const std of ['1.2', '2004'] as const) { const m = buildManifest(def, std, 'abc 123!'); const p = parseManifest(m); expect(p.version).toBe(std); expect(p.scos.length).toBe(1); expect(p.launch).toBe('explainer.html'); expect(m.includes('identifier="EXPLAINER-abc123"')).toBe(true); expect(m.includes(std === '1.2' ? 'adlcp:scormtype="sco"' : 'adlcp:scormType="sco"')).toBe(true); expect(m.includes(std === '1.2' ? '<schemaversion>1.2<' : '<schemaversion>2004 4th Edition<')).toBe(true); }
+  it('manifest: SCORM 1.2 and 2004 each declare one SCO that launches overview.html', () => {
+    for (const std of ['1.2', '2004'] as const) { const m = buildManifest(def, std, 'abc 123!'); const p = parseManifest(m); expect(p.version).toBe(std); expect(p.scos.length).toBe(1); expect(p.launch).toBe('overview.html'); expect(m.includes('identifier="OVERVIEW-abc123"')).toBe(true); expect(m.includes(std === '1.2' ? 'adlcp:scormtype="sco"' : 'adlcp:scormType="sco"')).toBe(true); expect(m.includes(std === '1.2' ? '<schemaversion>1.2<' : '<schemaversion>2004 4th Edition<')).toBe(true); }
   });
   it('package: manifest, html, js and vtt; no browser storage; the definition cannot break out of its script tag', async () => {
-    const zip = await JSZip.loadAsync(await buildExplainerPackage(def, '2004', 'abc')); expect(Object.keys(zip.files).sort()).toEqual(['captions.vtt', 'explainer.html', 'explainer.js', 'imsmanifest.xml']);
-    const js = await zip.file('explainer.js')!.async('string'); const html = await zip.file('explainer.html')!.async('string'); expect(js).toBe(RUNTIME_JS); expect(/localStorage|sessionStorage/.test(js + html)).toBe(false);
+    const zip = await JSZip.loadAsync(await buildExplainerPackage(def, '2004', 'abc')); expect(Object.keys(zip.files).sort()).toEqual(['captions.vtt', 'imsmanifest.xml', 'overview.html', 'overview.js']);
+    const js = await zip.file('overview.js')!.async('string'); const html = await zip.file('overview.html')!.async('string'); expect(js).toBe(RUNTIME_JS); expect(/localStorage|sessionStorage/.test(js + html)).toBe(false);
     const evil = buildHtml(renderDefinition({ ...def, title: 'x</script><script>alert(1)</script>' }), { standard: 'auto' }); expect(evil.includes('</script><script>alert(1)')).toBe(false);
   });
 });
