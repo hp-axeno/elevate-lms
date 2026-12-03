@@ -6,13 +6,15 @@ import { CheckCircle2, Eye, MessageSquareWarning, XCircle } from 'lucide-react';
 import { Field, Modal, Spinner, StatusPill, Tabs, toast } from '@/components/ui';
 import { fmtDateTime, relTime } from '@/lib/utils';
 import { entityEditUrl, entityLabel, entityPreviewUrl } from '@/lib/workflow/entities';
+import { myOpenTasks } from '@/lib/workflow/inbox';
 
 type Inst = { id: string; entity_type: string; entity_id: string; entity_label: string; started_by: string; started_at: string; status: string; context?: { source?: string } };
 type Task = { id: string; title: string; status: string; node_id: string; assignee_type: string; assignee_role_key: string | null; assignee_user_id: string | null; due_at: string | null; created_at: string; comment: string | null; decided_at: string | null; workflow_instances: Inst };
 
 export function Inbox({ tasks, instances, people, me, myRoles }: { tasks: Task[]; instances: Inst[]; people: Record<string, string>; me: string; myRoles: string[] }) {
   const router = useRouter();
-  const mine = tasks.filter((t) => t.status === 'open' && t.workflow_instances.status === 'running' && (t.assignee_user_id === me || (t.assignee_role_key && myRoles.includes(t.assignee_role_key)) || t.assignee_type === 'submitter_manager'));
+  const [decidedHere, setDecidedHere] = useState<ReadonlySet<string>>(new Set());   // tasks decided in this page: hidden at once, before the refreshed list arrives
+  const mine = myOpenTasks(tasks, me, myRoles, decidedHere);
   const focus = useSearchParams().get('instance');
   const [tab, setTab] = useState<'inbox' | 'done' | 'all'>(focus && !mine.some((t) => t.workflow_instances.id === focus) ? 'all' : 'inbox');
   const [sel, setSel] = useState<Task | null>(null); const [decision, setDecision] = useState<'approved' | 'rejected' | 'changes'>('approved'); const [comment, setComment] = useState(''); const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export function Inbox({ tasks, instances, people, me, myRoles }: { tasks: Task[]
     const r = await fetch('/api/workflow/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ taskId: sel.id, decision, comment }) });
     const j = await r.json(); setBusy(false);
     if (!r.ok) return toast.error(j.error);
-    toast.success(decision === 'approved' ? 'Approved' : 'Sent back to the author'); setSel(null); setComment(''); router.refresh();
+    toast.success(decision === 'approved' ? 'Approved' : 'Sent back to the author'); setDecidedHere((p) => new Set(p).add(sel.id)); setSel(null); setComment(''); router.refresh();
   }
   const link = (i: Inst) => entityEditUrl(i.entity_type, i.entity_id) ?? '/approvals';
 

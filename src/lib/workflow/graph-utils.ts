@@ -122,7 +122,7 @@ export function runScenario(g: WfGraph, scenario: ScenarioId, ctx: Record<string
   const steps: SimStep[] = [];
   const trace = (e: TraceEvent) => {
     const label = labelOf(e.node); const t = e.node.type;
-    const text = t === 'start' ? 'Submitted for review' : t === 'condition' ? `${label}? ${e.note === 'yes' ? 'Yes' : 'No'}` : t === 'approval' ? `${label}: waiting for a decision` : t === 'notify' ? `${label}: notification sent`
+    const text = t === 'start' ? 'Submitted for review' : t === 'condition' ? `${label.endsWith('?') ? label : `${label}?`} ${e.note === 'yes' ? 'Yes' : 'No'}` : t === 'approval' ? `${label}: waiting for a decision` : t === 'notify' ? `${label}: notification sent`
       : t === 'action' ? `${label}: ${e.node.data.action === 'set_status' ? `status set to ${e.node.data.status}` : e.node.data.action ?? 'action'} done` : t === 'end' ? `${label}: finished as ${e.note}` : `${label}: ${e.note ?? ''}`.trim();
     steps.push({ nodeId: e.node.id, kind: t, label, text, outcome: t === 'condition' ? (e.note as 'yes' | 'no') : t === 'end' ? (e.note as 'approved' | 'rejected') : 'info' });
   };

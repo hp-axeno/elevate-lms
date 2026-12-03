@@ -160,7 +160,7 @@ function RegisterDialog({ session, profile, taken, onClose, onDone }: { session:
   const when = `${fmtDateTime(session.starts_at)} – ${fmtClock(new Date(session.ends_at))}`;
   return (
     <Modal open onClose={onClose} title={done ? 'Registration complete' : full ? 'Join the wait-list' : 'Register for this session'} size="md"
-      footer={done ? <button className="btn-primary" onClick={onClose}>Done</button> : <><button type="button" className="btn-outline" onClick={onClose}>Cancel</button><button type="submit" form="register-form" className="btn-primary" disabled={busy}>{busy && <Spinner />}Submit registration</button></>}>
+      footer={done ? <button className="btn-primary" onClick={onClose}>Done</button> : <><button type="button" className="btn-outline" onClick={onClose}>Cancel</button><button type="submit" form="register-form" className="btn-primary" disabled={busy}>{busy && <Spinner />}{full ? 'Join wait-list' : 'Submit registration'}</button></>}>
       {done ? (
         <div className="text-center py-4 space-y-2" role="status">
           <CheckCircle2 className="h-10 w-10 text-success mx-auto" aria-hidden />

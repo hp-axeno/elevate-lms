@@ -23,7 +23,7 @@ export function Battle({ data, me, sound }: { data: Data; me: string; sound: boo
 
   async function respond(accept: boolean) {
     setBusy(true); const { error } = await sb.rpc('respond_challenge', { p_id: c.id, p_accept: accept }); setBusy(false);
-    if (error) toast.error(error.message); else router.refresh();
+    if (error) toast.error(error.message); else { if (accept) setPlaying(true); router.refresh(); }
   }
   async function finish(answers: Record<string, unknown>, ms: number) {
     setBusy(true);
