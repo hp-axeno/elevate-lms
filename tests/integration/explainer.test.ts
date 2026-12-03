@@ -16,7 +16,7 @@ beforeAll(async () => {
   const m = await admin.from('modules').select('id').eq('org_id', ORG).limit(1).single(); MODULE = m.data!.id;
   await admin.from('explainer_progress').delete().eq('module_id', MODULE).eq('user_id', ARJUN);
   await admin.from('xp_ledger').delete().eq('user_id', ARJUN).eq('ref_type', 'explainer');
-  const b = await admin.from('badges').upsert({ org_id: ORG, key: 'explainer_watcher', name: 'Explainer Watcher', criteria: { type: 'course' }, xp_reward: 0 }, { onConflict: 'org_id,key' }).select('id').single(); BADGE = b.data!.id;
+  const b = await admin.from('badges').upsert({ org_id: ORG, key: 'explainer_watcher', name: 'Overview Watcher', criteria: { type: 'course' }, xp_reward: 0 }, { onConflict: 'org_id,key' }).select('id').single(); BADGE = b.data!.id;
   await admin.from('user_badges').delete().eq('user_id', ARJUN).eq('badge_id', BADGE);
   const ex = await admin.from('module_explainers').upsert({ module_id: MODULE, org_id: ORG, definition: { version: 1, title: 'Test', language: 'en', scenes: [] }, seconds: SECONDS, reward_xp: 25, badge_key: 'explainer_watcher', enabled: true }); expect(ex.error).toBeNull();
 }, 60000);
