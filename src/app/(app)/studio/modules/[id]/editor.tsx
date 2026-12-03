@@ -15,7 +15,8 @@ import { QuizEditor } from './quiz-editor';
 
 type Version = { id: string; version_no: number; change_note: string; is_locked: boolean; created_at: string; content: ModuleContent };
 
-export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, templates, roles, badges, me }: {
+export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, templates, roles, badges, me, hasExplainer }: {
+  hasExplainer?: boolean;
   module: Record<string, any>; versions: Version[]; draft: Version; catalogues: { id: string; code: string | null; title: string }[]; mapped: string[];
   templates: { id: string; name: string }[]; roles: { key: string; name: string }[]; badges: { id: string; name: string; icon: string; color: string }[]; me: { id: string; orgId: string; canPublish: boolean; canArchive: boolean; canAi: boolean };
 }) {
@@ -88,6 +89,7 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
     { key: 'preview', label: 'Preview as learner', icon: <Eye className="h-4 w-4" />, href: `/learn/courses/${m.slug ?? m.id}?preview=1`, newTab: true },
     { key: 'scorm12', label: 'Download SCORM 1.2', icon: <Download className="h-4 w-4" />, href: `/api/scorm/${m.id}?standard=1.2` },
     { key: 'scorm2004', label: 'Download SCORM 2004', icon: <Download className="h-4 w-4" />, href: `/api/scorm/${m.id}?standard=2004` },
+    ...(hasExplainer ? [{ key: 'ex12', label: 'Explainer SCORM 1.2', icon: <Download className="h-4 w-4" />, href: `/api/scorm/explainer/${m.id}?standard=1.2` }, { key: 'ex2004', label: 'Explainer SCORM 2004', icon: <Download className="h-4 w-4" />, href: `/api/scorm/explainer/${m.id}?standard=2004` }] : []),
     ...(me.canArchive ? [{ key: 'archive', label: m.status === 'archived' ? 'Restore from archive' : 'Archive…', icon: m.status === 'archived' ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />, danger: m.status !== 'archived', dividerBefore: true, onClick: archive }] : []),
   ];
   const set = (k: string, v: unknown) => { setM((x: Record<string, unknown>) => ({ ...x, [k]: v })); setDirty(true); };

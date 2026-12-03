@@ -1,0 +1,47 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import { toast } from '@/components/ui';
+import { buildHtml } from '@/lib/explainer/package';
+import type { RenderedDef } from '@/lib/explainer/types';
+
+type Initial = { location: string; suspend: string; status: 'completed' | 'incomplete' | 'unknown' };
+/** Plays the explainer at the top of a course page. The page acts as the learning system (LMS): it exposes the standard SCORM 2004 API object, the
+ *  player inside the iframe finds it exactly as it would in any LMS, and every Commit is sent to the server, which decides progress and the reward. */
+export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: string; def: RenderedDef; initial: Initial; rewardXp: number }) {
+  const [height, setHeight] = useState(560);
+  const reduce = typeof document !== 'undefined' && document.documentElement.classList.contains('reduce-motion');
+  const srcDoc = useMemo(() => buildHtml(def, { standard: '2004', inline: true, reduceMotion: reduce }), [def, reduce]);
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const cmi: Record<string, string> = { 'cmi.location': initial.location, 'cmi.suspend_data': initial.suspend, 'cmi.completion_status': initial.status };
+    let inflight = false, again = false, started = Date.now(), err = '0';
+    async function save(final = false) {
+      if (inflight) { again = true; return; } inflight = true;
+      try {
+        const r = await fetch(`/api/explainer/${moduleId}/progress`, { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: final,
+          body: JSON.stringify({ location: cmi['cmi.location'] ?? '', suspend_data: cmi['cmi.suspend_data'] ?? '', session_sec: Math.round((Date.now() - started) / 1000) }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.rewarded) toast.success(`Explainer watched: +${j.xp ?? rewardXp} XP${j.badge ? ` and the ${j.badge} badge` : ''}`);
+      } catch { /* the next commit retries */ } finally { inflight = false; if (again) { again = false; void save(final); } }
+    }
+    const api = {
+      Initialize: () => { started = Date.now(); err = '0'; return 'true'; }, GetValue: (k: string) => cmi[k] ?? '', SetValue: (k: string, v: string) => { cmi[k] = String(v); return 'true'; },
+      Commit: () => { void save(); return 'true'; }, Terminate: () => { void save(true); return 'true'; },
+      GetLastError: () => err, GetErrorString: () => '', GetDiagnostic: () => '',
+    };
+    (window as unknown as { API_1484_11?: unknown }).API_1484_11 = api;
+    const onMsg = (e: MessageEvent) => { if (e.source === frame.current?.contentWindow && e.data?.explainer === 'height' && typeof e.data.h === 'number') setHeight(Math.min(1400, Math.max(320, e.data.h))); };
+    window.addEventListener('message', onMsg);
+    return () => { window.removeEventListener('message', onMsg); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
+  }, [moduleId, initial.location, initial.suspend, initial.status, rewardXp]);
+  return (
+    <section aria-labelledby="explainer-h" className="card overflow-hidden animate-rise">
+      <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-line">
+        <h2 id="explainer-h" className="text-base caps flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent" aria-hidden />Watch first: {def.title}</h2>
+        <span className="chip border border-line text-muted whitespace-nowrap">{initial.status === 'completed' ? 'Watched' : `+${rewardXp} XP`}</span>
+      </div>
+      <iframe ref={frame} title={`Animated explainer: ${def.title}`} srcDoc={srcDoc} className="block w-full border-0 bg-[#0F1A22]" style={{ height }} allow="autoplay" />
+    </section>
+  );
+}

@@ -8,6 +8,9 @@ import { UUID_RE, courseUrl } from '@/lib/urls';
 import { Empty } from '@/components/ui';
 import { ScormPlayer } from '@/components/scorm-player';
 import { ModulePlayer } from './player';
+import { ExplainerHost } from '@/components/explainer-host';
+import { ExplainerSchema } from '@/lib/explainer/types';
+import { renderDefinition } from '@/lib/explainer/visuals';
 import { Comments } from './comments';
 
 async function resolve(param: string) {
@@ -41,16 +44,24 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       </div>
     );
   }
-  const [{ data: aids }, { data: fb }, { data: sessions }, { data: badge }] = await Promise.all([
+  const [{ data: aids }, { data: fb }, { data: sessions }, { data: badge }, { data: ex }, { data: exp }] = await Promise.all([
     sb.from('job_aids').select('id,title,description,url').contains('module_ids', [id]),
     sb.from('module_feedback').select('rating,comment').eq('user_id', s.userId).eq('module_id', id).maybeSingle(),
     sb.from('live_sessions').select('id,title,starts_at').eq('module_id', id).gte('starts_at', new Date().toISOString()).limit(2),
     data.module.gamification?.completion_badge_id ? sb.from('badges').select('name,icon,color').eq('id', data.module.gamification.completion_badge_id).maybeSingle() : Promise.resolve({ data: null }),
+    sb.from('module_explainers').select('definition,reward_xp').eq('module_id', id).eq('enabled', true).maybeSingle(),
+    sb.from('explainer_progress').select('flags,location,completed_at').eq('module_id', id).eq('user_id', s.userId).maybeSingle(),
   ]);
+  // animated explainer (SCORM content object) at the top of the course page; the written lesson and quiz below are unchanged
+  const exDef = ex ? ExplainerSchema.safeParse(ex.definition) : null;
+  const explainer = exDef?.success ? (
+    <ExplainerHost moduleId={id} def={renderDefinition(exDef.data)} rewardXp={ex!.reward_xp}
+      initial={{ location: exp?.location ?? '', suspend: exp?.flags ? JSON.stringify({ v: 1, w: exp.flags }) : '', status: exp?.completed_at ? 'completed' : exp ? 'incomplete' : 'unknown' }} />
+  ) : null;
   return (
     <div className="space-y-10">
       <ModulePlayer data={data} me={{ id: s.userId, orgId: s.profile.org_id, sound: !!s.profile.preferences?.sound, celebrations: s.profile.preferences?.celebrations !== false }}
-        jobAids={aids ?? []} myRating={fb?.rating ?? null} sessions={sessions ?? []} preview={preview} rewardBadge={badge ?? null} />
+        jobAids={aids ?? []} myRating={fb?.rating ?? null} sessions={sessions ?? []} preview={preview} rewardBadge={badge ?? null} explainer={explainer} />
       <Comments moduleId={id} me={{ id: s.userId, orgId: s.profile.org_id, canModerate: s.perms.has('community.moderate') || s.perms.has('content.create') }} />
     </div>
   );
