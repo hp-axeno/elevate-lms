@@ -75,3 +75,12 @@ describe('version compare and copy/paste', () => {
     expect(c.nodes.length).toBe(2); expect(c.edges.length).toBe(1); expect(c.nodes.some((x) => x.id === 'review' || x.id === 'approve')).toBe(false); expect(c.nodes[0]!.position.x).toBe(TWO_STEP_GRAPH.nodes.find((x) => x.id === 'review')!.position.x + 40);
   });
 });
+
+describe('Test run wording', () => {
+  it('a condition label that already ends in "?" is not given a second one', () => {
+    const r = runScenario(DEFAULT_WORKFLOW_GRAPH, 'happy', manual);
+    const texts = r.steps.map((s) => s.text);
+    expect(texts.some((t) => t === 'AI-generated? No')).toBe(true);
+    expect(texts.some((t) => t.includes('??'))).toBe(false);
+  });
+});

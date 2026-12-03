@@ -16,7 +16,8 @@ type Home = {
   week_xp: number; rank: number | null; challenges: number; badges: number;
 };
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams?: Promise<{ denied?: string }> }) {
+  const denied = !!(await searchParams)?.denied;
   const s = await requireSession();
   const sb = await supabaseServer();
   const [{ data: home }, { data: recs }, { data: ann }] = await Promise.all([
@@ -31,6 +32,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8">
+      {denied && <p role="status" className="rounded-brand border border-warning/50 text-warning px-4 py-3 text-sm">You do not have access to that page. Ask an administrator if you need it.</p>}
       {/* hero */}
       <section className="relative overflow-hidden rounded-brand bg-primary text-primary-fg p-6 md:p-10 animate-rise">
         <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full game-gradient opacity-50 blur-3xl" />
