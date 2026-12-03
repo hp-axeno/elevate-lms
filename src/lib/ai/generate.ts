@@ -8,6 +8,7 @@ import { isGenericHeading, polishScenes, tidyText } from './polish';
 export type ProviderConfig =
   | { kind: 'anthropic'; apiKey: string; model?: string }
   | { kind: 'openai'; apiKey: string; model?: string; baseUrl?: string }
+  | { kind: 'gemini'; apiKey: string; model?: string }
   | { kind: 'azure_openai'; apiKey: string; endpoint: string; deployment: string; apiVersion?: string }
   | { kind: 'offline' };
 
@@ -65,6 +66,30 @@ SOURCE SECTIONS:
 ${src}`;
 }
 
+/** Default Gemini model: Google's alias that always points at the newest Flash model. Admins can type any model name instead. */
+export const GEMINI_DEFAULT_MODEL = 'gemini-flash-latest';
+export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+/** Accepts "gemini-2.5-flash" or "models/gemini-2.5-flash"; blank falls back to the default. Returns a URL-safe path segment. */
+export function geminiModelPath(model?: string): string {
+  const m = (model ?? '').trim().replace(/^models\//, '');
+  return `models/${encodeURIComponent(m || GEMINI_DEFAULT_MODEL)}`;
+}
+export function geminiRequest(p: { apiKey: string; model?: string }, system: string, user: string, maxTokens: number) {
+  return {
+    url: `${GEMINI_BASE}/${geminiModelPath(p.model)}:generateContent`,
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': p.apiKey },
+    body: { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: maxTokens } },
+  };
+}
+/** Pull the reply text out of a Gemini response, or throw a plain-language reason when there is none. */
+export function geminiText(j: any): string {
+  const text = (j?.candidates?.[0]?.content?.parts ?? []).map((x: { text?: string }) => x.text ?? '').join('');
+  if (text) return text;
+  const block = j?.promptFeedback?.blockReason; const fin = j?.candidates?.[0]?.finishReason;
+  throw new Error(`Gemini returned no text${block ? ` (blocked: ${block})` : fin ? ` (finish reason: ${fin})` : ''}`);
+}
+
 async function callLLM(p: ProviderConfig, system: string, user: string, maxTokens = 6000): Promise<string> {
   const ctrl = AbortSignal.timeout(120_000);
   if (p.kind === 'anthropic') {
@@ -73,6 +98,12 @@ async function callLLM(p: ProviderConfig, system: string, user: string, maxToken
       body: JSON.stringify({ model: p.model || 'claude-sonnet-5-5', max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
     if (!r.ok) throw new Error(`Anthropic API ${r.status}: ${(await r.text()).slice(0, 200)}`);
     const j = await r.json(); return j.content?.map((c: { text?: string }) => c.text ?? '').join('') ?? '';
+  }
+  if (p.kind === 'gemini') {
+    const q = geminiRequest(p, system, user, maxTokens);
+    const r = await fetch(q.url, { method: 'POST', signal: ctrl, headers: q.headers, body: JSON.stringify(q.body) });
+    if (!r.ok) throw new Error(`Gemini API ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return geminiText(await r.json());
   }
   if (p.kind === 'openai' || p.kind === 'azure_openai') {
     const url = p.kind === 'openai' ? `${p.baseUrl || 'https://api.openai.com/v1'}/chat/completions`

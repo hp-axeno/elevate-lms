@@ -1,6 +1,7 @@
 // Connector catalogue. Each connector declares its config (non-secret) and secret fields,
 // the domain events it can receive, a test() and a dispatch(). Secrets never reach the browser.
 import crypto from 'node:crypto';
+import { GEMINI_BASE, GEMINI_DEFAULT_MODEL, geminiModelPath } from '../ai/generate';
 
 export type FieldDef = { key: string; label: string; type?: 'text' | 'url' | 'number' | 'select' | 'textarea' | 'email'; options?: string[]; required?: boolean; placeholder?: string; help?: string };
 export type ConnectorCtx = { config: Record<string, any>; secrets: Record<string, any>; orgName: string };
@@ -196,6 +197,9 @@ export const REGISTRY: Def[] = [
   { type: 'openai', name: 'OpenAI', category: 'AI', description: 'Alternative AI provider for course generation.',
     config: [{ key: 'model', label: 'Model', placeholder: 'gpt-4o-mini' }, { key: 'base_url', label: 'Base URL (optional)', type: 'url' }], secrets: [{ key: 'api_key', label: 'API key', required: true }], events: [],
     test: (c) => http(`${c.config.base_url || 'https://api.openai.com/v1'}/models`, { headers: { authorization: `Bearer ${c.secrets.api_key}` } }, 'Authenticated') },
+  { type: 'gemini', name: 'Google Gemini', category: 'AI', description: 'Use a Google Gemini API key for the document-to-course engine, scene touch-ups and question drafting.',
+    config: [{ key: 'model', label: 'Model (optional)', placeholder: GEMINI_DEFAULT_MODEL }], secrets: [{ key: 'api_key', label: 'API key', required: true, help: 'From Google AI Studio. Leave Model blank to use the default.' }], events: [],
+    test: (c) => http(`${GEMINI_BASE}/${geminiModelPath(c.config.model)}`, { headers: { 'x-goog-api-key': c.secrets.api_key } }, 'Key and model are valid') },
   { type: 'azure_openai', name: 'Azure OpenAI', category: 'AI', description: 'Use your organisation’s Azure OpenAI deployment (data stays in your tenant).',
     config: [{ key: 'endpoint', label: 'Endpoint', type: 'url', required: true }, { key: 'deployment', label: 'Deployment name', required: true }, { key: 'api_version', label: 'API version', placeholder: '2024-06-01' }],
     secrets: [{ key: 'api_key', label: 'API key', required: true }], events: [],

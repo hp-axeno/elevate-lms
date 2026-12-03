@@ -10,7 +10,7 @@ export default async function AiPage() {
   const [{ data: jobs }, { data: cats }, { data: conn }] = await Promise.all([
     sb.from('ai_jobs').select('id,status,progress,source_name,provider,timings,result_module_id,error,created_at').order('created_at', { ascending: false }).limit(10),
     sb.from('catalogues').select('id,code,title').order('code'),
-    sb.from('connectors').select('type,name').in('type', ['anthropic', 'openai', 'azure_openai']).eq('is_enabled', true),
+    sb.from('connectors').select('type,name').in('type', ['anthropic', 'openai', 'gemini', 'azure_openai']).eq('is_enabled', true),
   ]);
   return (
     <div>
