@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, CornerDownLeft, FileText, Flag, Layers, Route, Search, Settings2, User, X } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { searchFeatures } from '@/lib/search-index';
@@ -41,10 +42,10 @@ export function GlobalSearch({ perms }: { perms: string[] }) {
   };
   let idx = -1;
   return (<>
-    <button onClick={() => setOpen(true)} className="hidden md:flex items-center gap-2 h-9 px-3 rounded-brand border border-line bg-bg text-sm text-muted hover:text-ink w-64 lg:w-80" aria-label="Search">
+    <button onClick={() => setOpen(true)} className="hidden lg:flex items-center gap-2 h-9 px-3 rounded-brand border border-line bg-bg text-sm text-muted hover:text-ink w-64 lg:w-80" aria-label="Search">
       <Search className="h-4 w-4 shrink-0" /><span className="flex-1 text-left truncate">Search courses, people, settings…</span><kbd className="text-[10px] border border-line rounded px-1.5 py-0.5">Ctrl K</kbd></button>
-    <button onClick={() => setOpen(true)} className="btn-ghost btn-sm md:hidden" aria-label="Search"><Search className="h-5 w-5" /></button>
-    {open && (
+    <button onClick={() => setOpen(true)} className="btn-ghost btn-sm lg:hidden" aria-label="Search"><Search className="h-5 w-5" /></button>
+    {open && createPortal(
       <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 md:pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
         <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
         <div className="relative card w-full max-w-2xl shadow-lift animate-rise overflow-hidden">
@@ -63,6 +64,6 @@ export function GlobalSearch({ perms }: { perms: string[] }) {
           </div>
           <div className="px-4 py-2 border-t border-line text-[11px] text-muted flex gap-4"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
         </div>
-      </div>)}
+      </div>, document.body)}
   </>);
 }

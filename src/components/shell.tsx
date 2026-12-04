@@ -62,9 +62,9 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   async function signOut() { await supabaseBrowser().auth.signOut(); router.push('/login'); router.refresh(); }
 
   const Logo = () => (
-    <Link href="/home" className="flex items-center gap-2" aria-label={branding.product_name}>
+    <Link href="/home" className="flex items-center gap-2 shrink-0" aria-label={branding.product_name}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {branding.logo_url ? <><img src={branding.logo_url} alt={branding.product_name} className="h-7 w-auto dark:hidden" /><img src={branding.logo_dark_url || branding.logo_url} alt="" className="h-7 w-auto hidden dark:block" /></>
+      {branding.logo_url ? <><img src={branding.logo_url} alt={branding.product_name} className="h-7 w-auto max-w-none shrink-0 dark:hidden" /><img src={branding.logo_dark_url || branding.logo_url} alt="" className="h-7 w-auto max-w-none shrink-0 hidden dark:block" /></>
         : <span className="font-heading caps text-lg">{branding.product_name}</span>}
     </Link>
   );
@@ -101,7 +101,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-72 bg-surface flex flex-col animate-rise">
+          <aside className="absolute left-0 top-0 bottom-0 w-72 bg-surface flex flex-col animate-rise" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="h-16 flex items-center justify-between px-5 border-b border-line"><Logo /><button className="btn-ghost btn-sm" onClick={() => setDrawer(false)} aria-label="Close menu"><X className="h-4 w-4" /></button></div>
             <SideNav />
             <div className="p-3 border-t border-line"><button onClick={signOut} className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" />Sign out</button></div>
@@ -110,7 +110,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <header className="min-h-16 sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <div className="lg:hidden"><Logo /></div>
@@ -121,13 +121,13 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
               <span className="chip bg-warning/15 text-warning" title="Daily streak"><Flame className="h-3.5 w-3.5" />{me.streak}</span>
               <span className="chip bg-accent/10 text-accent" title="Level and XP">L{stats.level} · {stats.xp.toLocaleString()} XP</span>
             </Link>
-            <div className="relative">
+            <div className="md:relative">
               <button className="btn-ghost btn-sm relative" onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-danger text-white text-[10px] flex items-center justify-center px-1 animate-pop">{unread > 9 ? '9+' : unread}</span>}
               </button>
               {open && (
-                <div className="absolute right-0 mt-2 w-[min(92vw,380px)] card shadow-lift z-50 animate-rise">
+                <div className="absolute inset-x-2 top-full mt-1 md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-[380px] card shadow-lift z-50 animate-rise">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-line">
                     <p className="font-medium text-sm">Notifications</p>
                     {unread > 0 && <button className="text-xs text-accent" onClick={markAll}>Mark all read</button>}
