@@ -2,6 +2,7 @@
 // Bridges to the Capacitor Android shell. All calls are no-ops in a normal browser.
 import { supabaseBrowser } from './supabase/client';
 import { removeAll, safeListen, type ListenerHandle } from './native-listen';
+import { pushEnabled } from './push-flag';
 
 type Cap = { isNativePlatform: () => boolean; getPlatform: () => string; Plugins: Record<string, any> };
 const cap = (): Cap | undefined => (typeof window !== 'undefined' ? (window as unknown as { Capacitor?: Cap }).Capacitor : undefined);
@@ -9,6 +10,7 @@ export const isNative = () => !!cap()?.isNativePlatform?.();
 
 export async function registerPush() {
   try {
+    if (!pushEnabled()) return;   // off until Firebase is set up in the APK (see push-flag.ts)
     const c = cap();
     if (!c?.isNativePlatform()) return;
     const Push = c.Plugins.PushNotifications;
