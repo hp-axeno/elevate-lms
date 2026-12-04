@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { startWorkflow, decideTask } from '@/lib/workflow/runtime';
+import { DEMO_PASSWORD } from './demo-password';
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-// The shared password of the seeded accounts. There is no built-in default: set DEMO_PASSWORD (the seed password) before running this test.
-const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
-if (!DEMO_PASSWORD) throw new Error('Set DEMO_PASSWORD to the password of the seeded demo accounts before running the integration tests.');
 const id = async (email: string) => (await db.from('profiles').select('id').eq('email', email).single()).data!.id as string;
 
 describe('workflow runtime against the database', () => {

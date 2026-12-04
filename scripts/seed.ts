@@ -10,7 +10,8 @@ import { DEFAULT_QUIZ_TEMPLATE, DEFAULT_CELEBRATION_TEMPLATE } from '../src/lib/
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!; const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 if (!url || !key) { console.error('Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
 const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-const PASSWORD = process.env.SEED_PASSWORD || 'Elevate@2026';
+const PASSWORD = process.env.SEED_PASSWORD;
+if (!PASSWORD) { console.error('Set SEED_PASSWORD to the password the sample accounts should use (there is no built-in default).'); process.exit(1); }
 const SLUG = process.env.NEXT_PUBLIC_DEFAULT_ORG_SLUG || 'jlr-india';
 
 let seed = 42; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

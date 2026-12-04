@@ -6,6 +6,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Spinner } from '@/components/ui';
 
+// Optional. Set NEXT_PUBLIC_SAMPLE_PASSWORD (with NEXT_PUBLIC_SHOW_SAMPLE_ACCOUNTS=true) on a demo site so the buttons also fill the password. There is no built-in default.
+const SAMPLE_PASSWORD = process.env.NEXT_PUBLIC_SAMPLE_PASSWORD ?? '';
 const SAMPLE_ACCOUNTS = [
   ['Learner (Sales Consultant)', 'arjun@elevatelms.com'], ['Team Leader', 'rohit@elevatelms.com'], ['Dealer Principal', 'anand@elevatelms.com'],
   ['Regional Manager', 'sunita@elevatelms.com'], ['National Head', 'vikram@elevatelms.com'], ['Course Author', 'priya@elevatelms.com'],
@@ -52,10 +54,10 @@ export function LoginForm({ next, samples }: { next: string; samples: boolean })
       <button className="btn-primary w-full h-11" disabled={busy || !email || !password}>{busy ? <Spinner /> : 'Sign in'}</button>
       {samples && (
         <div className="pt-4 border-t border-line">
-          <p className="eyebrow mb-2">Sample accounts · password Elevate@2026</p>
+          <p className="eyebrow mb-2">Sample accounts (demo only)</p>
           <div className="grid grid-cols-2 gap-1.5">
             {SAMPLE_ACCOUNTS.map(([label, em]) => (
-              <button type="button" key={em} className="btn-outline btn-sm justify-start text-left !h-auto py-1.5" onClick={() => { setEmail(em); setPassword('Elevate@2026'); }}>
+              <button type="button" key={em} className="btn-outline btn-sm justify-start text-left !h-auto py-1.5" onClick={() => { setEmail(em); setPassword(SAMPLE_PASSWORD); }}>
                 <span className="truncate">{label}</span>
               </button>
             ))}

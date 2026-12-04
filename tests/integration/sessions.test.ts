@@ -2,6 +2,7 @@
  *  delivery mode constraint, registration rules (duplicates, capacity, cancelled, ended), join window and meeting-link secrecy. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEMO_PASSWORD } from './demo-password';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!; const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -9,7 +10,7 @@ const clients: Record<string, SupabaseClient> = {}; const ids: Record<string, st
 async function as(name: string) {
   if (clients[name]) return clients[name]!;
   const c = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await c.auth.signInWithPassword({ email: `${name}@elevatelms.com`, password: 'Elevate@2026' });
+  const { data, error } = await c.auth.signInWithPassword({ email: `${name}@elevatelms.com`, password: DEMO_PASSWORD });
   if (error) throw new Error(`${name}: ${error.message}`); ids[name] = data.user!.id; clients[name] = c; return c;
 }
 let ORG = ''; const made: string[] = [];

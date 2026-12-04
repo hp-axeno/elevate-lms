@@ -2,6 +2,7 @@
  *  Progress is computed in SQL from the watched flags; XP and the badge are awarded once; learners cannot write progress directly. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEMO_PASSWORD } from './demo-password';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!; const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -12,7 +13,7 @@ const save = (f: string) => arjun.rpc('explainer_save', { p_module: MODULE, p_fl
 beforeAll(async () => {
   ORG = (await admin.from('organizations').select('id').eq('slug', 'jlr-india').single()).data!.id;
   arjun = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await arjun.auth.signInWithPassword({ email: 'arjun@elevatelms.com', password: 'Elevate@2026' }); if (error) throw error; ARJUN = data.user!.id;
+  const { data, error } = await arjun.auth.signInWithPassword({ email: 'arjun@elevatelms.com', password: DEMO_PASSWORD }); if (error) throw error; ARJUN = data.user!.id;
   const m = await admin.from('modules').select('id').eq('org_id', ORG).limit(1).single(); MODULE = m.data!.id;
   await admin.from('explainer_progress').delete().eq('module_id', MODULE).eq('user_id', ARJUN);
   await admin.from('xp_ledger').delete().eq('user_id', ARJUN).eq('ref_type', 'explainer');
