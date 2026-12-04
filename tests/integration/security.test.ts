@@ -5,11 +5,12 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEMO_PASSWORD } from './demo-password';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-const PW = 'Elevate@2026';
+const PW = DEMO_PASSWORD;
 const clients: Record<string, SupabaseClient> = {};
 const ids: Record<string, string> = {};
 

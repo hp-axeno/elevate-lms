@@ -105,9 +105,9 @@ tests/                 unit (engines), integration (security + workflow against 
    * **Vercel Hobby only runs crons daily.** On Hobby, use `supabase/optional_pg_cron.sql` to drive the 5- and 10-minute jobs from Supabase instead.
 4. Load the sample tenant (optional) from your machine:
    ```bash
-   NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run db:seed
+   NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… SEED_PASSWORD=… npm run db:seed
    ```
-   All sample accounts use the password `Elevate@2026` (override with `SEED_PASSWORD`). Change or remove them before real use.
+   All sample accounts use the password you pass as `SEED_PASSWORD` (there is no built-in default, and the seed stops if it is missing). To use the quick sign-in buttons on a demo site, set `NEXT_PUBLIC_SHOW_SAMPLE_ACCOUNTS=true` and `NEXT_PUBLIC_SAMPLE_PASSWORD` to the same value. The integration tests read the password from `DEMO_PASSWORD`. Change or remove the sample accounts before real use.
 
 **Addresses.** Learning content has readable, permanent addresses: `/learn/courses/the-art-of-the-luxury-handover`, `/learn/catalogues/product-knowledge`, `/learn/paths/sales-consultant-essentials`. Slugs are generated per organisation, can be edited by authors, and stay stable when a title changes. Old `/learn/module/<id>` links redirect. `robots.txt` and `sitemap.xml` are generated.
 
