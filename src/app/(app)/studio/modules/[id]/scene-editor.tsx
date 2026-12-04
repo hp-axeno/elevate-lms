@@ -52,9 +52,14 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
   const aiMenu: MenuItem[] = ['Make it shorter', 'Make it more engaging', 'Simplify the language', 'Turn into key points', 'Add a realistic example'].map((t) => ({ key: t, label: t, icon: <Wand2 className="h-4 w-4" />, disabled: ai, onClick: () => touchUp(t) }));
   async function touchUp(instruction: string) {
     if (!s) return; setAi(true);
-    const r = await fetch('/api/ai/touchup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scene: s, instruction }) });
-    const j = await r.json(); setAi(false);
-    if (!r.ok) return toast.error(j.error); patch(j.scene); toast.success('Scene updated. Review before saving.');
+    try {
+      const r = await fetch('/api/ai/touchup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scene: s, instruction }) });
+      const j = await r.json();
+      if (!r.ok) return toast.error(j.error ?? 'The AI touch-up did not work. Try again.');
+      patch(j.scene); toast.success('Scene updated. Review before saving.');
+    } catch {
+      toast.error('Could not reach the AI service. Check your connection and try again.');
+    } finally { setAi(false); }
   }
   return (
     <div className="grid lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_minmax(0,400px)_minmax(0,1fr)] gap-4">
