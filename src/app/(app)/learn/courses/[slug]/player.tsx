@@ -213,7 +213,7 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
       {stage === 'lesson' && scenes[i] && mounted && createPortal(
         /* Immersive player: replaces the app shell. One slim header, one progress bar, one primary action; only the slide body scrolls. */
         <div className="fixed inset-0 z-[120] bg-bg flex flex-col h-dvh" role="dialog" aria-modal="true" aria-label={`${m.title}: lesson`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <header className="h-12 shrink-0 flex items-center gap-2 px-2 sm:px-4 border-b border-line bg-bg" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <header className="min-h-12 shrink-0 flex items-center gap-2 px-2 sm:px-4 border-b border-line bg-bg" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <button className="btn-ghost btn-sm !px-2" onClick={exitLesson} aria-label="Exit lesson and return to the course page (Esc)" title="Exit (Esc)"><X className="h-5 w-5" /></button>
             <kbd className="hidden md:inline text-[10px] text-muted border border-line rounded px-1 -ml-1" aria-hidden>Esc</kbd>
             <p className="flex-1 min-w-0 text-sm font-medium truncate text-center px-2" title={preview ? `${m.title} · author preview v${data.version.version_no}` : m.title}>{m.title}</p>

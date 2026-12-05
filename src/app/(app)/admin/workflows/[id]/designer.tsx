@@ -154,7 +154,7 @@ function Inner({ def, roles, people, versions, authors, me }: Props) {
   const tools = 'btn-ghost btn-sm !px-2 disabled:opacity-40';
 
   return (
-    <div className={cn('flex flex-col gap-2', focus ? 'fixed inset-0 z-[110] bg-bg p-3' : 'h-[calc(100dvh-12.5rem)] min-h-[520px]')}>
+    <div className={cn('flex flex-col gap-2', focus ? 'fixed inset-0 z-[110] bg-bg p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]' : 'h-[calc(100dvh-12.5rem)] min-h-[520px]')}>
       {confirmNode}
       {/* ---- toolbar: identity and publishing */}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2 shrink-0">

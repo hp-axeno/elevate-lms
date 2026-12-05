@@ -46,7 +46,7 @@ export function GlobalSearch({ perms }: { perms: string[] }) {
       <Search className="h-4 w-4 shrink-0" /><span className="flex-1 text-left truncate">Search courses, people, settings…</span><kbd className="text-[10px] border border-line rounded px-1.5 py-0.5">Ctrl K</kbd></button>
     <button onClick={() => setOpen(true)} className="btn-ghost btn-sm lg:hidden" aria-label="Search"><Search className="h-5 w-5" /></button>
     {open && createPortal(
-      <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 md:pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
+      <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
         <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
         <div className="relative card w-full max-w-2xl shadow-lift animate-rise overflow-hidden">
           <div className="flex items-center gap-3 px-4 border-b border-line"><Search className="h-5 w-5 text-muted" />

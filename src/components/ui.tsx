@@ -87,7 +87,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: {
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-[rise_.2s_ease]" onMouseDown={onClose} aria-hidden />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className={cn('relative isolate w-full flex flex-col overflow-hidden bg-surface border border-line shadow-lift animate-rise rounded-t-brand rounded-b-none sm:rounded-brand',
-          'max-h-[calc(100dvh-0.5rem)] sm:max-h-[calc(100dvh-2rem)]', w)}>
+          'max-h-[calc(100dvh-0.5rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-2rem)]', w)}>
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-line shrink-0 bg-surface">
           <h2 id={titleId} className="text-lg caps min-w-0 truncate">{title}</h2>
           <button data-close className="btn-ghost btn-sm shrink-0" onClick={onClose} aria-label="Close dialog"><X className="h-4 w-4" /></button>
