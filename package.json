@@ -13,6 +13,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:admin": "tsx scripts/create-admin.ts",
     "db:demo": "tsx scripts/demo-content.ts",
+    "db:retire": "tsx scripts/retire-old-samples.ts",
     "verify": "npm run typecheck && npm test && npm run build",
     "android:sync": "cd mobile && npx cap sync android",
     "android:open": "cd mobile && npx cap open android",

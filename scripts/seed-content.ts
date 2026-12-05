@@ -43,7 +43,8 @@ export const CATALOGUES: { code: string; title: string; description: string; mod
   { code: 'C4', title: 'Sales Effectiveness', description: 'Discover needs, recommend with confidence, handle objections.', modules: ['M-NED', 'M-REC', 'M-OBJ', 'M-FIN', 'M-CPO', 'M-DIF'] },
   { code: 'C5', title: 'Service Excellence', description: 'Booking, estimates and difficult service conversations.', modules: ['M-BKG', 'M-EST', 'M-DSV', 'M-TEC', 'M-DIF'] },
   { code: 'C6', title: 'Leadership and People Management', description: 'Coaching, feedback and performance for team leaders.', modules: ['M-COA', 'M-RTC', 'M-FBK', 'M-PRF'] },
-  { code: 'C7', title: 'Mandatory and Compliance', description: 'Required for every role. Due dates and escalation apply.', modules: ['M-COC', 'M-DPB', 'M-WSF', 'M-ABC', 'M-HRT'] },
+  { code: 'C7', title: 'Mandatory and Compliance', description: 'Required for every role. Due dates and escalation apply.', modules: ['J-COC1', 'J-COC2', 'J-COC3', 'M-DPB', 'M-WSF'] },
+  { code: 'C11', title: 'JLR Code of Conduct', description: 'The JLR Code of Conduct in three short modules: values and decisions, people and information, customers, partners and speaking up.', modules: [] },  // the three modules are linked through FLAGSHIP (catalogue: 'C11')
   { code: 'C8', title: 'Latest Developments', description: 'New models, electrification and retail updates. Refreshed regularly.', modules: ['M-NMH', 'M-ELR', 'M-RUP', 'M-PWR'] },
   { code: 'C9', title: 'Dealership Leadership', description: 'Scorecards, learning culture and competitions that motivate.', modules: ['M-SCD', 'M-LCU', 'M-CMP', 'M-COA'] },
 ];
@@ -55,6 +56,7 @@ export const PATHS: { code: string; title: string; description: string; catalogu
   { code: 'LP-4', title: 'Team Leader Fundamentals', description: 'Lead, coach and motivate a dealership team.', catalogues: ['C3', 'C6'], role: 'team_leader' },
   { code: 'LP-5', title: 'Dealership Leadership', description: 'Run a learning-led, high-performing dealership.', catalogues: ['C6', 'C9', 'C8'], role: 'unit_head' },
   { code: 'LP-6', title: 'Mandatory and Compliance', description: 'Required for everyone, with due dates and escalation.', catalogues: ['C7'] },
+  { code: 'LP-7', title: 'JLR Code of Conduct', description: 'Three short modules on the Code of Conduct, in order.', catalogues: ['C11'] },
 ];
 
 const T: Q = ['', ['True', 'False'], 0, ''];
@@ -199,10 +201,6 @@ export const MODULES: ModuleSeed[] = [
     intro: 'Clear goals and regular check-ins make performance management fair.',
     points: ['Set clear, measurable goals', 'Check in regularly', 'Use data from dashboards', 'Document agreements'],
     questions: [['Goals should be…', ['Clear and measurable', 'Secret'], 0, 'Clear.'], tf('Dashboards can inform performance conversations.', true, 'Yes.'), ['Agreements should be…', ['Documented', 'Forgotten'], 0, 'Documented.']] },
-  { code: 'M-COC', title: 'Code of Conduct', topic: 'Compliance', tags: ['compliance', 'mandatory'], minutes: 8,
-    intro: 'Our shared standards of behaviour: integrity, respect and speaking up when something is wrong.',
-    points: ['Act with integrity', 'Treat everyone with respect', 'Protect company and client information', 'Speak up if something is wrong'],
-    questions: [['If you see something wrong you should…', ['Ignore it', 'Speak up through approved channels'], 1, 'Speak up.'], tf('Client information must be protected.', true, 'Yes.'), ['The code applies to…', ['Everyone', 'Managers only'], 0, 'Everyone.']] },
   { code: 'M-DPB', title: 'Data Privacy Basics', topic: 'Compliance', tags: ['compliance', 'privacy', 'mandatory'], minutes: 8,
     intro: 'Handling personal data responsibly, in line with Indian data protection law.',
     points: ['Collect only what is needed', 'Use data only for the stated purpose', 'Store securely; never share on personal apps', 'Report suspected breaches immediately'],
@@ -211,15 +209,6 @@ export const MODULES: ModuleSeed[] = [
     intro: 'Keeping yourself, colleagues and clients safe in the showroom and the workshop.',
     points: ['Know emergency exits and assembly points', 'Use protective equipment in the workshop', 'Report hazards and near misses', 'Keep walkways clear'],
     questions: [['Near misses should be…', ['Reported', 'Ignored'], 0, 'Reported.'], tf('Protective equipment is optional in the workshop.', false, 'Required.'), ['Walkways should be…', ['Clear', 'Used for storage'], 0, 'Clear.']] },
-  { code: 'M-ABC', title: 'Anti-Bribery and Corruption', topic: 'Compliance', tags: ['compliance', 'mandatory'], minutes: 10,
-    intro: 'The essentials of our anti-bribery and corruption policy: gifts, hospitality and speaking up.',
-    points: ['Never offer or accept bribes', 'Gifts and hospitality must be modest and recorded', 'Facilitation payments are not allowed', 'Speak up about concerns'],
-    scenario: { situation: 'A supplier offers you an expensive gift during a tender.', choices: [['Accept quietly', 'This could be seen as a bribe.', false], ['Politely decline and record the offer', 'Correct.', true], ['Accept and share with the team', 'Still inappropriate during a tender.', false]] },
-    questions: [['A supplier offers an expensive gift during a tender. You…', ['Accept', 'Decline and record it', 'Share it'], 1, 'Decline and record.', 'scenario'], tf('Facilitation payments are allowed if small.', false, 'Not allowed.'), ['Gifts and hospitality should be…', ['Modest and recorded', 'Secret'], 0, 'Modest and recorded.']] },
-  { code: 'M-HRT', title: 'Human Rights', topic: 'Compliance', tags: ['compliance', 'mandatory'], minutes: 8,
-    intro: 'Respecting human rights across our operations and value chain.',
-    points: ['Respect the dignity of every person', 'No forced or child labour in our value chain', 'Fair and safe working conditions', 'Raise concerns without fear of retaliation'],
-    questions: [['Concerns can be raised…', ['Without fear of retaliation', 'Never'], 0, 'Protected speak-up.'], tf('Forced labour is tolerated in the supply chain if cheaper.', false, 'Never.'), ['Working conditions should be…', ['Fair and safe', 'Unregulated'], 0, 'Fair and safe.']] },
   { code: 'M-NMH', title: 'New Model Highlights', topic: 'Latest', tags: ['product', 'latest'], minutes: 6,
     intro: 'A quick refresher on what is new this quarter.',
     points: ['New derivatives and special editions', 'Updated infotainment and connectivity', 'New colour and trim options', 'What to demonstrate first'],

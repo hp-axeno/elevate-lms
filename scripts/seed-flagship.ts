@@ -1,6 +1,7 @@
 // Three long, fully interactive sample courses that show every scene type and every quiz format.
 // Sample training content written for this platform; not official manufacturer material.
 import type { ModuleContent, Question, Scene } from '../src/lib/types';
+import { JLR } from './seed-jlr';
 
 export type Flagship = { code: string; title: string; description: string; topic: string; tags: string[]; brand?: string[]; roles?: string[]; minutes: number; bonusXp: number; badgeKey?: string; catalogue: string; content: ModuleContent };
 
@@ -235,4 +236,5 @@ export const FLAGSHIP: Flagship[] = [
     content: { scenes: evScenes, quiz: { pass_mark: 75, shuffle: true, time_limit_sec: 600, questions: evQuiz }, sources: [{ ref: 'S1', excerpt: 'Electrification product training (sample)', location: 'Course notes' }] } },
   { code: 'F-DPS', title: 'Data Privacy and Information Security', description: 'The mandatory essentials: personal data, consent, the five golden rules, what to do when something goes wrong and how to handle client requests.', topic: 'Compliance', tags: ['compliance', 'privacy', 'mandatory'], minutes: 20, bonusXp: 50, catalogue: 'C7',
     content: { scenes: privacyScenes, quiz: { pass_mark: 80, shuffle: true, time_limit_sec: 540, questions: privacyQuiz }, sources: [{ ref: 'S1', excerpt: 'Data protection policy (sample)', location: 'Course notes' }] } },
+  ...JLR,
 ];

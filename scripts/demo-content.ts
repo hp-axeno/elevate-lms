@@ -9,6 +9,7 @@
    Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, for anything except plan, CONFIRM_HOST=<the Supabase host>. */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildContent, CATALOGUES, MODULES, PATHS } from './seed-content';
+import { JLR_BADGES, JLR_BADGE_FOR } from './seed-jlr';
 import { FLAGSHIP } from './seed-flagship';
 import { DPS_EXPLAINER } from './explainer-dps';
 import { DEFAULT_WORKFLOW_GRAPH, FALLBACK_GRAPH, TWO_STEP_GRAPH } from '../src/lib/workflow/defaults';
@@ -76,7 +77,7 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
     ['explainer_watcher', 'Overview Watcher', 'Watched a course quick overview', 'sparkles', '#4F8FBF', { type: 'course' }, 0],
   ] as const;
   const badgeId: Record<string, string> = {};
-  for (const [k, n, d, i, c, cr, xp] of badgeDefs) badgeId[k] = await ens('badges', { key: k }, { key: k, name: n, description: d, icon: i, color: c, criteria: cr, xp_reward: xp }, n);
+  for (const [k, n, d, i, c, cr, xp] of [...badgeDefs, ...JLR_BADGES]) badgeId[k] = await ens('badges', { key: k }, { key: k, name: n, description: d, icon: i, color: c, criteria: cr, xp_reward: xp }, n);
   // One-time rename-in-place for databases that already hold the old names (safe to repeat; skipped for 'plan').
   if (!DRY) {
     fail('rename badge', (await sb.from('badges').update({ name: 'Overview Watcher', description: 'Watched a course quick overview' }).eq('org_id', O).eq('key', 'explainer_watcher')).error);
@@ -118,7 +119,7 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
   for (const m of MODULES) await course(m.code, { title: m.title, description: m.intro, topic: m.topic, module_type: m.type ?? 'lesson', tags: m.tags, brand_tags: m.brand ?? [], target_role_keys: m.roles ?? [], duration_min: m.minutes, pass_mark: 70, max_attempts: 3 }, buildContent(m));
   for (const f of FLAGSHIP) await course(f.code, { title: f.title, description: f.description, topic: f.topic, module_type: 'lesson', tags: f.tags, brand_tags: f.brand ?? [], target_role_keys: f.roles ?? [],
     duration_min: f.minutes, pass_mark: f.content.quiz.pass_mark ?? 75, max_attempts: 0, rec_pinned: true,
-    gamification: { bonus_xp: f.bonusXp, completion_badge_id: badgeId[{ 'F-HND': 'handover_hero', 'F-EV': 'ev_expert', 'F-DPS': 'privacy_guardian' }[f.code] ?? ''] ?? null, leaderboard: true } }, f.content);
+    gamification: { bonus_xp: f.bonusXp, completion_badge_id: badgeId[{ 'F-HND': 'handover_hero', 'F-EV': 'ev_expert', 'F-DPS': 'privacy_guardian', ...JLR_BADGE_FOR }[f.code] ?? ''] ?? null, leaderboard: true } }, f.content);
   const skillFor = (m: (typeof MODULES)[number]) => (m.topic === 'Compliance' ? 'Compliance' : m.topic === 'Leadership' ? 'Leadership' : ['Client Experience', 'Sales', 'Service'].includes(m.topic) ? 'Client conversations' : 'Product expertise');
   for (const m of MODULES) await links('module_skills', 'module_id', modId[m.code]!, [{ module_id: modId[m.code], skill_id: skillId[skillFor(m)], level: 1, credits: Math.ceil(m.minutes / 5) }], `${m.code} skill`);
 
@@ -155,7 +156,7 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
     for (const p of PATHS) if (p.role && pathId[p.code] && !isDry(pathId[p.code])) await sb.from('roles').update({ default_path_id: pathId[p.code] }).eq('org_id', O).eq('key', p.role).is('default_path_id', null);
   }
   await ens('enrollment_rules', { name: 'LP-6 Mandatory and Compliance for everyone' }, { name: 'LP-6 Mandatory and Compliance for everyone', item_type: 'path', item_id: isDry(pathId['LP-6']) ? null : pathId['LP-6'], criteria: {}, is_mandatory: true, due_in_days: 14, created_by: admin }, 'LP-6 rule');
-  const mandatory = ['M-COC', 'M-DPB', 'M-WSF', 'M-ABC', 'M-HRT']; const due = [-6, -2, 3, 9, 20];
+  const mandatory = ['J-COC1', 'J-COC2', 'J-COC3', 'M-DPB', 'M-WSF', 'J-GNH', 'J-ABC', 'J-HRT']; const due = [-6, -2, 3, 5, 7, 9, 14, 20];
   for (const [i, code] of mandatory.entries()) await ens('assignments', { item_id: isDry(modId[code]) ? '00000000-0000-0000-0000-000000000000' : modId[code]!, reason: 'Annual compliance' }, { item_type: 'module', item_id: modId[code], target_type: 'org', is_mandatory: true, due_at: daysAhead(due[i]!), reason: 'Annual compliance', assigned_by: admin }, `mandatory ${code}`);
   if (U('arjun')) await ens('assignments', { reason: 'New electrified range launch' }, { item_type: 'module', item_id: modId['M-PWR'], target_type: 'user', target_id: U('arjun'), is_mandatory: false, due_at: daysAhead(10), reason: 'New electrified range launch', assigned_by: rohit }, 'Arjun: electrified range');
   const dps = FLAGSHIP.find((f) => f.code === 'F-DPS')!; const dpsId = modId['F-DPS'];

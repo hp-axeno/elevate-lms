@@ -5,6 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { runDemo } from '../../scripts/demo-content';
 import { CATALOGUES, MODULES, PATHS } from '../../scripts/seed-content';
 import { FLAGSHIP } from '../../scripts/seed-flagship';
+import { JLR } from '../../scripts/seed-jlr';
+import { retireOld } from '../../scripts/retire-old-samples';
 import { totalSeconds } from '../../src/lib/explainer/types';
 import { DPS_EXPLAINER } from '../../scripts/explainer-dps';
 
@@ -64,11 +66,11 @@ describe('demo content kit', () => {
     expect(count(db, 'modules')).toBe(MODULES.length + FLAGSHIP.length + 1);                         // + the draft course waiting in the approval workflow
     expect(db.tab('modules').filter((m) => m.status === 'published').length).toBe(MODULES.length + FLAGSHIP.length);
     expect(db.tab('module_versions').every((v) => v.content?.quiz?.questions?.length > 0 || v.version_no === 1)).toBe(true);
-    expect(count(db, 'badges')).toBe(14); expect(db.tab('badges').some((b) => b.key === 'explainer_watcher')).toBe(true);
+    expect(count(db, 'badges')).toBe(18); expect(db.tab('badges').some((b) => b.key === 'explainer_watcher')).toBe(true);
     expect(count(db, 'catalogues')).toBe(CATALOGUES.length + 1); expect(count(db, 'learning_paths')).toBe(PATHS.length); expect(count(db, 'workflow_definitions')).toBe(8); expect(count(db, 'workflow_definition_versions')).toBe(8);
     expect(count(db, 'certificate_templates')).toBe(2); expect(count(db, 'notification_templates')).toBe(8); expect(count(db, 'competitions')).toBe(2); expect(count(db, 'live_sessions')).toBe(2);
     expect(db.tab('live_sessions').map((s) => s.delivery_mode).sort()).toEqual(['CLASSROOM', 'VIRTUAL']); expect(count(db, 'live_session_links')).toBe(1);
-    expect(count(db, 'announcements')).toBe(3); expect(count(db, 'job_aids')).toBe(2); expect(count(db, 'assignments')).toBe(6);
+    expect(count(db, 'announcements')).toBe(3); expect(count(db, 'job_aids')).toBe(2); expect(count(db, 'assignments')).toBe(9);
     expect(db.tab('announcements').some((a) => a.title === 'Demo environment')).toBe(true);
   });
   it('links the flagship courses to their catalogues and each path to its catalogues', async () => {
@@ -100,3 +102,45 @@ describe('demo content kit', () => {
   });
   it('refuses to run for an organisation that does not exist', async () => { const db = fakeDb(); let msg = ''; try { await runDemo(db.client, 'plan'); } catch (e) { msg = (e as Error).message; } expect(msg).toMatch(/not found/); });
 });
+
+describe('JLR courses in the demo kit', () => {
+  it('adds the six JLR courses, the Code of Conduct catalogue and its learning path, and the old samples are no longer seeded', async () => {
+    const db = seedFake(); await runDemo(db.client, 'add'); const titles = db.tab('modules').map((m) => m.title);
+    for (const j of JLR) expect(titles).toContain(j.title); for (const t of ['Code of Conduct', 'Anti-Bribery and Corruption', 'Human Rights']) expect(titles).not.toContain(t);
+    const c11 = db.tab('catalogues').find((c) => c.code === 'C11')!; expect(db.tab('catalogue_modules').filter((x) => x.catalogue_id === c11.id).length).toBe(3);
+    expect(db.tab('learning_paths').some((p) => p.code === 'LP-7')).toBe(true);
+    const c7 = db.tab('catalogues').find((c) => c.code === 'C7')!; const inC7 = db.tab('catalogue_modules').filter((x) => x.catalogue_id === c7.id).map((x) => x.module_id);
+    for (const code of ['J-COC1', 'J-GNH', 'J-ABC', 'J-HRT']) expect(inC7).toContain(db.tab('modules').find((m) => m.title === JLR.find((j) => j.code === code)!.title)!.id);
+  });
+});
+
+describe('retiring the older sample courses', () => {
+  async function olderDb() {
+    const db = seedFake(); await runDemo(db.client, 'add'); const c7 = db.tab('catalogues').find((c) => c.code === 'C7')!;
+    for (const t of ['Code of Conduct', 'Anti-Bribery and Corruption', 'Human Rights']) {
+      const id = `old-${t}`; db.tab('modules').push({ id, org_id: 'org1', title: t, status: 'published' });
+      db.tab('catalogue_modules').push({ catalogue_id: c7.id, module_id: id, position: 0 });
+      db.tab('assignments').push({ id: `a-${t}`, org_id: 'org1', item_type: 'module', item_id: id });
+      db.tab('enrollments').push({ id: `e-${t}`, org_id: 'org1', item_type: 'module', item_id: id, status: 'in_progress' });
+      db.tab('enrollments').push({ id: `d-${t}`, org_id: 'org1', item_type: 'module', item_id: id, status: 'completed' });
+    }
+    return db;
+  }
+  it('plan describes the changes and changes nothing', async () => {
+    const db = await olderDb(); const before = snap(db); const r = await retireOld(db.client, 'plan');
+    expect(snap(db) === before).toBe(true); expect(r.changed).toBe(false); expect(r.lines.join(' ')).toMatch(/Code of Conduct/); expect(r.lines.join(' ')).toMatch(/only a preview/);
+  });
+  it('apply archives the old courses, keeps finished history, withdraws unfinished enrolments and removes the old assignments and links', async () => {
+    const db = await olderDb(); const r = await retireOld(db.client, 'apply'); expect(r.changed).toBe(true);
+    for (const t of ['Code of Conduct', 'Anti-Bribery and Corruption', 'Human Rights']) expect(db.tab('modules').find((m) => m.title === t)!.status).toBe('archived');
+    expect(db.tab('enrollments').filter((e) => e.status === 'completed').length).toBe(3); expect(db.tab('enrollments').filter((e) => e.status === 'withdrawn').length).toBe(3);
+    expect(db.tab('assignments').some((a) => String(a.item_id).startsWith('old-'))).toBe(false); expect(db.tab('catalogue_modules').some((x) => String(x.module_id).startsWith('old-'))).toBe(false);
+    expect(db.tab('modules').filter((m) => JLR.some((j) => j.title === m.title)).every((m) => m.status === 'published')).toBe(true);
+  });
+  it('is safe to run twice, and refuses when the new courses are missing', async () => {
+    const db = await olderDb(); await retireOld(db.client, 'apply'); const again = await retireOld(db.client, 'apply'); expect(again.changed).toBe(false);
+    const empty = seedFake(); empty.tab('modules').push({ id: 'o1', org_id: 'org1', title: 'Human Rights', status: 'published' });
+    await expect(retireOld(empty.client, 'plan')).rejects.toThrow(/db:demo/);
+  });
+});
+
