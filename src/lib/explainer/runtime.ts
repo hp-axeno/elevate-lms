@@ -112,15 +112,28 @@ Controller.prototype.sync = function (reason) { this.sinceSync = 0; var s = this
 Controller.prototype.exit = function () { if (this.exited) return; this.exited = true; this.playing = false; var s = this.scorm; if (s && s.ok) { s.write(this.snapshot()); s.finish(this.completed); } };
 
 // Voice-over. Some browsers drop a line that is queued straight after cancel() while the speech engine is still starting, so only cancel when
-// something is really speaking, wait a moment after a cancel, pick an English voice once voices have loaded, and keep the utterance referenced.
+// something is really speaking, wait a moment after a cancel, and keep the utterance referenced. Online voices (for example Chrome's "Google ..."
+// voices) connect to a server on first use and can take seconds to start, so a built-in (local) English voice is preferred, the engine can be
+// warmed up early with a silent line, and the caller is told when speech has really started.
 function createSpeaker(synth, Utt, getRate, timers) {
-  var voice = null, cur = null, timer = 0;
-  function pick() { try { var vs = synth.getVoices ? synth.getVoices() : []; for (var i = 0; i < vs.length; i++) if (/^en([-_]|$)/i.test(vs[i].lang)) { voice = vs[i]; return; } } catch (e) { /* ignore */ } }
+  var voice = null, cur = null, timer = 0, warmed = false;
+  function pick() {
+    try {
+      var vs = synth.getVoices ? synth.getVoices() : [], any = null;
+      for (var i = 0; i < vs.length; i++) { if (!/^en([-_]|$)/i.test(vs[i].lang)) continue; if (vs[i].localService) { voice = vs[i]; return; } if (!any) any = vs[i]; }
+      voice = any;
+    } catch (e) { /* ignore */ }
+  }
   pick(); try { if (synth.addEventListener) synth.addEventListener('voiceschanged', pick); } catch (e) { /* ignore */ }
-  function say(text) { var u = new Utt(text); u.rate = getRate(); u.lang = 'en'; if (voice) u.voice = voice; cur = u; synth.speak(u); }
+  function say(text, started) {
+    var u = new Utt(text); u.rate = getRate(); u.lang = 'en'; if (voice) u.voice = voice;
+    if (started) { var once = false, fire = function () { if (!once) { once = true; started(); } }; u.onstart = fire; u.onerror = fire; }
+    cur = u; synth.speak(u);
+  }
   function clear() { if (timer) { timers.clear(timer); timer = 0; } }
   return {
-    speak: function (text) { try { clear(); if (synth.speaking || synth.pending) { synth.cancel(); timer = timers.set(function () { timer = 0; try { say(text); } catch (e) { /* ignore */ } }, 60); } else say(text); } catch (e) { /* ignore */ } },
+    speak: function (text, started) { try { clear(); if (synth.speaking || synth.pending) { synth.cancel(); timer = timers.set(function () { timer = 0; try { say(text, started); } catch (e) { if (started) started(); } }, 60); } else say(text, started); } catch (e) { if (started) started(); } },
+    warm: function () { try { if (warmed || synth.speaking || synth.pending) return; warmed = true; var u = new Utt(' '); u.volume = 0; if (voice) u.voice = voice; cur = u; synth.speak(u); } catch (e) { /* ignore */ } },
     stop: function () { try { clear(); cur = null; synth.cancel(); } catch (e) { /* ignore */ } }
   };
 }
@@ -139,7 +152,7 @@ function mount(root, def, opts) {
   var done = !!(st && (st.status === 'completed' || st.status === 'passed'));
   var c = new Controller(def, { scorm: scorm, flags: st ? parseSuspend(st.suspend) : '', alreadyCompleted: done });
   var resumed = !!(st && st.location && c.resume(st.location));
-  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false;
+  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false;
   var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
   var speaker = canSpeak ? createSpeaker(global.speechSynthesis, global.SpeechSynthesisUtterance, function () { return c.speed; }, { set: function (f, ms) { return global.setTimeout(f, ms); }, clear: function (t) { global.clearTimeout(t); } }) : null;
 
@@ -170,7 +183,13 @@ function mount(root, def, opts) {
     var n = c.tracker.count(); if (n === lastCount) return; lastCount = n; var ctx = strip.getContext && strip.getContext('2d'); if (!ctx) return;
     ctx.clearRect(0, 0, tl.seconds, 1); ctx.fillStyle = '#4FBF86'; for (var i = 0; i < tl.seconds; i++) if (c.tracker.f[i]) ctx.fillRect(i, 0, 1, 1);
   }
-  function speak(text) { if (!voiceOn || !speaker) return; speaker.speak(text); }
+  function release() { hold = false; if (holdTimer) { global.clearTimeout(holdTimer); holdTimer = 0; } }
+  function speak(text) {
+    if (!voiceOn || !speaker) return;
+    if (voiceReady) { speaker.speak(text); return; }
+    hold = true; if (holdTimer) global.clearTimeout(holdTimer); holdTimer = global.setTimeout(function () { voiceReady = true; release(); }, 6000);   // never wait more than 6 s for the voice
+    speaker.speak(text, function () { voiceReady = true; release(); });
+  }
   function render() {
     var p = c.pos(); if (p.scene !== shownScene) { loadScene(p.scene); lastLine = -1; }
     var sc = tl.scenes[p.scene], local = reduce ? sc.duration : p.local;
@@ -184,16 +203,19 @@ function mount(root, def, opts) {
     var started = c.started; big.style.display = started || reduce ? 'none' : '';
     play.textContent = c.playing ? '\u275A\u275A' : (c.finished ? '\u21BB' : '\u25B6'); play.setAttribute('aria-label', c.playing ? 'Pause' : (c.finished ? 'Replay' : 'Play'));
   }
-  function loop(ts) { if (!c.playing) { raf = 0; return; } var dt = last ? (ts - last) / 1000 : 0.016; last = ts; c.tick(dt); render(); raf = global.requestAnimationFrame(loop); }
+  function loop(ts) { if (!c.playing) { raf = 0; return; } var dt = last ? (ts - last) / 1000 : 0.016; last = ts; if (!hold) c.tick(dt); render(); raf = global.requestAnimationFrame(loop); }
   function go() { if (!raf) { last = 0; raf = global.requestAnimationFrame(loop); } }
-  c.on('state', function () { buttons(); if (c.playing) go(); else { if (speaker) speaker.stop(); render(); } });
+  c.on('state', function () { buttons(); if (c.playing) go(); else { release(); if (speaker) speaker.stop(); render(); } });
   c.on('seek', function () { render(); buttons(); });
   function toggle() { if (reduce) return; if (c.playing) c.pause(); else c.play(); }
   big.addEventListener('click', function () { toggle(); play.focus(); }); play.addEventListener('click', toggle);
   restart.addEventListener('click', function () { c.seek(0); lastLine = -1; if (!reduce) c.play(); });
   spd.addEventListener('click', function () { speedIdx = (speedIdx + 1) % speeds.length; c.speed = speeds[speedIdx]; spd.textContent = speeds[speedIdx] + '\u00D7'; spd.setAttribute('aria-label', 'Playback speed ' + speeds[speedIdx] + ' times. Press to change.'); });
   ccb.addEventListener('click', function () { ccOn = !ccOn; ccb.setAttribute('aria-pressed', String(ccOn)); render(); });
-  if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); vob.textContent = voiceOn ? '\uD83D\uDD0A' : '\uD83D\uDD07'; if (!voiceOn && speaker) speaker.stop(); else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });
+  if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); vob.textContent = voiceOn ? '\uD83D\uDD0A' : '\uD83D\uDD07'; if (!voiceOn && speaker) { release(); speaker.stop(); } else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });
+  function warm() { if (speaker) speaker.warm(); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (n) { global.document.addEventListener(n, warm, { once: true, passive: true }); });
+  global.addEventListener('message', function (e) { if (e.data && e.data.explainer === 'warm') warm(); });
   trb.addEventListener('click', function () { var open = trans.hasAttribute('hidden'); if (open) trans.removeAttribute('hidden'); else trans.setAttribute('hidden', 'hidden'); trb.setAttribute('aria-expanded', String(open)); });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
