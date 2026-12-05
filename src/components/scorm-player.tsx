@@ -124,7 +124,7 @@ export function ScormPlayer({ module: m, preview, celebrations, passed: passedBe
     );
   }
   return (
-    <div className={cn('flex flex-col', full ? 'fixed inset-0 z-[80] bg-bg' : 'h-[calc(100vh-9rem)] min-h-[520px]')}>
+    <div className={cn('flex flex-col', full ? 'fixed inset-0 z-[80] bg-bg' : 'h-[calc(100vh-9rem)] min-h-[520px]')} style={full ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}>
       <Confetti fire={fire} />
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line bg-surface">
         <button className="btn-ghost btn-sm" onClick={exitPlayer} aria-label="Exit course"><ArrowLeft className="h-4 w-4" /></button>
