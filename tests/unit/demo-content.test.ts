@@ -137,6 +137,18 @@ describe('retiring the older sample courses', () => {
     expect(db.tab('assignments').some((a) => String(a.item_id).startsWith('old-'))).toBe(false); expect(db.tab('catalogue_modules').some((x) => String(x.module_id).startsWith('old-'))).toBe(false);
     expect(db.tab('modules').filter((m) => JLR.some((j) => j.title === m.title)).every((m) => m.status === 'published')).toBe(true);
   });
+  it('stops with a clear message when a read or the rule re-apply fails, instead of treating it as empty', async () => {
+    const label: Record<string, string> = { catalogues: 'catalogue C7', catalogue_modules: 'catalogue links', assignments: 'assignments', enrollments: 'enrolments', profiles: 'profiles' };
+    for (const table of Object.keys(label)) {
+      const db = await olderDb(); const real = db.client.from.bind(db.client); const bad = { data: null, error: { message: `${table} down` } };
+      const failing: Record<string, unknown> = new Proxy({}, { get: (_o, k) => (k === 'then' ? (r: (v: unknown) => unknown) => Promise.resolve(bad).then(r) : k === 'maybeSingle' ? () => Promise.resolve(bad) : () => failing) });
+      (db.client as unknown as { from: (t: string) => unknown }).from = (t: string) => (t === table ? failing : real(t));
+      await expect(retireOld(db.client, 'apply')).rejects.toThrow(`${label[table]}: ${table} down`);
+      expect(db.tab('modules').some((m) => m.status === 'archived')).toBe(false);   // nothing was archived after the failed read
+    }
+    const db = await olderDb(); (db.client as unknown as { rpc: () => Promise<unknown> }).rpc = () => Promise.resolve({ data: null, error: { message: 'rpc down' } });
+    await expect(retireOld(db.client, 'apply')).rejects.toThrow(/apply enrolment rules .*already archived.*: rpc down/);
+  });
   it('is safe to run twice, and refuses when the new courses are missing', async () => {
     const db = await olderDb(); await retireOld(db.client, 'apply'); const again = await retireOld(db.client, 'apply'); expect(again.changed).toBe(false);
     const empty = seedFake(); empty.tab('modules').push({ id: 'o1', org_id: 'org1', title: 'Human Rights', status: 'published' });

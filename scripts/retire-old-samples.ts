@@ -30,13 +30,15 @@ export async function retireOld(sb: SupabaseClient, mode: 'plan' | 'apply', opts
   if (missing.length) throw new Error(`These JLR courses are not in the database yet: ${missing.join('; ')}. Run "npm run db:demo -- add" first.`);
 
   const oldIds = old.map((m) => m.id);
+  // read everyone up front, so a failure here stops the run before anything is changed
+  const { data: people, error: e7 } = await sb.from('profiles').select('id').eq('org_id', O); fail('profiles', e7);
   say(`Courses to archive (hidden from learners, history kept): ${old.map((m) => m.title).join('; ')}`);
 
   // 1. catalogue C7: new courses in, old courses out
-  const { data: cat } = await sb.from('catalogues').select('id').eq('org_id', O).eq('code', 'C7').maybeSingle();
+  const { data: cat, error: e3 } = await sb.from('catalogues').select('id').eq('org_id', O).eq('code', 'C7').maybeSingle(); fail('catalogue C7', e3);
   const c7 = (cat as IdRow | null)?.id;
   if (c7) {
-    const { data: links } = await sb.from('catalogue_modules').select('module_id,position').eq('catalogue_id', c7);
+    const { data: links, error: e4 } = await sb.from('catalogue_modules').select('module_id,position').eq('catalogue_id', c7); fail('catalogue links', e4);
     const linked = (links ?? []) as { module_id: string; position: number }[];
     const toAdd = JLR.filter((j) => j.catalogue === 'C7' || ['J-COC1', 'J-COC2', 'J-COC3'].includes(j.code)).map((j) => have.get(j.title)!).filter((id) => !linked.some((l) => l.module_id === id));
     const toRemove = linked.filter((l) => oldIds.includes(l.module_id));
@@ -49,12 +51,12 @@ export async function retireOld(sb: SupabaseClient, mode: 'plan' | 'apply', opts
   } else say('Catalogue C7 was not found, so no catalogue links change.');
 
   // 2. assignments of the old courses (the new courses already have their own from "db:demo -- add")
-  const { data: asg } = await sb.from('assignments').select('id').eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds);
+  const { data: asg, error: e5 } = await sb.from('assignments').select('id').eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds); fail('assignments', e5);
   const asgN = (asg ?? []).length; say(`Assignments of the old courses to remove: ${asgN} (the new courses carry their own assignments).`);
   if (APPLY && asgN) fail('remove assignments', (await sb.from('assignments').delete().eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds)).error);
 
   // 3. learners who started or were enrolled in the old courses but did not finish
-  const { data: enr } = await sb.from('enrollments').select('id,status').eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds);
+  const { data: enr, error: e6 } = await sb.from('enrollments').select('id,status').eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds); fail('enrolments', e6);
   const open = ((enr ?? []) as { id: string; status: string }[]).filter((e) => e.status === 'enrolled' || e.status === 'in_progress');
   say(`Unfinished enrolments to withdraw: ${open.length}. Finished ones are kept as history.`);
   if (APPLY && open.length) fail('withdraw enrolments', (await sb.from('enrollments').update({ status: 'withdrawn' }).eq('org_id', O).eq('item_type', 'module').in('item_id', oldIds).in('status', ['enrolled', 'in_progress'])).error);
@@ -64,8 +66,7 @@ export async function retireOld(sb: SupabaseClient, mode: 'plan' | 'apply', opts
 
   // 5. give everyone their new enrolments
   if (APPLY) {
-    const { data: people } = await sb.from('profiles').select('id').eq('org_id', O);
-    for (const p of (people ?? []) as IdRow[]) await sb.rpc('apply_enrollment_rules', { p_user: p.id });
+    for (const p of (people ?? []) as IdRow[]) fail('apply enrolment rules (the old courses are already archived; run "npm run db:demo -- add" to retry)', (await sb.rpc('apply_enrollment_rules', { p_user: p.id })).error);
     say('Enrolment rules re-applied so learners receive the new courses.');
   }
   say(APPLY ? 'Done.' : 'This was only a preview. Nothing was changed. To do it, run again with "apply" and CONFIRM_HOST.');
