@@ -6,6 +6,7 @@ import { runDemo } from '../../scripts/demo-content';
 import { CATALOGUES, MODULES, PATHS } from '../../scripts/seed-content';
 import { FLAGSHIP } from '../../scripts/seed-flagship';
 import { JLR } from '../../scripts/seed-jlr';
+import { JLR_EXPLAINERS } from '../../scripts/jlr/explainers';
 import { retireOld } from '../../scripts/retire-old-samples';
 import { totalSeconds } from '../../src/lib/explainer/types';
 import { DPS_EXPLAINER } from '../../scripts/explainer-dps';
@@ -79,8 +80,10 @@ describe('demo content kit', () => {
     expect(count(db, 'path_catalogues')).toBe(PATHS.reduce((a, p) => a + p.catalogues.length, 0));
   });
   it('adds the animated explainer to the Data Privacy course, with the right length', async () => {
-    const db = seedFake(); await runDemo(db.client, 'add'); const ex = db.tab('module_explainers'); expect(ex.length).toBe(1);
-    expect(ex[0]!.module_id).toBe(db.tab('modules').find((m) => m.title === FLAGSHIP.find((f) => f.code === 'F-DPS')!.title)!.id); expect(ex[0]!.seconds).toBe(totalSeconds(DPS_EXPLAINER)); expect(ex[0]!.reward_xp).toBe(25);
+    const db = seedFake(); await runDemo(db.client, 'add'); const all = db.tab('module_explainers'); expect(all.length).toBe(5);   // Data Privacy + one for each JLR document
+    const ex = all.filter((e) => e.module_id === db.tab('modules').find((m) => m.title === FLAGSHIP.find((f) => f.code === 'F-DPS')!.title)!.id); expect(ex.length).toBe(1);
+    expect(ex[0]!.seconds).toBe(totalSeconds(DPS_EXPLAINER)); expect(ex[0]!.reward_xp).toBe(25);
+    for (const code of Object.keys(JLR_EXPLAINERS)) { const row = all.find((e) => e.module_id === db.tab('modules').find((m) => m.title === JLR.find((j) => j.code === code)!.title)!.id)!; expect(row.badge_key).toBe('explainer_watcher'); expect(row.seconds).toBe(totalSeconds(JLR_EXPLAINERS[code]!)); expect(row.enabled).toBe(true); }
   });
   it('is idempotent: a second add adds nothing', async () => {
     const db = seedFake(); await runDemo(db.client, 'add'); const snapshot = snap(db); const again = await runDemo(db.client, 'add');
