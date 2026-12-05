@@ -12,10 +12,11 @@ import { buildContent, CATALOGUES, MODULES, PATHS } from './seed-content';
 import { JLR_BADGES, JLR_BADGE_FOR } from './seed-jlr';
 import { FLAGSHIP } from './seed-flagship';
 import { DPS_EXPLAINER } from './explainer-dps';
+import { JLR_EXPLAINERS } from './jlr/explainers';
 import { DEFAULT_WORKFLOW_GRAPH, FALLBACK_GRAPH, TWO_STEP_GRAPH } from '../src/lib/workflow/defaults';
 import { DEFAULT_DESIGN } from '../src/lib/certificates/render';
 import { DEFAULT_QUIZ_TEMPLATE, DEFAULT_CELEBRATION_TEMPLATE } from '../src/lib/gamification/templates';
-import { totalSeconds } from '../src/lib/explainer/types';
+import { totalSeconds, type ExplainerDef } from '../src/lib/explainer/types';
 
 export type Cmd = 'plan' | 'add' | 'activity' | 'reset';
 export type Report = { added: string[]; existing: number; notes: string[] };
@@ -159,11 +160,16 @@ export async function runDemo(sb: SupabaseClient, cmd: Cmd, opts: { slug?: strin
   const mandatory = ['J-COC1', 'J-COC2', 'J-COC3', 'M-DPB', 'M-WSF', 'J-GNH', 'J-ABC', 'J-HRT']; const due = [-6, -2, 3, 5, 7, 9, 14, 20];
   for (const [i, code] of mandatory.entries()) await ens('assignments', { item_id: isDry(modId[code]) ? '00000000-0000-0000-0000-000000000000' : modId[code]!, reason: 'Annual compliance' }, { item_type: 'module', item_id: modId[code], target_type: 'org', is_mandatory: true, due_at: daysAhead(due[i]!), reason: 'Annual compliance', assigned_by: admin }, `mandatory ${code}`);
   if (U('arjun')) await ens('assignments', { reason: 'New electrified range launch' }, { item_type: 'module', item_id: modId['M-PWR'], target_type: 'user', target_id: U('arjun'), is_mandatory: false, due_at: daysAhead(10), reason: 'New electrified range launch', assigned_by: rohit }, 'Arjun: electrified range');
-  const dps = FLAGSHIP.find((f) => f.code === 'F-DPS')!; const dpsId = modId['F-DPS'];
-  if (dpsId && !isDry(dpsId)) {
-    const { data: e } = await sb.from('module_explainers').select('module_id').eq('module_id', dpsId).maybeSingle();
-    if (!e) { rep.added.push(`module_explainers: ${DPS_EXPLAINER.title}`); log(`  + explainer for ${dps.title}`); if (!DRY) fail('explainer', (await sb.from('module_explainers').insert({ module_id: dpsId, org_id: O, definition: DPS_EXPLAINER, seconds: totalSeconds(DPS_EXPLAINER), reward_xp: 25, badge_key: 'explainer_watcher', enabled: true })).error); } else rep.existing++;
-  } else if (DRY) rep.added.push(`module_explainers: ${DPS_EXPLAINER.title}`);
+  // The animated quick overview ("Watch first") for each course that has one: Data Privacy, and the JLR documents' courses.
+  async function overview(code: string, def: ExplainerDef, courseTitle: string) {
+    const id = modId[code];
+    if (id && !isDry(id)) {
+      const { data: e, error } = await sb.from('module_explainers').select('module_id').eq('module_id', id).maybeSingle(); fail('explainer lookup', error);
+      if (!e) { rep.added.push(`module_explainers: ${def.title}`); log(`  + overview for ${courseTitle}`); if (!DRY) fail('explainer', (await sb.from('module_explainers').insert({ module_id: id, org_id: O, definition: def, seconds: totalSeconds(def), reward_xp: 25, badge_key: 'explainer_watcher', enabled: true })).error); } else rep.existing++;
+    } else if (DRY) rep.added.push(`module_explainers: ${def.title}`);
+  }
+  await overview('F-DPS', DPS_EXPLAINER, FLAGSHIP.find((f) => f.code === 'F-DPS')!.title);
+  for (const [code, def] of Object.entries(JLR_EXPLAINERS)) await overview(code, def, FLAGSHIP.find((f) => f.code === code)!.title);
 
   log('▶ Competitions, sessions, announcements, job aids, drafts');
   const unitId = async (code: string) => ((await sb.from('org_units').select('id').eq('org_id', O).eq('code', code).maybeSingle()).data as { id: string } | null)?.id;
