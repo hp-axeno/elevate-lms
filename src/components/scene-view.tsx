@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { CheckCircle2, ChevronDown, Lightbulb, MousePointerClick, Quote, RotateCw, XCircle } from 'lucide-react';
 import type { Scene } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { whyText } from '@/lib/lesson-gate';
 
 const anim = (a?: Scene['animation']) => ({ fade: 'animate-[rise_.6s_ease_both]', rise: 'animate-rise', zoom: 'animate-pop', slide: 'animate-[rise_.5s_cubic-bezier(.2,.7,.2,1)_both]' }[a ?? 'rise']);
 
 /** Renders one learning scene. Used by the player, the studio preview and (as HTML) the SCORM package. */
-export function SceneView({ scene, onScenarioChoice, variant = 'default', courseTitle, meta }: { scene: Scene; onScenarioChoice?: (choiceId: string, best: boolean) => void; variant?: 'default' | 'player'; courseTitle?: string; meta?: { minutes: number; scenes: number } }) {
+export function SceneView({ scene, onScenarioChoice, onAnswered, variant = 'default', courseTitle, meta }: { scene: Scene; onScenarioChoice?: (choiceId: string, best: boolean) => void; onAnswered?: () => void; variant?: 'default' | 'player'; courseTitle?: string; meta?: { minutes: number; scenes: number } }) {
   const [picked, setPicked] = useState<string | null>(null);
   const a = anim(scene.animation);
   return (
@@ -112,7 +113,7 @@ export function SceneView({ scene, onScenarioChoice, variant = 'default', course
         </div>
       )}
       {scene.type === 'hotspot' && <Hotspots scene={scene} />}
-      {scene.type === 'knowledge_check' && scene.check && <KnowledgeCheck scene={scene} />}
+      {scene.type === 'knowledge_check' && scene.check && <KnowledgeCheck scene={scene} onAnswered={onAnswered} />}
       {scene.type === 'scenario' && (
         <div className="max-w-2xl mx-auto py-4">
           <p className="eyebrow">{scene.title ?? 'Scenario'}</p>
@@ -121,7 +122,7 @@ export function SceneView({ scene, onScenarioChoice, variant = 'default', course
             {scene.choices?.map((c) => {
               const chosen = picked === c.id; const reveal = picked !== null;
               return (
-                <button key={c.id} disabled={reveal} onClick={() => { setPicked(c.id); onScenarioChoice?.(c.id, !!c.best); }}
+                <button key={c.id} disabled={reveal} onClick={() => { setPicked(c.id); onScenarioChoice?.(c.id, !!c.best); onAnswered?.(); }}
                   className={cn('w-full text-left card p-4 transition', !reveal && 'hover:shadow-lift hover:-translate-y-0.5',
                     reveal && c.best && 'border-success bg-success/5', chosen && !c.best && 'border-danger bg-danger/5 animate-shake')}>
                   <div className="flex gap-3 items-start">
@@ -201,20 +202,25 @@ function Hotspots({ scene }: { scene: Scene }) {
   );
 }
 
-function KnowledgeCheck({ scene }: { scene: Scene }) {
-  const [picked, setPicked] = useState<string | null>(null); const c = scene.check!;
+function KnowledgeCheck({ scene, onAnswered }: { scene: Scene; onAnswered?: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null); const c = scene.check!; const required = !!scene.required;
   const chosen = c.options.find((o) => o.id === picked);
   return (
     <div className="max-w-2xl mx-auto py-4">
-      <p className="eyebrow">{scene.title || 'Quick check'} · not graded</p>
+      <p className="eyebrow">{scene.title || 'Quick check'} · {required ? 'answer to continue · not graded' : 'not graded'}</p>
       <p className="text-xl font-light mt-2 mb-5 leading-snug">{c.prompt}</p>
       <div className="space-y-2">{c.options.map((o) => { const reveal = picked !== null; const isPick = picked === o.id; return (
-        <button key={o.id} disabled={reveal} onClick={() => setPicked(o.id)}
+        <button key={o.id} disabled={reveal} onClick={() => { setPicked(o.id); onAnswered?.(); }}
           className={cn('w-full text-left card p-4 transition flex gap-3 items-start', !reveal && 'hover:shadow-lift hover:-translate-y-0.5', reveal && o.correct && 'border-success bg-success/5', isPick && !o.correct && 'border-danger bg-danger/5 animate-shake')}>
           {reveal ? (o.correct ? <CheckCircle2 className="h-5 w-5 text-success shrink-0" /> : isPick ? <XCircle className="h-5 w-5 text-danger shrink-0" /> : <span className="h-5 w-5 shrink-0" />) : <span className="h-5 w-5 rounded-full border border-line shrink-0" />}
           <span>{o.text}</span></button>); })}</div>
-      {chosen && <p className={cn('mt-4 text-sm animate-rise', chosen.correct ? 'text-success' : 'text-ink')}>{chosen.feedback || (chosen.correct ? 'Correct.' : 'Not quite: the highlighted answer is the best one.')}</p>}
-      {picked && !chosen?.correct && <button className="btn-ghost btn-sm mt-2" onClick={() => setPicked(null)}><RotateCw className="h-3.5 w-3.5" />Try again</button>}
+      {chosen && required && picked && (() => { const w = whyText(c.options, picked, c.options.map((o) => o.id)); return (
+        <div className={cn('mt-4 card p-4 text-sm animate-rise border-l-4', w.verdict === 'right' ? 'border-success' : 'border-warning')} role="status">
+          <p className="eyebrow mb-1">{w.verdict === 'right' ? 'Why this is right' : 'Why this is not the best answer'}</p>
+          {w.lines.map((l, k) => <p key={k} className={k ? 'mt-1' : ''}>{l}</p>)}
+        </div>); })()}
+      {chosen && !required && <p className={cn('mt-4 text-sm animate-rise', chosen.correct ? 'text-success' : 'text-ink')}>{chosen.feedback || (chosen.correct ? 'Correct.' : 'Not quite: the highlighted answer is the best one.')}</p>}
+      {picked && !required && !chosen?.correct && <button className="btn-ghost btn-sm mt-2" onClick={() => setPicked(null)}><RotateCw className="h-3.5 w-3.5" />Try again</button>}
     </div>
   );
 }
