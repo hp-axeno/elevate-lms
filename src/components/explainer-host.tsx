@@ -42,7 +42,11 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
     (window as unknown as { API_1484_11?: unknown }).API_1484_11 = api;
     const onMsg = (e: MessageEvent) => { if (e.source === frame.current?.contentWindow && e.data?.explainer === 'height' && typeof e.data.h === 'number') setHeight(Math.min(1400, Math.max(320, e.data.h))); };
     window.addEventListener('message', onMsg);
-    return () => { window.removeEventListener('message', onMsg); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
+    // The first touch anywhere on the page wakes the voice-over engine inside the player, so it is ready before Play is pressed.
+    const warm = () => { try { frame.current?.contentWindow?.postMessage({ explainer: 'warm' }, '*'); } catch { /* the player warms up on Play instead */ } };
+    const warmEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
+    warmEvents.forEach((n) => window.addEventListener(n, warm, { once: true, passive: true }));
+    return () => { window.removeEventListener('message', onMsg); warmEvents.forEach((n) => window.removeEventListener(n, warm)); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
   }, [moduleId, initial.location, initial.suspend, initial.status, rewardXp]);
   return (
     <section aria-labelledby="explainer-h" className="card overflow-hidden animate-rise">
