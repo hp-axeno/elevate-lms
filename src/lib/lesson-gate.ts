@@ -10,9 +10,11 @@ export function isLocked(scene: Pick<Scene, 'id' | 'type' | 'required'> | undefi
 }
 
 /** What to show for a required check after the learner has picked an option: why the pick is right or wrong. */
-export function whyText(opts: { text: string; correct?: boolean; feedback?: string }[], pickedId: string, ids: string[]): { verdict: 'right' | 'wrong'; lines: string[] } {
+export function whyText(opts: { text: string; correct?: boolean; feedback?: string }[], pickedId: string, ids: string[]): { verdict: 'right' | 'wrong' | 'info'; lines: string[] } {
   const i = ids.indexOf(pickedId); const picked = opts[i];
   if (!picked) return { verdict: 'wrong', lines: [] };
+  // A confidence check or poll has no right answer: just show the note for what was picked.
+  if (!opts.some((o) => o.correct)) return { verdict: 'info', lines: [picked.feedback || 'Thanks for answering.'] };
   if (picked.correct) return { verdict: 'right', lines: [picked.feedback || 'That is the best answer.'] };
   const best = opts.find((o) => o.correct);
   const lines = [picked.feedback || 'That is not the best answer.'];

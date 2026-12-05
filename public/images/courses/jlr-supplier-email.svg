@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" role="img" aria-label="An illustrative email from a supplier to a procurement manager, with six lines that are red flags">
+  <rect width="1000" height="620" fill="#EEF2F6"/>
+  <rect x="30" y="24" width="940" height="572" rx="6" fill="#FFFFFF" stroke="#C9CFD6"/>
+  <rect x="30" y="24" width="940" height="92" rx="6" fill="#F4F6F8"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1D2933">
+    <text x="56" y="56" font-size="18" fill="#5B6B7A">From:</text><text x="130" y="56" font-size="18">sales@example-supplier.test</text>
+    <text x="56" y="84" font-size="18" fill="#5B6B7A">Subject:</text><text x="130" y="84" font-size="18" font-weight="bold">A little something to say thank you</text>
+    <text x="56" y="106" font-size="13" fill="#8A97A4">Illustrative example written for training, not a real message</text>
+    <text x="56" y="164" font-size="21">The tender closes Friday and I know you sit on the evaluation panel.</text>
+    <text x="56" y="222" font-size="21">A small "facilitation fee" for the clerk will get the permit released this week.</text>
+    <text x="56" y="280" font-size="21">I will leave an envelope of cash at reception as a thank-you.</text>
+    <text x="56" y="338" font-size="21">Two match tickets are attached. I cannot attend, so take your family.</text>
+    <text x="56" y="396" font-size="21">Please keep this between us: there is no need to log it anywhere.</text>
+    <text x="56" y="454" font-size="21">Add the amount to the "consulting" invoice so finance will not ask.</text>
+    <text x="56" y="530" font-size="21" fill="#5B6B7A">Warm regards, Ravi</text>
+  </g>
+</svg>

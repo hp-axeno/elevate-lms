@@ -21,6 +21,7 @@ export function SceneView({ scene, onScenarioChoice, onAnswered, variant = 'defa
           <div className={cn('relative overflow-hidden rounded-brand game-gradient text-white shadow-lift', variant === 'player' ? 'p-7 sm:p-12 min-h-[min(46dvh,360px)] flex flex-col justify-end' : 'p-8 md:p-12 text-center')}>
             <svg aria-hidden className="absolute -right-10 -top-10 h-56 w-56 opacity-15" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="50" cy="50" r="48" /><circle cx="50" cy="50" r="34" /><circle cx="50" cy="50" r="20" /></svg>
             <div className="relative">
+              {scene.image_url && <img src={scene.image_url} alt="" className="mb-6 h-10 w-auto brightness-0 invert" />}
               {(!hideTitle) && <h2 className="slide-h text-white">{scene.title}</h2>}
               {scene.body && <p className={cn('mt-3 text-white/90 leading-relaxed', hideTitle ? 'text-[clamp(1.25rem,3.4vw,1.75rem)] font-light leading-snug line-clamp-5' : 'text-lg line-clamp-4')}>{scene.body}</p>}
               {variant === 'player' && meta && <p className="mt-6 text-sm text-white/75">{meta.scenes} scenes · about {meta.minutes} min</p>}
@@ -203,7 +204,7 @@ function Hotspots({ scene }: { scene: Scene }) {
 }
 
 function KnowledgeCheck({ scene, onAnswered }: { scene: Scene; onAnswered?: () => void }) {
-  const [picked, setPicked] = useState<string | null>(null); const c = scene.check!; const required = !!scene.required;
+  const [picked, setPicked] = useState<string | null>(null); const c = scene.check!; const required = !!scene.required; const poll = !c.options.some((o) => o.correct); // a confidence check has no right answer
   const chosen = c.options.find((o) => o.id === picked);
   return (
     <div className="max-w-2xl mx-auto py-4">
@@ -211,12 +212,12 @@ function KnowledgeCheck({ scene, onAnswered }: { scene: Scene; onAnswered?: () =
       <p className="text-xl font-light mt-2 mb-5 leading-snug">{c.prompt}</p>
       <div className="space-y-2">{c.options.map((o) => { const reveal = picked !== null; const isPick = picked === o.id; return (
         <button key={o.id} disabled={reveal} onClick={() => { setPicked(o.id); onAnswered?.(); }}
-          className={cn('w-full text-left card p-4 transition flex gap-3 items-start', !reveal && 'hover:shadow-lift hover:-translate-y-0.5', reveal && o.correct && 'border-success bg-success/5', isPick && !o.correct && 'border-danger bg-danger/5 animate-shake')}>
-          {reveal ? (o.correct ? <CheckCircle2 className="h-5 w-5 text-success shrink-0" /> : isPick ? <XCircle className="h-5 w-5 text-danger shrink-0" /> : <span className="h-5 w-5 shrink-0" />) : <span className="h-5 w-5 rounded-full border border-line shrink-0" />}
+          className={cn('w-full text-left card p-4 transition flex gap-3 items-start', !reveal && 'hover:shadow-lift hover:-translate-y-0.5', reveal && o.correct && 'border-success bg-success/5', isPick && !o.correct && !poll && 'border-danger bg-danger/5 animate-shake', isPick && poll && 'border-brand bg-brand/5')}>
+          {reveal ? (o.correct || (poll && isPick) ? <CheckCircle2 className="h-5 w-5 text-success shrink-0" /> : isPick ? <XCircle className="h-5 w-5 text-danger shrink-0" /> : <span className="h-5 w-5 shrink-0" />) : <span className="h-5 w-5 rounded-full border border-line shrink-0" />}
           <span>{o.text}</span></button>); })}</div>
       {chosen && required && picked && (() => { const w = whyText(c.options, picked, c.options.map((o) => o.id)); return (
-        <div className={cn('mt-4 card p-4 text-sm animate-rise border-l-4', w.verdict === 'right' ? 'border-success' : 'border-warning')} role="status">
-          <p className="eyebrow mb-1">{w.verdict === 'right' ? 'Why this is right' : 'Why this is not the best answer'}</p>
+        <div className={cn('mt-4 card p-4 text-sm animate-rise border-l-4', w.verdict === 'wrong' ? 'border-warning' : 'border-success')} role="status">
+          <p className="eyebrow mb-1">{w.verdict === 'right' ? 'Why this is right' : w.verdict === 'info' ? 'Good to know' : 'Why this is not the best answer'}</p>
           {w.lines.map((l, k) => <p key={k} className={k ? 'mt-1' : ''}>{l}</p>)}
         </div>); })()}
       {chosen && !required && <p className={cn('mt-4 text-sm animate-rise', chosen.correct ? 'text-success' : 'text-ink')}>{chosen.feedback || (chosen.correct ? 'Correct.' : 'Not quite: the highlighted answer is the best one.')}</p>}

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { buildContent, CATALOGUES, MODULES, PATHS } from './seed-content';
 import { DEFAULT_WORKFLOW_GRAPH, FALLBACK_GRAPH, TWO_STEP_GRAPH } from '../src/lib/workflow/defaults';
 import { FLAGSHIP } from './seed-flagship';
+import { JLR_BADGES, JLR_BADGE_FOR } from './seed-jlr';
 import { DEFAULT_DESIGN } from '../src/lib/certificates/render';
 import { DEFAULT_QUIZ_TEMPLATE, DEFAULT_CELEBRATION_TEMPLATE } from '../src/lib/gamification/templates';
 
@@ -83,7 +84,7 @@ async function main() {
     ['ev_expert', 'EV Expert', 'Completed Electrified Powertrains Explained', 'zap', '#2E7D4F', { type: 'course' }, 40],
     ['privacy_guardian', 'Privacy Guardian', 'Completed Data Privacy and Information Security', 'target', '#27455C', { type: 'course' }, 30],
   ] as const;
-  const badgeRows = await ok(sb.from('badges').insert(badgeDefs.map(([k, n, d, i, c, cr, xp]) => ({ org_id: O, key: k, name: n, description: d, icon: i, color: c, criteria: cr, xp_reward: xp }))).select('id,key'), 'badges');
+  const badgeRows = await ok(sb.from('badges').insert([...badgeDefs, ...JLR_BADGES].map(([k, n, d, i, c, cr, xp]) => ({ org_id: O, key: k, name: n, description: d, icon: i, color: c, criteria: cr, xp_reward: xp }))).select('id,key'), 'badges');
   const badgeId = Object.fromEntries(badgeRows.map((b: { id: string; key: string }) => [b.key, b.id])) as Record<string, string>;
   await ok(sb.from('gamification_templates').insert([
     { org_id: O, name: 'JLR Night Drive', kind: 'quiz_player', config: DEFAULT_QUIZ_TEMPLATE, is_default: true },
@@ -174,7 +175,7 @@ async function main() {
   for (const f of FLAGSHIP) {
     const mod = await ok(sb.from('modules').insert({ org_id: O, title: f.title, description: f.description, topic: f.topic, module_type: 'lesson', tags: f.tags, brand_tags: f.brand ?? [], target_role_keys: f.roles ?? [],
       duration_min: f.minutes, author_id: ids.priya, status: 'draft', pass_mark: f.content.quiz.pass_mark ?? 75, max_attempts: 0, rec_pinned: true,
-      gamification: { bonus_xp: f.bonusXp, completion_badge_id: badgeId[{ 'F-HND': 'handover_hero', 'F-EV': 'ev_expert', 'F-DPS': 'privacy_guardian' }[f.code]!] ?? null, leaderboard: true } }).select('id').single(), 'flagship ' + f.code);
+      gamification: { bonus_xp: f.bonusXp, completion_badge_id: badgeId[{ 'F-HND': 'handover_hero', 'F-EV': 'ev_expert', 'F-DPS': 'privacy_guardian', ...JLR_BADGE_FOR }[f.code]!] ?? null, leaderboard: true } }).select('id').single(), 'flagship ' + f.code);
     const v = await ok(sb.from('module_versions').insert({ org_id: O, module_id: mod.id, version_no: 1, content: f.content, change_note: 'Initial version', created_by: ids.priya, is_locked: true }).select('id').single(), 'flagship version');
     await ok(sb.from('modules').update({ draft_version_id: v.id, published_version_id: v.id, status: 'published' }).eq('id', mod.id), 'flagship publish');
     modIds[f.code] = mod.id;
@@ -226,8 +227,8 @@ async function main() {
   for (const id of Object.values(ids)) await ok(sb.rpc('apply_enrollment_rules', { p_user: id }), 'apply rules');
   await ok(sb.from('enrollment_rules').insert({ org_id: O, name: 'LP-6 Mandatory and Compliance for everyone', item_type: 'path', item_id: pathIds['LP-6'], criteria: {}, is_mandatory: true, due_in_days: 14, created_by: ids.sanjay }), 'rule');
   // also module-level mandatory items with staggered due dates, to show overdue/due-soon/escalation
-  const mandatory = ['M-COC', 'M-DPB', 'M-WSF', 'M-ABC', 'M-HRT'];
-  const assignDue = [-6, -2, 3, 9, 20];
+  const mandatory = ['J-COC1', 'J-COC2', 'J-COC3', 'M-DPB', 'M-WSF', 'J-GNH', 'J-ABC', 'J-HRT'];
+  const assignDue = [-6, -2, 3, 5, 7, 9, 14, 20];
   for (const [i, code] of mandatory.entries()) {
     await ok(sb.from('assignments').insert({ org_id: O, item_type: 'module', item_id: modIds[code], target_type: 'org', is_mandatory: true, due_at: daysAhead(assignDue[i]!), reason: 'Annual compliance', assigned_by: ids.sanjay }), 'assignment');
   }
