@@ -13,6 +13,7 @@ import { QuizPlayer } from '@/components/quiz-player';
 import { Confetti, blip } from '@/components/confetti';
 import { Bar, ProgressRing, Spinner, toast } from '@/components/ui';
 import { cn, fmtDate } from '@/lib/utils';
+import { isLocked } from '@/lib/lesson-gate';
 
 type Data = {
   module: { id: string; title: string; description: string; duration_min: number; pass_mark: number; max_attempts: number; topic: string | null; module_type: string; status: string;
@@ -79,6 +80,8 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';        // the page behind the player never scrolls
     window.addEventListener('keydown', onKey); return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   });
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+  const locked = isLocked(scenes[i], checked);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => { const t = e.touches[0]!; touch.current = { x: t.clientX, y: t.clientY }; };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -102,6 +105,7 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
   function go(d: number) {
     const n = i + d;
     if (n < 0) return;
+    if (d > 0 && isLocked(scenes[i], checked)) return;     // required check: answer first (any answer unlocks)
     if (n >= scenes.length) { save('quiz', i); setStage('quiz'); setQuizKey((k) => k + 1); return; }
     setI(n); save(scenes[n]!.id, n);
   }
@@ -224,12 +228,12 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
           </div>
           <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div className="mx-auto w-full max-w-[720px] min-h-full flex flex-col justify-center px-5 sm:px-8 py-6 sm:py-10 slide-pad">
-              <SceneView key={scenes[i]!.id} scene={scenes[i]!} variant="player" courseTitle={m.title} meta={{ minutes: m.duration_min, scenes: scenes.length }} />
+              <SceneView key={scenes[i]!.id} scene={scenes[i]!} onAnswered={() => setChecked((s0) => new Set(s0).add(scenes[i]!.id))} variant="player" courseTitle={m.title} meta={{ minutes: m.duration_min, scenes: scenes.length }} />
             </div>
           </main>
           <footer className="shrink-0 border-t border-line bg-bg px-4 py-3 flex items-center justify-between gap-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
             <button className="btn-ghost text-muted hover:text-ink" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous scene"><ArrowLeft className="h-4 w-4" />Back</button>
-            <button className="btn-primary min-w-[120px]" onClick={() => go(1)} autoFocus aria-label={i === scenes.length - 1 ? 'Start quiz' : 'Next scene'}>{i === scenes.length - 1 ? 'Start quiz' : 'Next'}<ArrowRight className="h-4 w-4" /></button>
+            <button className="btn-primary min-w-[120px]" onClick={() => go(1)} disabled={locked} autoFocus aria-label={locked ? 'Next scene (locked: answer the question first)' : i === scenes.length - 1 ? 'Start quiz' : 'Next scene'}>{locked ? 'Answer to continue' : i === scenes.length - 1 ? 'Start quiz' : 'Next'}<ArrowRight className="h-4 w-4" /></button>
           </footer>
         </div>, document.body)}
 

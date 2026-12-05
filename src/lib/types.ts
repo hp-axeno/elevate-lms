@@ -25,6 +25,8 @@ export type Scene = {
   cards?: { id: string; front: string; back: string }[];
   /** hotspot: markers on an image, x/y in % */
   hotspots?: { id: string; x: number; y: number; label: string; detail: string }[];
+  /** knowledge_check / scenario: when true the learner must answer (any answer, right or wrong) before Next unlocks; the feedback explains why */
+  required?: boolean;
   /** knowledge_check: a single ungraded question with instant feedback */
   check?: { prompt: string; options: { id: string; text: string; correct?: boolean; feedback?: string }[] };
 };

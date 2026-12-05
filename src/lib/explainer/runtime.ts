@@ -125,7 +125,7 @@ function mount(root, def, opts) {
   var done = !!(st && (st.status === 'completed' || st.status === 'passed'));
   var c = new Controller(def, { scorm: scorm, flags: st ? parseSuspend(st.suspend) : '', alreadyCompleted: done });
   var resumed = !!(st && st.location && c.resume(st.location));
-  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = false, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false;
+  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false;
   var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
 
   root.className = 'ex' + (reduce ? ' ex-reduce' : ''); root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Quick overview: ' + def.title);
@@ -140,7 +140,7 @@ function mount(root, def, opts) {
   var time = h('span', { 'class': 'ex-time', text: '0:00 / ' + fmtTime(tl.total) });
   var spd = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-label': 'Playback speed 1 times. Press to change.', text: '1\u00D7' });
   var ccb = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Captions', text: 'CC' });
-  var vob = canSpeak ? h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Voice-over (off)', text: '\uD83D\uDD0A' }) : null;
+  var vob = canSpeak ? h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Voice-over (on)', text: '\uD83D\uDD0A' }) : null;
   var trb = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-expanded': 'false', text: 'Transcript' });
   var bar = h('div', { 'class': 'ex-bar' }, [play, restart, scrub, time, spd, ccb, vob, trb]);
   var trans = h('div', { 'class': 'ex-trans', hidden: 'hidden' }); def.scenes.forEach(function (s, i) { trans.appendChild(h('h3', { text: (i + 1) + '. ' + s.title })); var ul = h('ul'); s.captions.forEach(function (x) { ul.appendChild(h('li', { text: x })); }); trans.appendChild(ul); trans.appendChild(h('p', { 'class': 'ex-src', text: 'Source: ' + s.source })); });
@@ -178,7 +178,7 @@ function mount(root, def, opts) {
   restart.addEventListener('click', function () { c.seek(0); lastLine = -1; if (!reduce) c.play(); });
   spd.addEventListener('click', function () { speedIdx = (speedIdx + 1) % speeds.length; c.speed = speeds[speedIdx]; spd.textContent = speeds[speedIdx] + '\u00D7'; spd.setAttribute('aria-label', 'Playback speed ' + speeds[speedIdx] + ' times. Press to change.'); });
   ccb.addEventListener('click', function () { ccOn = !ccOn; ccb.setAttribute('aria-pressed', String(ccOn)); render(); });
-  if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); if (!voiceOn && canSpeak) global.speechSynthesis.cancel(); else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });
+  if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); vob.textContent = voiceOn ? '\uD83D\uDD0A' : '\uD83D\uDD07'; if (!voiceOn && canSpeak) global.speechSynthesis.cancel(); else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });
   trb.addEventListener('click', function () { var open = trans.hasAttribute('hidden'); if (open) trans.removeAttribute('hidden'); else trans.setAttribute('hidden', 'hidden'); trb.setAttribute('aria-expanded', String(open)); });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
