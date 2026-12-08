@@ -43,6 +43,15 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
     return () => { sb.removeChannel(ch); };
   }, [me.id]);
   useEffect(() => { setDrawer(false); setOpen(false); }, [path]);
+  // The notifications panel: Esc closes it, and on a phone (where it is full screen) the page behind it does not scroll.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    const phone = window.matchMedia('(max-width: 767px)').matches; const prev = document.body.style.overflow;
+    if (phone) document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open]);
   // The XP / level pill follows the server: it is refreshed with the page, and at once when something on the page (the quick overview reward) says XP changed.
   const [stats, setStats] = useState({ xp: me.xp, level: me.level });
   useEffect(() => { setStats({ xp: me.xp, level: me.level }); }, [me.xp, me.level]);
@@ -126,27 +135,6 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-danger text-white text-[10px] flex items-center justify-center px-1 animate-pop">{unread > 9 ? '9+' : unread}</span>}
               </button>
-              {open && (
-                <div className="absolute inset-x-2 top-full mt-1 md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-[380px] card shadow-lift z-50 animate-rise">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-                    <p className="font-medium text-sm">Notifications</p>
-                    {unread > 0 && <button className="text-xs text-accent" onClick={markAll}>Mark all read</button>}
-                  </div>
-                  <ul className="max-h-[60vh] overflow-y-auto divide-y divide-line">
-                    {items.length === 0 && <li className="p-6 text-sm text-muted text-center">You are all caught up.</li>}
-                    {items.map((n) => (
-                      <li key={n.id}>
-                        <Link href={n.link || '#'} onClick={() => { setOpen(false); if (!n.read_at) supabaseBrowser().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => undefined); }}
-                          className={cn('block px-4 py-3 hover:bg-ink/5', !n.read_at && 'bg-accent/5')}>
-                          <p className="text-sm font-medium">{n.title}</p>
-                          {n.body && <p className="text-xs text-muted mt-0.5 line-clamp-2">{n.body}</p>}
-                          <p className="text-[11px] text-muted mt-1">{relTime(n.created_at)}</p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
             <Link href="/me" className="flex items-center gap-2" aria-label="My profile">
               <Avatar name={me.name} url={me.avatar} size={34} />
@@ -154,11 +142,39 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             </Link>
           </div>
         </header>
+        {open && (<>
+          {/* Outside the header on purpose: the header blurs what is behind it, which would trap a full-screen child inside it. */}
+          <div className="fixed inset-0 z-[90] bg-black/30 md:z-40 md:bg-transparent" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div role="dialog" aria-modal="true" aria-label="Notifications"
+            className="fixed inset-0 z-[91] flex flex-col bg-surface animate-rise md:inset-auto md:right-8 md:top-[4.25rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
+            style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line shrink-0">
+              <p className="font-medium text-sm">Notifications</p>
+              <div className="flex items-center gap-1">
+                {unread > 0 && <button className="text-xs text-accent px-2 py-1" onClick={markAll}>Mark all read</button>}
+                <button className="btn-ghost btn-sm" onClick={() => setOpen(false)} aria-label="Close notifications"><X className="h-4 w-4" /></button>
+              </div>
+            </div>
+            <ul className="flex-1 min-h-0 overflow-y-auto divide-y divide-line">
+              {items.length === 0 && <li className="p-6 text-sm text-muted text-center">You are all caught up.</li>}
+              {items.map((n) => (
+                <li key={n.id}>
+                  <Link href={n.link || '#'} onClick={() => { setOpen(false); if (!n.read_at) supabaseBrowser().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => undefined); }}
+                    className={cn('block px-4 py-3 hover:bg-ink/5', !n.read_at && 'bg-accent/5')}>
+                    <p className="text-sm font-medium">{n.title}</p>
+                    {n.body && <p className="text-xs text-muted mt-0.5 line-clamp-2">{n.body}</p>}
+                    <p className="text-[11px] text-muted mt-1">{relTime(n.created_at)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>)}
         {offline && <div role="status" className="bg-warning text-white text-sm text-center py-1.5">You are offline. Your progress is saved; quiz answers are sent when you reconnect.</div>}
         <main className="flex-1 px-4 md:px-8 py-6 pb-28 lg:pb-10 max-w-[1400px] w-full mx-auto">{children}</main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
         {nav.filter((n) => n.group === 'Learn').slice(0, 5).map((n) => {
           const I = ICONS[n.icon];
           return (

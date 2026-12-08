@@ -1,7 +1,10 @@
 /** Voice-over start-up: the first line must be spoken at once, without a cancel() that some browsers turn into silence. */
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { RUNTIME_JS } from '@/lib/explainer/runtime';
+import { RUNTIME_CSS, RUNTIME_JS } from '@/lib/explainer/runtime';
+import { buildHtml } from '@/lib/explainer/package';
+import { renderDefinition } from '@/lib/explainer/visuals';
+import { DPS_EXPLAINER } from '../../scripts/explainer-dps';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ctx: any = vm.createContext({}); vm.runInContext(RUNTIME_JS, ctx); const make = ctx.ExplainerCore.createSpeaker;
@@ -67,4 +70,21 @@ describe('line gate (which line has been spoken)', () => {
   it('is due on the first playing frame of the same line, then not repeated', () => { const g = gate(); g.due(0, 0, false); expect(g.due(0, 0, true)).toBe(true); expect(g.due(0, 0, true)).toBe(false); });
   it('is due again when the line changes, including a new scene with the same line number', () => { const g = gate(); g.due(0, 0, true); expect(g.due(0, 1, true)).toBe(true); expect(g.due(1, 1, true)).toBe(true); });
   it('is due again after a pause or restart clears it', () => { const g = gate(); g.due(2, 1, true); g.reset(); expect(g.due(2, 1, true)).toBe(true); });
+});
+
+describe('full screen option', () => {
+  const rendered = renderDefinition(DPS_EXPLAINER);
+  it('is switched on only when the host page asks for it', () => {
+    expect(buildHtml(rendered, { standard: '2004', inline: true, fullscreen: true })).toContain('fullscreen:true');
+    expect(buildHtml(rendered, { standard: '2004', inline: true })).toContain('fullscreen:false');
+  });
+  it('the player ships the full screen styles and phone-size Play button', () => {
+    expect(RUNTIME_CSS).toContain('.ex-full'); expect(RUNTIME_CSS).toContain('@media (max-width:520px)');
+  });
+});
+
+describe('captions as subtitles', () => {
+  it('are drawn on the video, and are hidden from sight (not from screen readers) when off', () => {
+    expect(RUNTIME_CSS).toContain('.ex-captext'); expect(RUNTIME_CSS).toContain('.ex-cap.ex-sr'); expect(RUNTIME_JS).toContain("ccOn = reduce");
+  });
 });
