@@ -158,7 +158,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
         <main className="flex-1 px-4 md:px-8 py-6 pb-28 lg:pb-10 max-w-[1400px] w-full mx-auto">{children}</main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
         {nav.filter((n) => n.group === 'Learn').slice(0, 5).map((n) => {
           const I = ICONS[n.icon];
           return (

@@ -9,9 +9,9 @@ export type Std = '1.2' | '2004';
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');   // safe inside <script>
 
-export function buildHtml(def: ExplainerDef | RenderedDef, o: { standard: Std | 'auto'; inline?: boolean; reduceMotion?: boolean }): string {
+export function buildHtml(def: ExplainerDef | RenderedDef, o: { standard: Std | 'auto'; inline?: boolean; reduceMotion?: boolean; fullscreen?: boolean }): string {
   const rendered: RenderedDef = 'svg' in def.scenes[0]! ? (def as RenderedDef) : renderDefinition(def as ExplainerDef);
-  const boot = `(function(){var d=JSON.parse(document.getElementById('ex-def').textContent);window.__ex=ExplainerPlayer.mount(document.getElementById('app'),d,{standard:${json(o.standard)},reduceMotion:${o.reduceMotion ? 'true' : 'false'}});})();`;
+  const boot = `(function(){var d=JSON.parse(document.getElementById('ex-def').textContent);window.__ex=ExplainerPlayer.mount(document.getElementById('app'),d,{standard:${json(o.standard)},reduceMotion:${o.reduceMotion ? 'true' : 'false'},fullscreen:${o.fullscreen ? 'true' : 'false'}});})();`;
   return `<!DOCTYPE html>\n<html lang="${rendered.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xml(rendered.title)}</title>`
     + `<style>html,body{margin:0;background:#0F1A22}${RUNTIME_CSS}</style></head><body><div id="app"></div>`
     + `<script type="application/json" id="ex-def">${json(rendered)}</script>`

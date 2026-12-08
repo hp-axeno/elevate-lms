@@ -4,6 +4,7 @@
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
+  html, body { overflow-x: clip; max-width: 100%; }   /* no sideways scroll on phones; clip (not hidden) keeps sticky and fixed bars working */
   body { @apply bg-bg text-ink font-body antialiased; font-size: 16px; line-height: 1.5; }
   h1, h2, h3, .heading { @apply font-heading; letter-spacing: .04em; font-weight: 400; }
   h3 { letter-spacing: .02em; font-weight: 500; }

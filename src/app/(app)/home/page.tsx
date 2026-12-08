@@ -36,8 +36,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       {/* hero */}
       <section className="relative overflow-hidden rounded-brand bg-primary text-primary-fg p-6 md:p-10 animate-rise">
         <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full game-gradient opacity-50 blur-3xl" />
-        <div className="relative grid md:grid-cols-[1fr_auto] gap-6 items-end">
-          <div>
+        <div className="relative grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
+          <div className="min-w-0">
             <p className="eyebrow !text-primary-fg/60">{greeting}</p>
             <h1 className="text-3xl md:text-4xl font-light caps mt-1">{first}</h1>
             <p className="mt-3 text-primary-fg/75 max-w-xl text-sm md:text-base">
@@ -45,8 +45,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
               {h.continue.length ? 'Pick up where you left off, or try' : 'Try'} a challenge to climb the leaderboard.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {h.continue[0] ? <Link href={courseUrl({ id: h.continue[0].module_id, slug: h.continue[0].slug })} className="btn bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4" />Resume: {h.continue[0].title}</Link>
-                : h.mandatory[0] ? <Link href={courseUrl({ id: h.mandatory[0].item_id, slug: h.mandatory[0].slug })} className="btn bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4" />Start {h.mandatory[0].title}</Link>
+              {h.continue[0] ? <Link href={courseUrl({ id: h.continue[0].module_id, slug: h.continue[0].slug })} className="btn max-w-full bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Resume: {h.continue[0].title}</span></Link>
+                : h.mandatory[0] ? <Link href={courseUrl({ id: h.mandatory[0].item_id, slug: h.mandatory[0].slug })} className="btn max-w-full bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Start {h.mandatory[0].title}</span></Link>
                 : <Link href="/learn" className="btn bg-primary-fg text-primary">Explore learning</Link>}
               <Link href="/compete" className="btn border border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10"><Swords className="h-4 w-4" />Challenge a colleague</Link>
             </div>

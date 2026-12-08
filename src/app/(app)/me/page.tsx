@@ -32,7 +32,7 @@ export default async function Me() {
       <PageHeader eyebrow="Profile" title="My progress" />
       <div className="card p-6 flex flex-col md:flex-row gap-6 md:items-center">
         <Avatar name={s.profile.full_name} url={s.profile.avatar_url} size={88} />
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <p className="text-2xl font-light caps">{s.profile.full_name}</p>
           <p className="text-sm text-muted">{s.profile.job_title} · {s.roles.map((r) => r.name).join(', ')}</p>
           <div className="mt-4 max-w-md">
@@ -65,17 +65,17 @@ export default async function Me() {
       </section>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <section>
+        <section className="min-w-0">
           <h2 className="text-xl caps mb-3 flex items-center gap-2"><BadgeCheck className="h-5 w-5" />Certifications</h2>
           <div className="card divide-y divide-line">
             {(certs ?? []).length === 0 && <p className="p-5 text-sm text-muted">Complete a certification catalogue or path to earn your first certificate.</p>}
             {(certs ?? []).map((c) => { const cert = c.certifications as unknown as { name: string; badge_color: string }; const expired = c.expires_at && new Date(c.expires_at) < new Date(); return (
               <div key={c.id} className="p-4 flex items-center gap-3"><span className="h-10 w-10 rounded-full flex items-center justify-center text-white" style={{ background: cert.badge_color }}><BadgeCheck className="h-5 w-5" /></span>
-                <div className="flex-1"><p className="font-medium">{cert.name}</p><p className="text-xs text-muted">Issued {fmtDate(c.issued_at)}{c.expires_at ? ` · ${expired ? 'expired' : 'valid until'} ${fmtDate(c.expires_at)}` : ''} · #{c.certificate_no}</p></div>
+                <div className="flex-1 min-w-0"><p className="font-medium">{cert.name}</p><p className="text-xs text-muted">Issued {fmtDate(c.issued_at)}{c.expires_at ? ` · ${expired ? 'expired' : 'valid until'} ${fmtDate(c.expires_at)}` : ''} · #{c.certificate_no}</p></div>
                 <a href={`/api/certificates/${c.id}/pdf`} className="btn-outline btn-sm"><Download className="h-3.5 w-3.5" />PDF</a></div>); })}
           </div>
         </section>
-        <section>
+        <section className="min-w-0">
           <h2 className="text-xl caps mb-3">Skills</h2>
           <div className="card p-5 space-y-3">
             {skillTotals.length === 0 && <p className="text-sm text-muted">Skills grow as you pass modules.</p>}

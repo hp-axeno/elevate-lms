@@ -175,11 +175,14 @@ function mount(root, def, opts) {
   var time = h('span', { 'class': 'ex-time', text: '0:00 / ' + fmtTime(tl.total) });
   var spd = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-label': 'Playback speed 1 times. Press to change.', text: '1\u00D7' });
   var ccb = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Captions', text: 'CC' });
-  var vob = canSpeak ? h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Voice-over (on)', text: '\uD83D\uDD0A' }) : null;
+  var vob = canSpeak ? h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Voice-over (on)', text: '\uD83D\uDD0A' })
+    : h('button', { 'class': 'ex-btn ex-txt', type: 'button', disabled: 'disabled', 'aria-label': 'Voice-over is not available on this device', title: 'Voice-over is not available on this device', text: '\uD83D\uDD07' });
+  var canFull = !!opts.fullscreen && !!global.parent && global.parent !== global, fullOn = false;
+  var fsb = canFull ? h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-label': 'Full screen', title: 'Full screen', text: '\u26F6' }) : null;
   var trb = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-expanded': 'false', text: 'Transcript' });
-  var bar = h('div', { 'class': 'ex-bar' }, [play, restart, scrub, time, spd, ccb, vob, trb]);
+  var bar = h('div', { 'class': 'ex-bar' }, [play, restart, scrub, time, spd, ccb, vob, fsb, trb]);
   var trans = h('div', { 'class': 'ex-trans', hidden: 'hidden' }); def.scenes.forEach(function (s, i) { trans.appendChild(h('h3', { text: (i + 1) + '. ' + s.title })); var ul = h('ul'); s.captions.forEach(function (x) { ul.appendChild(h('li', { text: x })); }); trans.appendChild(ul); trans.appendChild(h('p', { 'class': 'ex-src', text: 'Source: ' + s.source })); });
-  var note = h('p', { 'class': 'ex-note', text: scorm.ok ? 'Your progress is saved to your learning record.' : 'Preview mode: no learning system was found, so progress is not saved.' });
+  var note = h('p', { 'class': 'ex-note', text: (scorm.ok ? 'Your progress is saved to your learning record.' : 'Preview mode: no learning system was found, so progress is not saved.') + (canSpeak ? '' : ' Voice-over is not available on this device; captions are on.') });
   root.appendChild(stage); root.appendChild(cap); root.appendChild(bar); root.appendChild(trans); root.appendChild(note);
 
   var fx = []; function loadScene(i) {
@@ -224,6 +227,14 @@ function mount(root, def, opts) {
   function warm() { if (speaker) speaker.warm(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (n) { global.document.addEventListener(n, warm, { once: true, passive: true }); });
   global.addEventListener('message', function (e) { if (e.data && e.data.explainer === 'warm') warm(); });
+  function setFull(on) {
+    fullOn = !!on; root.classList.toggle('ex-full', fullOn);
+    if (fsb) { fsb.textContent = fullOn ? '\u2715' : '\u26F6'; var l = fullOn ? 'Exit full screen' : 'Full screen'; fsb.setAttribute('aria-label', l); fsb.setAttribute('title', l); fsb.setAttribute('aria-pressed', String(fullOn)); }
+  }
+  function askFull() { try { global.parent.postMessage({ explainer: 'fullscreen', toggle: true }, '*'); } catch (e) { /* ignore */ } }
+  if (fsb) fsb.addEventListener('click', askFull);
+  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fullOn) { e.preventDefault(); askFull(); } });
+  global.addEventListener('message', function (e) { if (e.data && e.data.explainer === 'fullscreen' && typeof e.data.on === 'boolean') setFull(e.data.on); });
   trb.addEventListener('click', function () { var open = trans.hasAttribute('hidden'); if (open) trans.removeAttribute('hidden'); else trans.setAttribute('hidden', 'hidden'); trb.setAttribute('aria-expanded', String(open)); });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
@@ -244,11 +255,11 @@ function mount(root, def, opts) {
     var show = function (i) { idx = clamp(i, 0, tl.scenes.length - 1); c.visit(idx); cnt.textContent = 'Slide ' + (idx + 1) + ' of ' + tl.scenes.length; prev.disabled = idx === 0; next.disabled = idx === tl.scenes.length - 1; };
     prev.addEventListener('click', function () { show(idx - 1); }); next.addEventListener('click', function () { show(idx + 1); });
     root.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') show(idx + 1); if (e.key === 'ArrowLeft') show(idx - 1); });
-    bar.innerHTML = ''; bar.appendChild(prev); bar.appendChild(cnt); bar.appendChild(next); bar.appendChild(ccb); bar.appendChild(trb); show(idx);
+    bar.innerHTML = ''; bar.appendChild(prev); bar.appendChild(cnt); bar.appendChild(next); bar.appendChild(ccb); if (fsb) bar.appendChild(fsb); bar.appendChild(trb); show(idx);
   } else { render(); buttons(); }
   if (global.IntersectionObserver) new global.IntersectionObserver(function (en) { if (!en[0].isIntersecting && c.playing) c.pause(); }, { threshold: 0.2 }).observe(root);
   global.document.addEventListener('visibilitychange', function () { if (document.hidden && c.playing) c.pause(); });
-  if (global.parent && global.parent !== global && global.ResizeObserver) { var post = function () { try { global.parent.postMessage({ explainer: 'height', h: Math.ceil(document.documentElement.scrollHeight) }, '*'); } catch (e) { /* ignore */ } }; new global.ResizeObserver(post).observe(document.body); post(); }
+  if (global.parent && global.parent !== global && global.ResizeObserver) { var post = function () { try { global.parent.postMessage({ explainer: 'height', h: Math.ceil(document.body.scrollHeight) }, '*'); } catch (e) { /* ignore */ } }; new global.ResizeObserver(post).observe(document.body); post(); }
   var bye = function () { c.exit(); }; global.addEventListener('pagehide', bye); global.addEventListener('beforeunload', bye);
   return { controller: c, exit: bye };
 }
@@ -266,6 +277,10 @@ export const RUNTIME_CSS = String.raw`
 .fx-draw{--len:200;stroke-dasharray:var(--len);stroke-dashoffset:calc(var(--len) * (1 - var(--p)))}
 .ex-bigplay{position:absolute;inset:0;margin:auto;width:min(60%,300px);height:84px;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(15,26,34,.88);color:#fff;border:3px solid var(--ex-hi);border-radius:4px;font:600 22px 'Jost',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .ex-bigicon{font-size:26px;color:var(--ex-hi)}
+@media (max-width:520px){.ex-bigplay{height:56px;width:min(70%,220px);font-size:17px;gap:10px;border-width:2px}.ex-bigicon{font-size:20px}}
+.ex-full{max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;border-radius:0}
+.ex-full .ex-stage{aspect-ratio:auto;flex:1 1 auto;min-height:0}
+.ex-full .ex-trans{max-height:28vh}
 .ex-cap{margin:0;padding:12px 16px;min-height:3.4em;background:var(--ex-panel);color:#fff;font-size:17px;line-height:1.4;border-top:1px solid var(--ex-line)}
 .ex-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--ex-panel);border-top:1px solid var(--ex-line);flex-wrap:wrap}
 .ex-btn{min-width:40px;height:40px;padding:0 10px;background:transparent;color:#fff;border:2px solid var(--ex-line);border-radius:4px;font:600 15px 'Hanken Grotesk',system-ui,sans-serif;cursor:pointer}
