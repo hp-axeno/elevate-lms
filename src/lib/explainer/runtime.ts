@@ -145,7 +145,18 @@ function createLineGate() {
   return { due: function (scene, line, playing) { var k = scene + ':' + line; if (!playing || k === key) return false; key = k; return true; }, reset: function () { key = ''; } };
 }
 
-global.ExplainerCore = { createLineGate: createLineGate, createSpeaker: createSpeaker, buildTimeline: buildTimeline, locate: locate, elementP: elementP, lineDuration: lineDuration, wordCount: wordCount, Tracker: Tracker, parseSuspend: parseSuspend, ScormClient: ScormClient, Controller: Controller, isoDur: isoDur, hms: hms, locStr: locStr, parseLoc: parseLoc, findApi: findApi, fmtTime: fmtTime };
+// Voice-over through the page around the player, which can reach the phone's own text-to-speech inside the Android app.
+function createNativeSpeaker(parent, getRate) {
+  var pending = null;
+  return {
+    speak: function (text, started) { pending = started || null; try { parent.postMessage({ explainer: 'speak', text: text, rate: getRate() }, '*'); } catch (e) { pending = null; if (started) started(); } },
+    warm: function () { /* the phone's engine needs no warm-up */ },
+    started: function () { var f = pending; pending = null; if (f) f(); },
+    stop: function () { pending = null; try { parent.postMessage({ explainer: 'speak-stop' }, '*'); } catch (e) { /* ignore */ } }
+  };
+}
+
+global.ExplainerCore = { createNativeSpeaker: createNativeSpeaker, createLineGate: createLineGate, createSpeaker: createSpeaker, buildTimeline: buildTimeline, locate: locate, elementP: elementP, lineDuration: lineDuration, wordCount: wordCount, Tracker: Tracker, parseSuspend: parseSuspend, ScormClient: ScormClient, Controller: Controller, isoDur: isoDur, hms: hms, locStr: locStr, parseLoc: parseLoc, findApi: findApi, fmtTime: fmtTime };
 
 // ================= interface (browser only) =================
 if (typeof document === 'undefined') return;
@@ -169,8 +180,11 @@ function mount(root, def, opts) {
   var c = new Controller(def, { scorm: scorm, flags: st ? parseSuspend(st.suspend) : '', alreadyCompleted: done });
   var resumed = !!(st && st.location && c.resume(st.location));
   var tl = c.tl, shownScene = -1, ccOn = reduce, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false, gate = createLineGate();
-  var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
-  var speaker = canSpeak ? createSpeaker(global.speechSynthesis, global.SpeechSynthesisUtterance, function () { return c.speed; }, { set: function (f, ms) { return global.setTimeout(f, ms); }, clear: function (t) { global.clearTimeout(t); } }) : null;
+  var webVoice = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
+  var nativeVoice = !!opts.nativeVoice && !!global.parent && global.parent !== global;
+  var canSpeak = webVoice || nativeVoice;
+  var speaker = nativeVoice ? createNativeSpeaker(global.parent, function () { return c.speed; }) : webVoice ? createSpeaker(global.speechSynthesis, global.SpeechSynthesisUtterance, function () { return c.speed; }, { set: function (f, ms) { return global.setTimeout(f, ms); }, clear: function (t) { global.clearTimeout(t); } }) : null;
+  global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'speak-started' && speaker && speaker.started) speaker.started(); });
 
   root.className = 'ex' + (reduce ? ' ex-reduce' : ''); root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Quick overview: ' + def.title);
   var stage = h('div', { 'class': 'ex-stage' }), svgHost = h('div', { 'class': 'ex-svg' });
