@@ -138,7 +138,14 @@ function createSpeaker(synth, Utt, getRate, timers) {
   };
 }
 
-global.ExplainerCore = { createSpeaker: createSpeaker, buildTimeline: buildTimeline, locate: locate, elementP: elementP, lineDuration: lineDuration, wordCount: wordCount, Tracker: Tracker, parseSuspend: parseSuspend, ScormClient: ScormClient, Controller: Controller, isoDur: isoDur, hms: hms, locStr: locStr, parseLoc: parseLoc, findApi: findApi, fmtTime: fmtTime };
+// Which line has been spoken. This is separate from which caption is on screen: the first caption is drawn before Play is pressed, so without this
+// the first line was never spoken and speech only began when the second caption arrived. Pause, stop and restart clear it so the line is spoken again.
+function createLineGate() {
+  var key = '';
+  return { due: function (scene, line, playing) { var k = scene + ':' + line; if (!playing || k === key) return false; key = k; return true; }, reset: function () { key = ''; } };
+}
+
+global.ExplainerCore = { createLineGate: createLineGate, createSpeaker: createSpeaker, buildTimeline: buildTimeline, locate: locate, elementP: elementP, lineDuration: lineDuration, wordCount: wordCount, Tracker: Tracker, parseSuspend: parseSuspend, ScormClient: ScormClient, Controller: Controller, isoDur: isoDur, hms: hms, locStr: locStr, parseLoc: parseLoc, findApi: findApi, fmtTime: fmtTime };
 
 // ================= interface (browser only) =================
 if (typeof document === 'undefined') return;
@@ -152,7 +159,7 @@ function mount(root, def, opts) {
   var done = !!(st && (st.status === 'completed' || st.status === 'passed'));
   var c = new Controller(def, { scorm: scorm, flags: st ? parseSuspend(st.suspend) : '', alreadyCompleted: done });
   var resumed = !!(st && st.location && c.resume(st.location));
-  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false;
+  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false, gate = createLineGate();
   var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
   var speaker = canSpeak ? createSpeaker(global.speechSynthesis, global.SpeechSynthesisUtterance, function () { return c.speed; }, { set: function (f, ms) { return global.setTimeout(f, ms); }, clear: function (t) { global.clearTimeout(t); } }) : null;
 
@@ -194,7 +201,8 @@ function mount(root, def, opts) {
     var p = c.pos(); if (p.scene !== shownScene) { loadScene(p.scene); lastLine = -1; }
     var sc = tl.scenes[p.scene], local = reduce ? sc.duration : p.local;
     fx.forEach(function (el) { el.style.setProperty('--p', reduce ? '1' : elementP(sc, local, +el.getAttribute('data-l'), +el.getAttribute('data-o'), +el.getAttribute('data-d') || 0.6).toFixed(4)); });
-    if (p.line !== lastLine || reduce) { lastLine = p.line; cap.textContent = reduce ? def.scenes[p.scene].captions.join(' ') : def.scenes[p.scene].captions[p.line]; if (c.playing && !reduce) speak(def.scenes[p.scene].captions[p.line]); }
+    if (p.line !== lastLine || reduce) { lastLine = p.line; cap.textContent = reduce ? def.scenes[p.scene].captions.join(' ') : def.scenes[p.scene].captions[p.line]; }
+    if (!reduce && gate.due(p.scene, p.line, c.playing)) speak(def.scenes[p.scene].captions[p.line]);
     var pct = c.t / tl.total * 100; fill.style.width = pct + '%'; thumb.style.left = pct + '%'; time.textContent = fmtTime(c.t) + ' / ' + fmtTime(tl.total);
     scrub.setAttribute('aria-valuenow', String(Math.floor(c.t))); scrub.setAttribute('aria-valuetext', 'Scene ' + (p.scene + 1) + ' of ' + tl.scenes.length + ', ' + def.scenes[p.scene].title + ', ' + fmtTime(c.t));
     cap.style.display = ccOn ? '' : 'none'; paintStrip();
@@ -205,11 +213,11 @@ function mount(root, def, opts) {
   }
   function loop(ts) { if (!c.playing) { raf = 0; return; } var dt = last ? (ts - last) / 1000 : 0.016; last = ts; if (!hold) c.tick(dt); render(); raf = global.requestAnimationFrame(loop); }
   function go() { if (!raf) { last = 0; raf = global.requestAnimationFrame(loop); } }
-  c.on('state', function () { buttons(); if (c.playing) go(); else { release(); if (speaker) speaker.stop(); render(); } });
+  c.on('state', function () { buttons(); if (c.playing) go(); else { gate.reset(); release(); if (speaker) speaker.stop(); render(); } });
   c.on('seek', function () { render(); buttons(); });
   function toggle() { if (reduce) return; if (c.playing) c.pause(); else c.play(); }
   big.addEventListener('click', function () { toggle(); play.focus(); }); play.addEventListener('click', toggle);
-  restart.addEventListener('click', function () { c.seek(0); lastLine = -1; if (!reduce) c.play(); });
+  restart.addEventListener('click', function () { c.seek(0); lastLine = -1; gate.reset(); if (!reduce) c.play(); });
   spd.addEventListener('click', function () { speedIdx = (speedIdx + 1) % speeds.length; c.speed = speeds[speedIdx]; spd.textContent = speeds[speedIdx] + '\u00D7'; spd.setAttribute('aria-label', 'Playback speed ' + speeds[speedIdx] + ' times. Press to change.'); });
   ccb.addEventListener('click', function () { ccOn = !ccOn; ccb.setAttribute('aria-pressed', String(ccOn)); render(); });
   if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); vob.textContent = voiceOn ? '\uD83D\uDD0A' : '\uD83D\uDD07'; if (!voiceOn && speaker) { release(); speaker.stop(); } else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });

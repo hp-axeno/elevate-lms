@@ -60,3 +60,11 @@ describe('voice-over speaker', () => {
     const q = rig(); q.sp.speak('one'); q.sp.warm(); expect(q.log).toEqual(['speak:one']);
   });
 });
+
+describe('line gate (which line has been spoken)', () => {
+  const gate = () => ctx.ExplainerCore.createLineGate();
+  it('is not due before Play, even though the first caption is already on screen', () => { const g = gate(); expect(g.due(0, 0, false)).toBe(false); });
+  it('is due on the first playing frame of the same line, then not repeated', () => { const g = gate(); g.due(0, 0, false); expect(g.due(0, 0, true)).toBe(true); expect(g.due(0, 0, true)).toBe(false); });
+  it('is due again when the line changes, including a new scene with the same line number', () => { const g = gate(); g.due(0, 0, true); expect(g.due(0, 1, true)).toBe(true); expect(g.due(1, 1, true)).toBe(true); });
+  it('is due again after a pause or restart clears it', () => { const g = gate(); g.due(2, 1, true); g.reset(); expect(g.due(2, 1, true)).toBe(true); });
+});
