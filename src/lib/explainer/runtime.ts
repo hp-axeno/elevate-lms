@@ -226,7 +226,7 @@ function mount(root, def, opts) {
   if (vob) vob.addEventListener('click', function () { voiceOn = !voiceOn; vob.setAttribute('aria-pressed', String(voiceOn)); vob.setAttribute('aria-label', 'Voice-over (' + (voiceOn ? 'on' : 'off') + ')'); vob.textContent = voiceOn ? '\uD83D\uDD0A' : '\uD83D\uDD07'; if (!voiceOn && speaker) { release(); speaker.stop(); } else if (c.playing) speak(def.scenes[c.pos().scene].captions[c.pos().line]); });
   function warm() { if (speaker) speaker.warm(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (n) { global.document.addEventListener(n, warm, { once: true, passive: true }); });
-  global.addEventListener('message', function (e) { if (e.data && e.data.explainer === 'warm') warm(); });
+  global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'warm') warm(); });
   function setFull(on) {
     fullOn = !!on; root.classList.toggle('ex-full', fullOn);
     if (fsb) { fsb.textContent = fullOn ? '\u2715' : '\u26F6'; var l = fullOn ? 'Exit full screen' : 'Full screen'; fsb.setAttribute('aria-label', l); fsb.setAttribute('title', l); fsb.setAttribute('aria-pressed', String(fullOn)); }
@@ -234,7 +234,7 @@ function mount(root, def, opts) {
   function askFull() { try { global.parent.postMessage({ explainer: 'fullscreen', toggle: true }, '*'); } catch (e) { /* ignore */ } }
   if (fsb) fsb.addEventListener('click', askFull);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fullOn) { e.preventDefault(); askFull(); } });
-  global.addEventListener('message', function (e) { if (e.data && e.data.explainer === 'fullscreen' && typeof e.data.on === 'boolean') setFull(e.data.on); });
+  global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'fullscreen' && typeof e.data.on === 'boolean') setFull(e.data.on); });
   trb.addEventListener('click', function () { var open = trans.hasAttribute('hidden'); if (open) trans.removeAttribute('hidden'); else trans.setAttribute('hidden', 'hidden'); trb.setAttribute('aria-expanded', String(open)); });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
