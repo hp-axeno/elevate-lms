@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { toast } from '@/components/ui';
 import { buildHtml } from '@/lib/explainer/package';
+import { nativeSpeak, nativeStop, nativeVoiceAvailable } from '@/lib/native-speech';
 import type { RenderedDef } from '@/lib/explainer/types';
 import { REWARD_BANNER_MS, XP_CHANGED_EVENT, rewardBanner, type RewardBanner } from '@/lib/explainer/reward';
 
@@ -12,7 +13,10 @@ type Initial = { location: string; suspend: string; status: 'completed' | 'incom
 export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: string; def: RenderedDef; initial: Initial; rewardXp: number }) {
   const [height, setHeight] = useState(560);
   const reduce = typeof document !== 'undefined' && document.documentElement.classList.contains('reduce-motion');
-  const srcDoc = useMemo(() => buildHtml(def, { standard: '2004', inline: true, reduceMotion: reduce, fullscreen: true }), [def, reduce]);
+  // Inside the Android app the phone's own text-to-speech speaks the captions. This is known only in the browser, so it is set after the page opens.
+  const [native, setNative] = useState(false);
+  useEffect(() => { setNative(nativeVoiceAvailable()); }, []);
+  const srcDoc = useMemo(() => buildHtml(def, { standard: '2004', inline: true, reduceMotion: reduce, fullscreen: true, nativeVoice: native }), [def, reduce, native]);
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -64,13 +68,18 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
       if (e.source !== frame.current?.contentWindow) return;
       if (e.data?.explainer === 'height' && typeof e.data.h === 'number' && !expandedRef.current) setHeight(Math.min(1400, Math.max(200, e.data.h)));
       if (e.data?.explainer === 'fullscreen' && e.data.toggle) setFull(!expandedRef.current);
+      if (e.data?.explainer === 'speak' && typeof e.data.text === 'string') {
+        void nativeSpeak(e.data.text, Number(e.data.rate) || 1);
+        frame.current?.contentWindow?.postMessage({ explainer: 'speak-started' }, '*');   // the phone gives no "started" signal, so the player is told straight away
+      }
+      if (e.data?.explainer === 'speak-stop') void nativeStop();
     };
     window.addEventListener('message', onMsg);
     // The first touch anywhere on the page wakes the voice-over engine inside the player, so it is ready before Play is pressed.
     const warm = () => { try { frame.current?.contentWindow?.postMessage({ explainer: 'warm' }, '*'); } catch { /* the player warms up on Play instead */ } };
     const warmEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
     warmEvents.forEach((n) => window.addEventListener(n, warm, { once: true, passive: true }));
-    return () => { window.removeEventListener('message', onMsg); warmEvents.forEach((n) => window.removeEventListener(n, warm)); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
+    return () => { void nativeStop(); window.removeEventListener('message', onMsg); warmEvents.forEach((n) => window.removeEventListener(n, warm)); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
   }, [moduleId, initial.location, initial.suspend, initial.status, rewardXp, setFull]);
   return (
     <section aria-labelledby="explainer-h" className="card overflow-hidden animate-rise">

@@ -125,6 +125,8 @@ cd mobile && npm ci
 ELEVATE_APP_URL=https://<your-app>.vercel.app ELEVATE_APP_NAME="JLR Excellence" npm run sync
 npm run open          # opens Android Studio → Build APK
 ```
+The Quick overview voice-over in the app uses the phone's own text-to-speech (Capacitor plugin `@capacitor-community/text-to-speech`), so an APK built before that plugin was added shows the sound button greyed out; rebuild the APK to get the voice.
+
 Or run the **Android APK** GitHub Action (`.github/workflows/android.yml`) with your URL. It builds debug and release APKs and signs the release if you add the keystore secrets. For push notifications, add `google-services.json` (secret `GOOGLE_SERVICES_JSON`) and configure the **Firebase Cloud Messaging** connector with a service-account JSON.
 
 ---

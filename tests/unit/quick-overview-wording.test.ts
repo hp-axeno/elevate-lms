@@ -12,11 +12,11 @@ const VISIBLE_TEXT_FILES = [
   'src/app/api/explainer/[moduleId]/progress/route.ts',
 ];
 
-/** Remove what is allowed to keep the old word: comments, import lines, the regex that recognises the database's own error message, and the internal `explainer: 'height'` and `explainer: 'warm'` and `explainer: 'fullscreen'` message keys. */
+/** Remove what is allowed to keep the old word: comments, import lines, the regex that recognises the database's own error message, and the internal `explainer: 'height'` and `explainer: 'warm'` and `explainer: 'fullscreen'` and `explainer: 'speak...'` message keys. */
 function visibleCode(src: string): string {
   return src.split('\n')
     .filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l) && !/^\s*import\s/.test(l))
-    .map((l) => l.replace(/\s\/\/.*$/, '').replace(/\/no explainer\/i/g, '').replace(/explainer: '(height|warm|fullscreen)'/g, ''))
+    .map((l) => l.replace(/\s\/\/.*$/, '').replace(/\/no explainer\/i/g, '').replace(/explainer: '(height|warm|fullscreen|speak|speak-started|speak-stop)'/g, ''))
     .join('\n');
 }
 
