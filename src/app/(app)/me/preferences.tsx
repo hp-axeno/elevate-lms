@@ -34,21 +34,39 @@ export function Preferences({ profile, prefs }: { profile: Pick<Profile, 'id' | 
     const { error } = await sb.from('notification_prefs').upsert(row); if (error) toast.error(error.message);
   }
   return (
-    <section id="preferences" className="grid lg:grid-cols-2 gap-6 scroll-mt-20">
-      <div className="card p-5 space-y-4">
+    <section id="preferences" className="grid grid-cols-1 lg:grid-cols-2 gap-6 scroll-mt-20">
+      <div className="card p-5 space-y-4 min-w-0">
         <h2 className="text-lg caps">Experience</h2>
         <Switch checked={p.celebrations !== false} onChange={(v) => setPref('celebrations', v)} label="Celebrations (confetti, level-ups)" />
         <Switch checked={!!p.sound} onChange={(v) => setPref('sound', v)} label="Sound effects" />
         <div className="border-t border-line pt-4 space-y-3"><h3 className="text-sm font-medium">Mobile number for SMS and WhatsApp</h3>
-          <div className="flex gap-2"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98123 45678" aria-label="Mobile number" /><button className="btn-outline" onClick={() => saveContact({ phone })}>Save</button></div>
+          <div className="flex gap-2"><input className="input min-w-0 flex-1" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98123 45678" aria-label="Mobile number" /><button className="btn-outline shrink-0" onClick={() => saveContact({ phone })}>Save</button></div>
           <Switch checked={wa} onChange={(v) => { setWa(v); saveContact({ whatsapp_opt_in: v }); }} label="I agree to receive learning updates on WhatsApp" /></div>
         <Switch checked={!!p.haptics} onChange={(v) => setPref('haptics', v)} label="Haptics on mobile" />
         <Switch checked={!!p.reduce_motion} onChange={(v) => setPref('reduce_motion', v)} label="Reduce motion" />
-        <div><span className="label">Theme</span><div className="flex gap-2">{(['system', 'light', 'dark'] as const).map((t) => <button key={t} className={p.theme === t || (!p.theme && t === 'system') ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setPref('theme', t)}>{t}</button>)}</div></div>
+        <div><span className="label">Theme</span><div className="flex flex-wrap gap-2">{(['system', 'light', 'dark'] as const).map((t) => <button key={t} className={p.theme === t || (!p.theme && t === 'system') ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setPref('theme', t)}>{t}</button>)}</div></div>
       </div>
-      <div className="card p-5">
+      <div className="card p-5 min-w-0">
         <h2 className="text-lg caps mb-3">Notifications</h2>
-        <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Type</th><th>Email</th><th>Push</th><th>SMS</th><th>WhatsApp</th></tr></thead><tbody>
+        {/* Phones: one block per message type with the four channels in a row. Larger screens: the table. */}
+        <ul className="sm:hidden divide-y divide-line">
+          {KINDS.map(([k, l, locked]) => (
+            <li key={k} className="py-3">
+              <p className="text-sm mb-2">{l}</p>
+              <div className="grid grid-cols-4 gap-2">
+                {([['email', 'Email'], ['push', 'Push'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp']] as const).map(([ch, name]) => {
+                  const wh = ch === 'whatsapp';
+                  return (
+                    <div key={ch} className="flex flex-col items-start gap-1.5 min-w-0">
+                      <span className="text-[11px] text-muted">{name}</span>
+                      <Switch disabled={locked || (wh && !wa)} checked={wh ? wa && (np[k]?.whatsapp ?? true) : (np[k]?.[ch] ?? true)} onChange={(v) => setChannel(k, ch, v)} />
+                    </div>
+                  );
+                })}
+              </div>
+            </li>))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto"><table className="tbl"><thead><tr><th>Type</th><th>Email</th><th>Push</th><th>SMS</th><th>WhatsApp</th></tr></thead><tbody>
           {KINDS.map(([k, l, locked]) => (
             <tr key={k}><td className="text-sm">{l}</td>
               <td><Switch disabled={locked} checked={np[k]?.email ?? true} onChange={(v) => setChannel(k, 'email', v)} /></td>
