@@ -168,7 +168,7 @@ function mount(root, def, opts) {
   var done = !!(st && (st.status === 'completed' || st.status === 'passed'));
   var c = new Controller(def, { scorm: scorm, flags: st ? parseSuspend(st.suspend) : '', alreadyCompleted: done });
   var resumed = !!(st && st.location && c.resume(st.location));
-  var tl = c.tl, shownScene = -1, ccOn = true, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false, gate = createLineGate();
+  var tl = c.tl, shownScene = -1, ccOn = reduce, voiceOn = true, speeds = [1, 1.25, 1.5], speedIdx = 0, raf = 0, last = 0, lastLine = -1, lastCount = -1, drag = false, hold = false, holdTimer = 0, voiceReady = false, gate = createLineGate();
   var canSpeak = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
   var speaker = canSpeak ? createSpeaker(global.speechSynthesis, global.SpeechSynthesisUtterance, function () { return c.speed; }, { set: function (f, ms) { return global.setTimeout(f, ms); }, clear: function (t) { global.clearTimeout(t); } }) : null;
 
@@ -176,7 +176,7 @@ function mount(root, def, opts) {
   var stage = h('div', { 'class': 'ex-stage' }), svgHost = h('div', { 'class': 'ex-svg' });
   var big = h('button', { 'class': 'ex-bigplay', type: 'button', 'aria-label': 'Play the quick overview, about ' + Math.round(tl.total / 60 * 10) / 10 + ' minutes' }, [h('span', { 'class': 'ex-bigicon', 'aria-hidden': 'true', text: '\u25B6' }), h('span', { text: resumed ? 'Resume' : 'Play', 'class': 'ex-biglabel' })]);
   stage.appendChild(svgHost); stage.appendChild(big);
-  var cap = h('p', { 'class': 'ex-cap', 'aria-live': 'polite' });
+  var capText = h('span', { 'class': 'ex-captext' }), cap = h('div', { 'class': 'ex-cap', 'aria-live': 'polite' }, [capText]);
   var play = h('button', { 'class': 'ex-btn', type: 'button', 'aria-label': 'Play' }), restart = h('button', { 'class': 'ex-btn', type: 'button', 'aria-label': 'Restart from the beginning' });
   setIcon(play, 'play'); setIcon(restart, 'replay');
   var strip = h('canvas', { 'class': 'ex-strip', 'aria-hidden': 'true', width: tl.seconds, height: 1 }), fill = h('div', { 'class': 'ex-fill' }), thumb = h('div', { 'class': 'ex-thumb' }), marks = h('div', { 'class': 'ex-marks', 'aria-hidden': 'true' });
@@ -184,7 +184,7 @@ function mount(root, def, opts) {
   var scrub = h('div', { 'class': 'ex-scrub', role: 'slider', tabindex: '0', 'aria-label': 'Playback position', 'aria-valuemin': '0', 'aria-valuemax': String(Math.floor(tl.total)), 'aria-valuenow': '0' }, [strip, fill, marks, thumb]);
   var time = h('span', { 'class': 'ex-time', text: '0:00 / ' + fmtTime(tl.total) });
   var spd = h('button', { 'class': 'ex-btn ex-txt', type: 'button', 'aria-label': 'Playback speed 1 times. Press to change.', text: '1\u00D7' });
-  var ccb = h('button', { 'class': 'ex-btn ex-txt ex-cc', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Captions', text: 'CC' });
+  var ccb = h('button', { 'class': 'ex-btn ex-txt ex-cc', type: 'button', 'aria-pressed': String(ccOn), 'aria-label': 'Captions', text: 'CC' });
   var vob = canSpeak ? h('button', { 'class': 'ex-btn', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Voice-over (on)', title: 'Voice-over (on)' })
     : h('button', { 'class': 'ex-btn', type: 'button', disabled: 'disabled', 'aria-label': 'Voice-over is not available on this device', title: 'Voice-over is not available on this device' });
   setIcon(vob, canSpeak ? 'volume' : 'mute');
@@ -193,7 +193,7 @@ function mount(root, def, opts) {
   if (fsb) setIcon(fsb, 'full');
   var bar = h('div', { 'class': 'ex-bar' }, [play, restart, scrub, spd, ccb, vob, fsb]);
   var note = h('p', { 'class': 'ex-note', text: (scorm.ok ? 'Your progress is saved to your learning record.' : 'Preview mode: no learning system was found, so progress is not saved.') + (canSpeak ? '' : ' Voice-over is not available on this device; captions are on.') });
-  root.appendChild(stage); root.appendChild(cap); root.appendChild(time); root.appendChild(bar); root.appendChild(note);
+  root.appendChild(stage); if (reduce) root.appendChild(cap); else stage.appendChild(cap); root.appendChild(time); root.appendChild(bar); root.appendChild(note);
 
   var fx = []; function loadScene(i) {
     shownScene = i; svgHost.innerHTML = def.scenes[i].svg; fx = [].slice.call(svgHost.querySelectorAll('.fx'));
@@ -214,11 +214,11 @@ function mount(root, def, opts) {
     var p = c.pos(); if (p.scene !== shownScene) { loadScene(p.scene); lastLine = -1; }
     var sc = tl.scenes[p.scene], local = reduce ? sc.duration : p.local;
     fx.forEach(function (el) { el.style.setProperty('--p', reduce ? '1' : elementP(sc, local, +el.getAttribute('data-l'), +el.getAttribute('data-o'), +el.getAttribute('data-d') || 0.6).toFixed(4)); });
-    if (p.line !== lastLine || reduce) { lastLine = p.line; cap.textContent = reduce ? def.scenes[p.scene].captions.join(' ') : def.scenes[p.scene].captions[p.line]; }
+    if (p.line !== lastLine || reduce) { lastLine = p.line; capText.textContent = reduce ? def.scenes[p.scene].captions.join(' ') : def.scenes[p.scene].captions[p.line]; }
     if (!reduce && gate.due(p.scene, p.line, c.playing)) speak(def.scenes[p.scene].captions[p.line]);
     var pct = c.t / tl.total * 100; fill.style.width = pct + '%'; thumb.style.left = pct + '%'; time.textContent = fmtTime(c.t) + ' / ' + fmtTime(tl.total);
     scrub.setAttribute('aria-valuenow', String(Math.floor(c.t))); scrub.setAttribute('aria-valuetext', 'Scene ' + (p.scene + 1) + ' of ' + tl.scenes.length + ', ' + def.scenes[p.scene].title + ', ' + fmtTime(c.t));
-    cap.style.display = ccOn ? '' : 'none'; paintStrip();
+    cap.className = ccOn ? 'ex-cap' : 'ex-cap ex-sr'; paintStrip();
   }
   function buttons() {
     var started = c.started; big.style.display = started || reduce ? 'none' : '';
@@ -289,7 +289,12 @@ export const RUNTIME_CSS = String.raw`
 @media (max-width:520px){.ex-bigplay{height:56px;width:min(70%,220px);font-size:17px;gap:10px;border-width:2px}.ex-bigicon{font-size:20px}}
 .ex-full{max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;border-radius:0}
 .ex-full .ex-stage{aspect-ratio:auto;flex:1 1 auto;min-height:0}
-.ex-cap{margin:0;padding:12px 16px;min-height:3.4em;background:var(--ex-panel);color:#fff;font-size:17px;line-height:1.4;border-top:1px solid var(--ex-line)}
+.ex-cap{position:absolute;left:0;right:0;bottom:3px;margin:0;padding:0 12px;text-align:center;pointer-events:none;color:#fff;font-size:clamp(13px,3.6vw,20px);line-height:1.45}
+.ex-captext{background:rgba(0,0,0,.78);padding:1px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ex-full .ex-cap{bottom:5%;font-size:clamp(16px,2.6vw,28px)}
+.ex-reduce .ex-cap{position:static;pointer-events:auto;padding:12px 16px;text-align:left;font-size:17px;line-height:1.4;background:var(--ex-panel);border-top:1px solid var(--ex-line)}
+.ex-reduce .ex-captext{background:none;padding:0}
+.ex-cap.ex-sr{position:absolute;left:0;right:auto;bottom:auto;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ex-bar{display:flex;align-items:center;gap:2px;padding:2px 8px 6px;background:var(--ex-panel);flex-wrap:nowrap}
 .ex-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;background:transparent;color:#fff;border:0;border-radius:50%;font:600 13px 'Hanken Grotesk',system-ui,sans-serif;cursor:pointer}
 .ex-btn svg{width:20px;height:20px;display:block}

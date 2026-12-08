@@ -82,3 +82,9 @@ describe('full screen option', () => {
     expect(RUNTIME_CSS).toContain('.ex-full'); expect(RUNTIME_CSS).toContain('@media (max-width:520px)');
   });
 });
+
+describe('captions as subtitles', () => {
+  it('are drawn on the video, and are hidden from sight (not from screen readers) when off', () => {
+    expect(RUNTIME_CSS).toContain('.ex-captext'); expect(RUNTIME_CSS).toContain('.ex-cap.ex-sr'); expect(RUNTIME_JS).toContain("ccOn = reduce");
+  });
+});
