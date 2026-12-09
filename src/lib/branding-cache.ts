@@ -13,7 +13,8 @@ const BRANDING_SECONDS = 60;
 export function getCachedBrandingRow(orgId: string) {
   return unstable_cache(
     async () => {
-      const { data } = await supabaseAdmin().from('org_branding').select('*').eq('org_id', orgId).maybeSingle();
+      const { data, error } = await supabaseAdmin().from('org_branding').select('*').eq('org_id', orgId).maybeSingle();
+      if (error) throw new Error(`branding lookup failed: ${error.message}`);   // a thrown error is never cached, and the caller falls back to a normal query
       return data as Record<string, unknown> | null;
     },
     ['org-branding', orgId],

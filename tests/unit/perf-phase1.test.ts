@@ -35,6 +35,7 @@ describe('server wait', () => {
   it('branding is cached for a short time, falls back to a normal query, and saving clears the cache', () => {
     expect(session).toMatch(/getCachedBrandingRow/); expect(session).toMatch(/\.catch\(/);
     const cache = read('src/lib/branding-cache.ts'); expect(cache).toMatch(/revalidate: BRANDING_SECONDS/); expect(cache).toMatch(/BRANDING_SECONDS = 60/);
+    expect(cache).toMatch(/if \(error\) throw/);   // an error must not be cached as "no branding"
     expect(read('src/app/(app)/admin/branding/branding-studio.tsx')).toMatch(/api\/admin\/branding\/refresh/);
     expect(read('src/app/api/admin/branding/refresh/route.ts')).toMatch(/assertPerm\('branding\.manage'\)/);
   });
