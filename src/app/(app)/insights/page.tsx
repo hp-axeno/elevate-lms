@@ -1,7 +1,7 @@
 import { requirePerm } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader, StatCard, Select } from '@/components/ui';
-import { TrendChart, UnitChart } from './charts';
+import { TrendChart, UnitChart } from './charts-lazy';
 import { ExportButton } from './export-button';
 
 export const metadata = { title: 'Insights' };

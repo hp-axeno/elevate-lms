@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Award, FileUp, Palette, Pencil, Plus, Star } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { DEFAULT_DESIGN } from '@/lib/certificates/render';
+import { DEFAULT_DESIGN } from '@/lib/certificates/design';
 import { Field, Modal, Spinner, StatusPill, Switch, Tabs, toast, Select } from '@/components/ui';
 import { CertFileDrop } from '@/components/cert-upload';
 import { validateCertFile } from '@/lib/certificates/upload';

@@ -48,6 +48,7 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
       motion: b.motion, dark_mode: b.dark_mode, terminology: b.terminology, custom_css: b.custom_css, updated_at: new Date().toISOString() }).eq('org_id', orgId);
     setBusy(false);
     if (error) return toast.error(error.message);
+    await fetch('/api/admin/branding/refresh', { method: 'POST' }).catch(() => undefined);   // clear the one-minute branding cache
     toast.success('Branding published'); router.refresh();
   }
   const failing = report.filter((r) => !r.pass).length;
