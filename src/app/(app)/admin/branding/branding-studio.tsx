@@ -53,17 +53,17 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
   const failing = report.filter((r) => !r.pass).length;
 
   return (
-    <div className="grid xl:grid-cols-[440px_1fr] gap-6">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 xl:grid-cols-[440px_minmax(0,1fr)] gap-6">
+      <div className="space-y-4 min-w-0">
         <Tabs tabs={[{ id: 'colours', label: 'Colours' }, { id: 'identity', label: 'Identity' }, { id: 'type', label: 'Typography & shape' }, { id: 'advanced', label: 'Advanced' }]} value={tab} onChange={setTab} />
         {tab === 'colours' && (
           <div className="card p-4 space-y-4">
-            <div className="flex gap-2"><button className={mode === 'light' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('light')}>Light theme</button><button className={mode === 'dark' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('dark')}>Dark theme</button>
+            <div className="flex flex-wrap gap-2"><button className={mode === 'light' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('light')}>Light theme</button><button className={mode === 'dark' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('dark')}>Dark theme</button>
               <button className="btn-ghost btn-sm ml-auto" onClick={() => setB((x) => ({ ...x, colors: JLR_LIGHT, dark_colors: JLR_DARK }))}><RotateCcw className="h-3.5 w-3.5" />JLR defaults</button></div>
             {GROUPS.map(([g, keys]) => (
               <div key={g}><p className="label">{g}</p><div className="grid grid-cols-2 gap-2">{keys.map((k) => (
-                <label key={k} className="flex items-center gap-2 border border-line rounded-brand p-1.5">
-                  <input type="color" value={palette[k]} onChange={(e) => setColor(k, e.target.value)} className="h-7 w-9 rounded cursor-pointer border-0 bg-transparent" aria-label={k} />
+                <label key={k} className="flex items-center gap-2 border border-line rounded-brand p-1.5 min-w-0">
+                  <input type="color" value={palette[k]} onChange={(e) => setColor(k, e.target.value)} className="h-7 w-9 shrink-0 rounded cursor-pointer border-0 bg-transparent" aria-label={k} />
                   <span className="flex-1 min-w-0"><span className="block text-xs">{k}</span><input className="w-full text-[11px] font-mono bg-transparent text-muted" value={palette[k]} onChange={(e) => setColor(k, e.target.value)} /></span>
                 </label>))}</div></div>
             ))}
@@ -75,10 +75,10 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
           <div className="card p-4 space-y-4">
             <Field label="Product name"><input className="input" value={b.product_name} onChange={(e) => setB({ ...b, product_name: e.target.value })} /></Field>
             {([['logo_url', 'Logo (light backgrounds)'], ['logo_dark_url', 'Logo (dark backgrounds)'], ['favicon_url', 'Favicon / app icon'], ['login_image_url', 'Sign-in hero image']] as const).map(([k, l]) => (
-              <Field key={k} label={l}><div className="flex gap-2 items-center">
-                <div className={cn('h-12 w-28 rounded-brand border border-line flex items-center justify-center overflow-hidden', k === 'logo_dark_url' && 'bg-[#1E1E1E]')}>{/* eslint-disable-next-line @next/next/no-img-element */}{b[k] ? <img src={b[k]!} alt="" className="max-h-10 max-w-24" /> : <span className="text-xs text-muted">None</span>}</div>
+              <Field key={k} label={l}><div className="flex flex-wrap gap-2 items-center">
+                <div className={cn('h-12 w-28 shrink-0 rounded-brand border border-line flex items-center justify-center overflow-hidden', k === 'logo_dark_url' && 'bg-[#1E1E1E]')}>{/* eslint-disable-next-line @next/next/no-img-element */}{b[k] ? <img src={b[k]!} alt="" className="max-h-10 max-w-24" /> : <span className="text-xs text-muted">None</span>}</div>
                 <label className="btn-outline btn-sm cursor-pointer"><Upload className="h-3.5 w-3.5" />Upload<input type="file" hidden accept="image/*" onChange={(e) => e.target.files?.[0] && upload(k, e.target.files[0])} /></label>
-                <input className="input !h-8 text-xs" placeholder="…or paste URL" value={b[k]?.startsWith('data:') ? '' : b[k] ?? ''} onChange={(e) => setB({ ...b, [k]: e.target.value || null })} /></div></Field>))}
+                <input className="input !h-8 text-xs min-w-0 flex-1 basis-40" placeholder="…or paste URL" value={b[k]?.startsWith('data:') ? '' : b[k] ?? ''} onChange={(e) => setB({ ...b, [k]: e.target.value || null })} /></div></Field>))}
             <Field label="Terminology" hint="Words the platform uses in system text, e.g. client instead of customer."><div className="space-y-1">{Object.entries(b.terminology).map(([k, v]) => (
               <div key={k} className="grid grid-cols-2 gap-2"><input className="input !h-8 text-xs" value={k} disabled /><input className="input !h-8 text-xs" value={v} onChange={(e) => setB({ ...b, terminology: { ...b.terminology, [k]: e.target.value } })} /></div>))}</div></Field>
           </div>
@@ -90,7 +90,7 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
             <Field label="Heading font stack"><input className="input font-mono text-xs" value={b.font_heading} onChange={(e) => setB({ ...b, font_heading: e.target.value })} /></Field>
             <Field label="Body font stack"><input className="input font-mono text-xs" value={b.font_body} onChange={(e) => setB({ ...b, font_body: e.target.value })} /></Field>
             <Field label="Font stylesheet URL" hint="Google Fonts, Adobe Fonts or your own @font-face CSS (for licensed brand typefaces)."><input className="input text-xs" value={b.font_css_url ?? ''} onChange={(e) => setB({ ...b, font_css_url: e.target.value || null })} /></Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Heading style"><Select className="input" value={b.heading_case} onChange={(e) => setB({ ...b, heading_case: e.target.value as Branding['heading_case'] })}><option value="uppercase">Tracked uppercase</option><option value="none">Sentence case</option></Select></Field>
               <Field label={`Corner radius · ${b.radius_px}px`}><input type="range" min={0} max={20} value={b.radius_px} onChange={(e) => setB({ ...b, radius_px: +e.target.value })} className="w-full" /></Field>
               <Field label="Motion" hint="Expressive suits gamification; subtle follows strict brand motion guidance."><Select className="input" value={b.motion} onChange={(e) => setB({ ...b, motion: e.target.value as Branding['motion'] })}><option value="expressive">Expressive</option><option value="subtle">Subtle</option><option value="none">None</option></Select></Field>
@@ -104,13 +104,13 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
             <button className="btn-outline btn-sm" onClick={() => setB({ ...DEFAULT_BRANDING })}><RotateCcw className="h-3.5 w-3.5" />Reset everything to defaults</button>
           </div>
         )}
-        <div className="flex gap-2 items-center sticky bottom-20 lg:bottom-4">
+        <div className="flex flex-wrap gap-2 items-center lg:sticky lg:bottom-4">
           <button className="btn-primary h-11 px-6" onClick={save} disabled={busy}>{busy && <Spinner />}Publish branding</button>
           {failing > 0 && <span className="text-xs text-danger flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" />{failing} contrast check{failing > 1 ? 's' : ''} failing</span>}
         </div>
       </div>
 
-      <div className="xl:sticky xl:top-20 h-fit">
+      <div className="xl:sticky xl:top-20 h-fit min-w-0">
         {b.font_css_url && <link rel="stylesheet" href={b.font_css_url} />}
         <style>{css}</style>
         <p className="eyebrow mb-2">Live preview · {mode}</p>

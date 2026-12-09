@@ -36,13 +36,13 @@ export function HierarchyEditor({ units, levels, counts, orgId }: { units: Unit[
     const ch = kids.get(u.id) ?? []; const isOpen = open.has(u.id);
     return (
       <li key={u.id}>
-        <div className={cn('flex items-center gap-2 px-2 py-1.5 rounded-brand hover:bg-ink/5 group', u.status === 'closed' && 'opacity-50')} style={{ paddingLeft: 8 + u.depth * 22 }}>
-          <button className="h-5 w-5 flex items-center justify-center text-muted" onClick={() => setOpen((s) => { const n = new Set(s); n.has(u.id) ? n.delete(u.id) : n.add(u.id); return n; })} aria-label={isOpen ? 'Collapse' : 'Expand'} disabled={!ch.length}>
+        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 pr-2 py-1.5 rounded-brand hover:bg-ink/5 group pl-[calc(8px+var(--d)*12px)] md:pl-[calc(8px+var(--d)*22px)]', u.status === 'closed' && 'opacity-50')} style={{ '--d': u.depth } as React.CSSProperties}>
+          <button className="h-5 w-5 shrink-0 flex items-center justify-center text-muted" onClick={() => setOpen((s) => { const n = new Set(s); n.has(u.id) ? n.delete(u.id) : n.add(u.id); return n; })} aria-label={isOpen ? 'Collapse' : 'Expand'} disabled={!ch.length}>
             {ch.length ? (isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />) : <span className="h-1 w-1 rounded-full bg-muted" />}</button>
           <span className="font-medium text-sm">{u.name}</span>{u.code && <span className="text-[11px] text-muted font-mono">{u.code}</span>}
           <span className="chip bg-surface-alt text-[10px]">{levelName(u.depth)}</span>{u.brand_tags.map((t) => <span key={t} className="chip bg-accent/10 text-accent text-[10px]">{t}</span>)}
           <span className="text-xs text-muted flex items-center gap-1 ml-auto"><Users className="h-3 w-3" />{total(u.id)}</span>
-          <span className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 flex gap-1">
+          <span className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 flex gap-1">
             <button className="btn-ghost btn-sm" onClick={() => setEdit({ mode: 'new', parent_id: u.id, brand_tags: [] })} aria-label={`Add unit under ${u.name}`}><Plus className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost btn-sm" onClick={() => setEdit({ ...u, mode: 'edit' })} aria-label={`Edit ${u.name}`}><Pencil className="h-3.5 w-3.5" /></button></span>
         </div>
@@ -52,16 +52,16 @@ export function HierarchyEditor({ units, levels, counts, orgId }: { units: Unit[
   };
   const blocked = edit?.mode === 'edit' && edit.id ? descendants(edit.id) : new Set<string>();
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-      <div className="card p-3">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
+      <div className="card p-3 min-w-0">
         <div className="flex justify-between items-center px-2 pb-2 border-b border-line mb-2"><p className="eyebrow flex items-center gap-2"><FolderTree className="h-4 w-4" />{units.length} units</p>
           <button className="btn-outline btn-sm" onClick={() => setEdit({ mode: 'new', parent_id: null, brand_tags: [] })}><Plus className="h-3.5 w-3.5" />Top-level unit</button></div>
         <ul>{(kids.get(null) ?? []).map((u) => renderNode(u))}</ul>
       </div>
-      <aside className="card p-4 h-fit space-y-3">
+      <aside className="card p-4 h-fit space-y-3 min-w-0">
         <p className="eyebrow">Level names</p>
         {lv.map((l, i) => <Field key={l.id} label={`Depth ${l.depth}`}><input className="input" value={l.name} onChange={(e) => setLv(lv.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} /></Field>)}
-        <div className="flex gap-2"><button className="btn-ghost btn-sm" onClick={() => setLv([...lv, { id: crypto.randomUUID(), depth: lv.length, name: `Level ${lv.length}` }])}><Plus className="h-3.5 w-3.5" />Level</button><button className="btn-primary btn-sm" onClick={saveLevels}>Save names</button></div>
+        <div className="flex flex-wrap gap-2"><button className="btn-ghost btn-sm" onClick={() => setLv([...lv, { id: crypto.randomUUID(), depth: lv.length, name: `Level ${lv.length}` }])}><Plus className="h-3.5 w-3.5" />Level</button><button className="btn-primary btn-sm" onClick={saveLevels}>Save names</button></div>
       </aside>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.mode === 'new' ? 'New unit' : 'Edit unit'} footer={<button className="btn-primary" onClick={save}>Save</button>}>
         {edit && <div className="space-y-3">

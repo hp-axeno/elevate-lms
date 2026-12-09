@@ -1,4 +1,5 @@
 'use client';
+import { PdfPreview } from '@/components/pdf-preview';
 import { uploadTemplateFile } from '@/components/cert-upload';
 import { validateCertFile } from '@/lib/certificates/upload';
 import { useState } from 'react';
@@ -110,7 +111,7 @@ export function CertificateDesigner({ t, file, canPublish }: { t: T; file: { mim
           <div className="flex items-center justify-between px-1"><p className="eyebrow">Preview with sample data{dirty ? ' · save to refresh' : ''}</p>
             <div className="flex gap-1"><button className="btn-ghost btn-sm" onClick={() => setStamp(Date.now())}><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
               <a className="btn-ghost btn-sm" href={`/api/certificates/preview/${t.id}?draft=1`} target="_blank" rel="noreferrer"><Download className="h-3.5 w-3.5" />Open PDF</a></div></div>
-          <iframe key={stamp} title="Certificate preview" src={`/api/certificates/preview/${t.id}?draft=1&t=${stamp}#toolbar=0&view=FitH`} className="w-full h-[70vh] rounded-brand border border-line bg-surface-alt" />
+          <PdfPreview key={stamp} title="Certificate preview" src={`/api/certificates/preview/${t.id}?draft=1&t=${stamp}`} className="w-full min-h-[40vh] md:h-[70vh] overflow-auto rounded-brand border border-line bg-surface-alt" />
         </div>
       </div>
     </div>
