@@ -6,6 +6,7 @@ import { Clock, Crown, Download, Trophy, Users } from 'lucide-react';
 import type { Question } from '@/lib/types';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { QuizPlayer } from '@/components/quiz-player';
+import { saveFile } from '@/lib/save-file';
 import { Avatar, StatusPill, Tabs, Spinner, toast } from '@/components/ui';
 import { cn, fmtDateTime, toCsv } from '@/lib/utils';
 
@@ -45,8 +46,8 @@ export function Arena({ initial, mine, sound, canManage }: { initial: Data; mine
     toast.success(`Submitted: ${(r as { score: number }).score} points`); router.refresh();
   }
   function exportCsv() {
-    const blob = new Blob([toCsv(data.individuals.map((r, i) => ({ position: i + 1, name: r.name, score: r.score, correct: r.correct, seconds: (r.time_ms / 1000).toFixed(1) })))], { type: 'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${c.name}.csv`; a.click();
+    const text = toCsv(data.individuals.map((r, i) => ({ position: i + 1, name: r.name, score: r.score, correct: r.correct, seconds: (r.time_ms / 1000).toFixed(1) })));
+    saveFile({ filename: `${c.name}.csv`, mime: 'text/csv', text }).catch((e: Error) => toast.error(e.message || 'The file could not be saved.'));
   }
 
   if (questions) return <QuizPlayer questions={questions} onAnswer={async () => null} onFinish={finish} sound={sound} title={c.name}
