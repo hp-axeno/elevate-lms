@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Download, Flame, Search, Send } from 'lucide-react';
-import { Avatar, Bar, Select } from '@/components/ui';
+import { Avatar, Bar, Select, toast } from '@/components/ui';
+import { saveFile } from '@/lib/save-file';
 import { cn, fmtDate, toCsv } from '@/lib/utils';
 import { AssignDialog } from './assign-dialog';
 import { allSelected, assignButtonState } from '@/lib/assignments';
@@ -20,8 +21,7 @@ export function TeamTable({ rows, units, unit, initialFilter, canExport, items, 
   const selectedPeople = useMemo(() => rows.filter((r) => sel.includes(r.user_id)), [rows, sel]);
   const assignState = assignButtonState(selectedPeople.length);
   function exportCsv() {
-    const blob = new Blob([toCsv(list.map(({ user_id, ...r }) => r))], { type: 'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'team-progress.csv'; a.click();
+    saveFile({ filename: 'team-progress.csv', mime: 'text/csv', text: toCsv(list.map(({ user_id, ...r }) => r)) }).catch((e: Error) => toast.error(e.message || 'The file could not be saved.'));
     fetch('/api/audit', { method: 'POST', body: JSON.stringify({ action: 'export', entity: 'team_report', summary: `Exported ${list.length} rows` }) });
   }
   const Th = ({ k, children }: { k: keyof Row; children: React.ReactNode }) => <th><button className={cn('uppercase', sort === k && 'text-ink')} onClick={() => setSort(k)}>{children}</button></th>;

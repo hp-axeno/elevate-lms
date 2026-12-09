@@ -9,6 +9,7 @@ import { Download, Plus, RefreshCw, Save, Star, Trash2, Upload } from 'lucide-re
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { DEFAULT_DESIGN, MERGE_FIELDS, type DesignedConfig, type FieldPos } from '@/lib/certificates/render';
 import { ReviewPanel } from '@/components/review-panel';
+import { SaveLink } from '@/components/save-link';
 import { Field, PageHeader, Spinner, StatusPill, Switch, toast, useConfirm, Select } from '@/components/ui';
 
 type T = { id: string; name: string; kind: 'designed' | 'background'; page_size: string; config: Partial<DesignedConfig>; fields: FieldPos[]; status: string; is_default: boolean; published_at: string | null; background_mime: string | null };
@@ -110,7 +111,7 @@ export function CertificateDesigner({ t, file, canPublish }: { t: T; file: { mim
         <div className="card p-3 space-y-2">
           <div className="flex items-center justify-between px-1"><p className="eyebrow">Preview with sample data{dirty ? ' · save to refresh' : ''}</p>
             <div className="flex gap-1"><button className="btn-ghost btn-sm" onClick={() => setStamp(Date.now())}><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
-              <a className="btn-ghost btn-sm" href={`/api/certificates/preview/${t.id}?draft=1`} target="_blank" rel="noreferrer"><Download className="h-3.5 w-3.5" />Open PDF</a></div></div>
+              <SaveLink className="btn-ghost btn-sm" href={`/api/certificates/preview/${t.id}?draft=1`} filename="certificate-preview.pdf" mime="application/pdf" newTab><Download className="h-3.5 w-3.5" />Open PDF</SaveLink></div></div>
           <PdfPreview key={stamp} title="Certificate preview" src={`/api/certificates/preview/${t.id}?draft=1&t=${stamp}`} className="w-full min-h-[40vh] md:h-[70vh] overflow-auto rounded-brand border border-line bg-surface-alt" />
         </div>
       </div>

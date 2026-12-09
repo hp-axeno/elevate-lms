@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, KeyRound, Plus, Search, Trash2, Upload, UserCheck, UserX } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { saveFile } from '@/lib/save-file';
 import { Avatar, Field, Modal, Spinner, StatusPill, toast, useConfirm, Select } from '@/components/ui';
 import { fmtDate, parseCsv, toCsv } from '@/lib/utils';
 import { firstInvalid, validateNewUser, type NewUserErrors, type NewUserForm } from '@/lib/users/validation';
@@ -164,7 +165,7 @@ function ImportUsers({ open, onClose, onDone }: { open: boolean; onClose: () => 
       <div className="space-y-4">
         <p className="text-sm text-muted">Columns: email, full_name, job_title, unit_code, roles (separate several with ;), manager_email, second_manager_email, employee_code, active. Existing users are updated, not duplicated. Moves keep history.</p>
         <div className="flex gap-2 flex-wrap">
-          <button className="btn-outline btn-sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(TEMPLATE)], { type: 'text/csv' })); a.download = 'user-import-template.csv'; a.click(); }}><Download className="h-3.5 w-3.5" />Template</button>
+          <button className="btn-outline btn-sm" onClick={() => { saveFile({ filename: 'user-import-template.csv', mime: 'text/csv', text: toCsv(TEMPLATE) }).catch((e: Error) => toast.error(e.message || 'The file could not be saved.')); }}><Download className="h-3.5 w-3.5" />Template</button>
           <label className="btn-primary btn-sm cursor-pointer"><Upload className="h-3.5 w-3.5" />Choose CSV<input type="file" accept=".csv,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setRows(parseCsv(await f.text())); setRes(null); setApplied(false); }} /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deact} onChange={(e) => setDeact(e.target.checked)} />Deactivate users missing from this file</label>
         </div>

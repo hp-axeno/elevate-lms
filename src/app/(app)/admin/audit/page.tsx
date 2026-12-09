@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requirePerm } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader, Select } from '@/components/ui';
+import { SaveLink } from '@/components/save-link';
 import { AuditTable } from './audit-table';
 
 export const metadata = { title: 'Audit log' };
@@ -40,7 +41,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Au
         <input name="q" defaultValue={f.q} className="input" placeholder="Search text / id" aria-label="Search" />
         <div className="flex gap-2"><button className="btn-primary flex-1">Filter</button><Link href="/admin/audit" className="btn-ghost">Clear</Link></div>
       </form>
-      <div className="flex justify-between items-center text-sm"><span className="text-muted">{count ?? 0} events</span><a className="btn-outline btn-sm" href={exportHref}>Export CSV</a></div>
+      <div className="flex justify-between items-center text-sm"><span className="text-muted">{count ?? 0} events</span><SaveLink className="btn-outline btn-sm" href={exportHref} filename={`audit-${new Date().toISOString().slice(0, 10)}.csv`} mime="text/csv">Export CSV</SaveLink></div>
       <AuditTable rows={(data ?? []) as never} />
       <div className="flex justify-between items-center"><span className="text-xs text-muted">Page {page} of {Math.max(1, Math.ceil((count ?? 0) / PAGE))}</span>
         <div className="flex gap-2">{page > 1 && <Link className="btn-outline btn-sm" href={qs(page - 1)}>Previous</Link>}{page * PAGE < (count ?? 0) && <Link className="btn-outline btn-sm" href={qs(page + 1)}>Next</Link>}</div></div>
