@@ -10,7 +10,7 @@ const config = {
   server: { url: `${url}/home`, cleartext: url.startsWith('http://'), errorPath: 'offline.html', allowNavigation: [host, '*.supabase.co'] },
   android: { allowMixedContent: false, captureInput: true, webContentsDebuggingEnabled: process.env.ELEVATE_DEBUG === 'true' },
   plugins: {
-    SplashScreen: { launchShowDuration: 900, backgroundColor: process.env.ELEVATE_SPLASH_COLOR ?? '#1E1E1E', showSpinner: false },
+    SplashScreen: { launchShowDuration: 900, backgroundColor: process.env.ELEVATE_SPLASH_COLOR ?? '#FFFFFF', showSpinner: false },
     PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
   },
 };
