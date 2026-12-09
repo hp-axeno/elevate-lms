@@ -34,10 +34,26 @@ export function SettingsAdmin({ org, policies, rules, roles, units, items, orgId
       {node}
       <Tabs tabs={[{ id: 'reminders', label: 'Reminders & escalation' }, { id: 'rules', label: `Auto-enrolment (${rules.length})` }, { id: 'community', label: 'Community & engagement' }, { id: 'data', label: 'Data & retention' }]} value={tab} onChange={setTab} />
       {tab === 'reminders' && pol && (
-        <div className="card p-5 space-y-3">
-          <div className="flex gap-2 items-end"><Field label="Policy" className="flex-1"><Select className="input" value={pol.id} onChange={(e) => setPol(policies.find((p) => p.id === e.target.value)!)}>{policies.map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_default ? ' (default)' : ''}</option>)}</Select></Field>
-            <Field label="Name" className="flex-1"><input className="input" value={pol.name} onChange={(e) => setPol({ ...pol, name: e.target.value })} /></Field></div>
+        <div className="card p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-end"><Field label="Policy" className="flex-1 min-w-0"><Select className="input" value={pol.id} onChange={(e) => setPol(policies.find((p) => p.id === e.target.value)!)}>{policies.map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_default ? ' (default)' : ''}</option>)}</Select></Field>
+            <Field label="Name" className="flex-1 min-w-0"><input className="input" value={pol.name} onChange={(e) => setPol({ ...pol, name: e.target.value })} /></Field></div>
           <p className="text-xs text-muted">Offsets are days relative to the due date (negative = before). Reminders stop automatically when the learner completes the item. Mandatory reminders cannot be muted by learners.</p>
+          {/* Phones: one small card per step. Larger screens: the table. */}
+          <div className="md:hidden space-y-3">
+            {pol.steps.map((s, i) => (
+              <div key={i} className="border border-line rounded-brand p-3 space-y-3">
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
+                  <Field label="Day"><input type="number" className="input !h-9" value={s.offset_days} onChange={(e) => setStep(i, { offset_days: +e.target.value })} /></Field>
+                  <Field label="Recipient"><Select className="input !h-9" value={s.audience} onChange={(e) => setStep(i, { audience: e.target.value as Step['audience'] })}><option value="learner">Learner</option><option value="managers">All linked managers</option><option value="managers_up">Managers + next level up</option></Select></Field>
+                </div>
+                <div><span className="label">Channels</span><div className="flex flex-wrap gap-x-4 gap-y-2">{['in_app', 'email', 'push'].map((c) => <label key={c} className="text-sm flex items-center gap-1.5"><input type="checkbox" checked={s.channels.includes(c)} onChange={(e) => setStep(i, { channels: e.target.checked ? [...s.channels, c] : s.channels.filter((x) => x !== c) })} />{c}</label>)}</div></div>
+                <div className="flex items-end justify-between gap-2">
+                  <Field label="Repeat every (days)"><input type="number" min={0} className="input !h-9 w-28" value={s.repeat_every_days ?? ''} placeholder="—" onChange={(e) => setStep(i, { repeat_every_days: e.target.value ? +e.target.value : undefined })} /></Field>
+                  <button className="btn-ghost btn-sm" onClick={() => setPol({ ...pol, steps: pol.steps.filter((_, k) => k !== i) })} aria-label="Remove step"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                </div>
+              </div>))}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
           <table className="tbl"><thead><tr><th>Day</th><th>Recipient</th><th>Channels</th><th>Repeat every</th><th /></tr></thead><tbody>
             {pol.steps.map((s, i) => (
               <tr key={i}><td><input type="number" className="input !h-8 w-20" value={s.offset_days} onChange={(e) => setStep(i, { offset_days: +e.target.value })} /></td>
@@ -46,6 +62,7 @@ export function SettingsAdmin({ org, policies, rules, roles, units, items, orgId
                 <td><input type="number" min={0} className="input !h-8 w-20" value={s.repeat_every_days ?? ''} placeholder="—" onChange={(e) => setStep(i, { repeat_every_days: e.target.value ? +e.target.value : undefined })} /></td>
                 <td><button className="btn-ghost btn-sm" onClick={() => setPol({ ...pol, steps: pol.steps.filter((_, k) => k !== i) })} aria-label="Remove step"><Trash2 className="h-3.5 w-3.5" /></button></td></tr>))}
           </tbody></table>
+          </div>
           <div className="flex gap-2"><button className="btn-outline btn-sm" onClick={() => setPol({ ...pol, steps: [...pol.steps, { key: `s${Date.now()}`, offset_days: 0, audience: 'learner', channels: ['in_app', 'email'] }] })}><Plus className="h-3.5 w-3.5" />Step</button><button className="btn-primary btn-sm" onClick={savePolicy}>Save policy</button></div>
         </div>
       )}

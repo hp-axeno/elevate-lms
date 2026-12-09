@@ -32,8 +32,8 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Au
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="Compliance" title="Audit log" subtitle="Immutable record of every administrative, content and access event, with before/after values. Not even administrators can edit or delete entries." />
-      <form className="card p-3 grid sm:grid-cols-2 lg:grid-cols-7 gap-2">
-        <input type="date" name="from" defaultValue={f.from} className="input" aria-label="From" /><input type="date" name="to" defaultValue={f.to} className="input" aria-label="To" />
+      <form className="card p-3 grid sm:grid-cols-2 lg:grid-cols-7 gap-2 items-end">
+        <label className="block"><span className="label">From date</span><input type="date" name="from" defaultValue={f.from} className="input" /></label><label className="block"><span className="label">To date</span><input type="date" name="to" defaultValue={f.to} className="input" /></label>
         <Select name="actor" defaultValue={f.actor ?? ''} className="input" aria-label="Actor"><option value="">Any actor</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</Select>
         <Select name="action" defaultValue={f.action ?? ''} className="input" aria-label="Action"><option value="">Any action</option>{actions.map((a) => <option key={a}>{a}</option>)}</Select>
         <Select name="entity" defaultValue={f.entity ?? ''} className="input" aria-label="Entity"><option value="">Any entity</option>{entities.map((a) => <option key={a}>{a}</option>)}</Select>
