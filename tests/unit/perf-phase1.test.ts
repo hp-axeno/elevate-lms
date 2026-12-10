@@ -28,9 +28,9 @@ describe('browser bundle', () => {
 
 describe('server wait', () => {
   const session = read('src/lib/session.ts');
-  it('does not ask Supabase Auth a second time per request (the middleware already did)', () => {
+  it('never asks Supabase Auth over the network on a normal page request (tokens are verified on the server)', () => {
     expect(session).not.toMatch(/auth\.getUser\(/); expect(session).toMatch(/auth\.getClaims\(/);
-    expect(read('src/lib/supabase/middleware.ts')).toMatch(/auth\.getUser\(/);   // the one real check stays
+    expect(read('src/lib/supabase/middleware.ts')).toMatch(/auth\.getClaims\(/);   // verified locally; deactivation is enforced by the profile status check
   });
   it('branding is cached for a short time, falls back to a normal query, and saving clears the cache', () => {
     expect(session).toMatch(/getCachedBrandingRow/); expect(session).toMatch(/\.catch\(/);
