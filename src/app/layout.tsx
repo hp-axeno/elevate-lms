@@ -5,6 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { brandingCss, mergeBranding, type Branding } from '@/lib/branding';
 import { ToastHost } from '@/components/ui';
 import { SITE_URL } from '@/lib/urls';
+import { fontPreconnects } from '@/lib/font-preconnect';
 
 async function resolveBranding(): Promise<Branding> {
   const s = await getSession().catch(() => null);
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${theme === 'dark' ? 'dark' : ''} ${reduce ? 'reduce-motion' : ''}`} suppressHydrationWarning>
       <head>
+        {fontPreconnects(b.font_css_url).map((p) => <link key={p.href} rel="preconnect" href={p.href} crossOrigin={p.crossOrigin} />)}
         {b.font_css_url && <link rel="stylesheet" href={b.font_css_url} />}
         <style id="brand-tokens" dangerouslySetInnerHTML={{ __html: brandingCss(b) }} />
         {theme === 'system' && (
