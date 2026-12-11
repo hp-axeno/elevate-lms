@@ -70,8 +70,8 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
   return (
     <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,420px)_minmax(0,1fr)] gap-4">
       {node}
-      <div className="card p-2 h-fit lg:sticky lg:top-20" aria-label="Scenes">
-        <ol className="space-y-0.5 max-h-48 lg:max-h-[calc(100dvh-16rem)] overflow-auto">
+      <div className="card p-2 h-fit self-start min-w-0 2xl:sticky 2xl:top-20" aria-label="Scenes">
+        <ol className="space-y-0.5 max-h-48 lg:max-h-[60vh] overflow-y-auto overflow-x-hidden">
           {scenes.map((x, i) => {
             const Icon = TYPE_ICON[x.type] ?? AlignLeft;
             return (
@@ -83,9 +83,9 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
                   onKeyDown={(e) => { if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); reorder(i, i - 1); } if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); reorder(i, i + 1); } }}
                   className={cn('flex-1 min-w-0 text-left px-2 py-2 rounded-brand text-sm normal-case tracking-normal flex items-center gap-2', i === sel ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')}>
                   <span className="text-xs opacity-60 w-5 tabular-nums shrink-0">{i + 1}</span>
-                  <span className="flex-1 min-w-0 normal-case tracking-normal" title={sceneLabel(x)}>
-                    <span className="block text-sm leading-snug line-clamp-2 break-words">{sceneLabel(x)}</span>
-                    {sceneSnippet(x) && <span className={cn('block text-xs leading-snug line-clamp-1 mt-0.5', i === sel ? 'text-primary-fg/75' : 'text-muted')}>{sceneSnippet(x)}</span>}
+                  <span className="flex-1 min-w-0 flex flex-col normal-case tracking-normal" title={sceneLabel(x)}>
+                    <span className="text-sm leading-snug line-clamp-2 break-words">{sceneLabel(x)}</span>
+                    {sceneSnippet(x) && <span className={cn('text-xs leading-snug line-clamp-1 mt-0.5', i === sel ? 'text-primary-fg/75' : 'text-muted')}>{sceneSnippet(x)}</span>}
                   </span>
                   <Icon className="h-3.5 w-3.5 opacity-60 shrink-0" /><span className="sr-only">{x.type}</span></button>
               </li>);
@@ -176,7 +176,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
           </div>
         </div>
       ) : <p className="text-muted text-sm">Add a scene to begin.</p>}
-      <div className="card p-4 sm:p-6 min-h-[320px] lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex items-start overflow-y-auto" aria-label="Live preview">
+      <div className="card p-4 sm:p-6 min-h-[320px] min-w-0 lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex items-start overflow-y-auto" aria-label="Live preview">
         {s && <div className="w-full my-auto"><SceneView key={s.id + preview} scene={s} /></div>}
       </div>
     </div>
