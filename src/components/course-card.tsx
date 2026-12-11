@@ -53,4 +53,4 @@ export function CourseCard({ href, title, topic, kicker, description, meta, icon
 }
 
 /** White chip for use over a cover. */
-export const CoverChip = ({ children }: { children: ReactNode }) => <span className="chip bg-white text-[#1E1E1E] shadow-sm">{children}</span>;
+export const CoverChip = ({ children }: { children: ReactNode }) => <span className="chip capitalize bg-white text-[#1E1E1E] shadow-sm">{children}</span>;
