@@ -5,7 +5,7 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   html, body { overflow-x: clip; max-width: 100%; }   /* no sideways scroll on phones; clip (not hidden) keeps sticky and fixed bars working */
-  body { @apply bg-bg text-ink font-body antialiased; font-size: 16px; line-height: 1.5; }
+  body { @apply bg-page text-ink font-body antialiased; font-size: 16px; line-height: 1.5; }
   h1, h2, h3, .heading { @apply font-heading; letter-spacing: .04em; font-weight: 400; }
   h3 { letter-spacing: .02em; font-weight: 500; }
   .caps { text-transform: var(--heading-case); letter-spacing: .14em; }            /* H1: tracking 0.14em */
@@ -15,7 +15,7 @@
 }
 
 @layer components {
-  .card { @apply bg-surface border border-line rounded-brand; }                    /* guidelines §7.2: 1px line, panel fill, flat */
+  .card { @apply bg-card border border-line rounded-card shadow-card; }            /* modern look: white card on the soft page colour, 1px line, gentle shadow */
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-brand px-[18px] h-[42px] text-[15px] font-semibold transition
          disabled:opacity-50 disabled:cursor-not-allowed select-none whitespace-nowrap; }
   .btn-primary { @apply btn bg-primary text-primary-fg border border-primary hover:opacity-90 hover:-translate-y-px active:scale-[.98]; }
@@ -54,3 +54,6 @@
 
 /* Warning TEXT uses an auto-darkened ink so it reaches 4.5:1 (guidelines §12.2); fills and borders keep the warning colour. */
 .text-warning { color: rgb(var(--c-warning-ink, var(--c-warning)) / var(--tw-text-opacity, 1)); }
+
+/* Modern look: page titles carry more weight than the light display style, so they read clearly on the softer page. */
+h1.font-light, h2.font-light { font-weight: 500; }
