@@ -75,7 +75,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
   return (
     <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,420px)_minmax(0,1fr)] gap-4">
       {node}
-      <div className="card p-2 h-fit self-start min-w-0 2xl:sticky 2xl:top-20" aria-label="Scenes">
+      <div className="card p-2 h-fit self-start min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 lg:row-span-2 2xl:row-span-1 2xl:sticky 2xl:top-20" aria-label="Scenes">
         <ol className="space-y-0.5 max-h-48 lg:max-h-[60vh] overflow-y-auto overflow-x-hidden">
           {scenes.map((x, i) => {
             const Icon = TYPE_ICON[x.type] ?? AlignLeft;
@@ -101,7 +101,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
         {adding && <div className="grid grid-cols-2 gap-1 mt-2" role="menu" aria-label="Scene types">{TYPES.map((t) => { const Icon = TYPE_ICON[t.type]; return <button role="menuitem" key={t.type} className="btn-ghost btn-sm justify-start" onClick={() => { put([...scenes.slice(0, sel + 1), blank(t.type), ...scenes.slice(sel + 1)]); setSel(sel + 1); setPreview((n) => n + 1); setAdding(false); }}><Icon className="h-3.5 w-3.5" />{t.label}</button>; })}</div>}
       </div>
       {s ? (
-        <div className="card p-4 space-y-3 h-fit">
+        <div className="card p-4 space-y-3 h-fit min-w-0 order-3 lg:order-none lg:col-start-2 lg:row-start-2 2xl:row-start-1">
           <div className="flex items-end gap-2">
             <Field label="Type" className="flex-1 min-w-0"><Select value={s.type} onChange={(e) => patch({ ...blank(e.target.value as SceneType), id: s.id, title: s.title, ...(e.target.value === 'knowledge_check' ? { title: 'Quick check' } : {}) })} aria-label="Scene type">{TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</Select></Field>
             <Menu items={sceneMenu} label="Scene actions" className="!h-10 !px-3" />
@@ -181,7 +181,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
           </div>
         </div>
       ) : <p className="text-muted text-sm">Add a scene to begin.</p>}
-      <div className="card min-h-[320px] min-w-0 lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-accent/50" aria-label="Live preview" tabIndex={0}
+      <div className="card h-[440px] min-w-0 order-2 lg:order-none lg:col-start-2 lg:row-start-1 2xl:col-start-3 2xl:h-[min(640px,calc(100dvh-7rem))] 2xl:sticky 2xl:top-20 flex flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-accent/50" aria-label="Live preview" tabIndex={0}
         onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } }}>
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-line px-3 py-2">
           <button className="btn-outline btn-sm min-h-11 sm:min-h-0" onClick={() => go(-1)} disabled={atStart} aria-label="Previous scene"><ArrowLeft className="h-4 w-4" />Previous</button>
