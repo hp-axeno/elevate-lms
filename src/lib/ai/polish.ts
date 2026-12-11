@@ -5,7 +5,7 @@
 //  • one idea per slide: ≤ 5 bullets of ≤ 12 words, body ≤ 60 words
 import type { Scene } from '../types';
 
-const GENERIC_HEADING = /^(description|details|page\s*\d+|section\s*\d+|part\s*\d+|untitled|contents|table of contents|slide\s*\d+)$/i;
+const GENERIC_HEADING = /^(description|details|page\s*[|:.\-–—/]?\s*\d+(?:\s*(?:of|\/)\s*\d+)?|section\s*[|:.\-–—/]?\s*\d+|part\s*[|:.\-–—/]?\s*\d+|untitled|contents|table of contents|slide\s*\d+)$/i;
 export const isGenericHeading = (h?: string | null) => !h || !h.trim() || GENERIC_HEADING.test(h.trim());
 /** Titles that carry no meaning: "Key points 4", "Part 2", empty. Intentional labels such as "Recap" or "Quick check" are fine. */
 export const isMeaninglessTitle = (t?: string | null) => !t || !t.trim() || /^key points?\s*\d*$/i.test(t.trim()) || /^(part|section|point|slide|scene)\s*\d+$/i.test(t.trim()) || GENERIC_HEADING.test(t.trim());
@@ -16,7 +16,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export function tidyText(input: string | undefined | null): string {
   if (!input) return '';
   let s = input.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ');
-  s = s.replace(/^[ \t]*Page\s+\d+(?:\s*(?:of|\/)\s*\d+)?[ \t]*$/gim, '');           // a line that is only a page marker
+  s = s.replace(/^[ \t]*Page\s*[|:.\-–—]?\s*\d+(?:\s*(?:of|\/)\s*\d+)?[ \t]*$/gim, '');           // a line that is only a page marker
   s = s.replace(/^\s*Page\s+\d+(?:\s*(?:of|\/)\s*\d+)?\s+(?=[A-Z])/, '');            // "Page 3 Our values…" at the start
   s = s.replace(/\s+Page\s+\d+(?:\s*(?:of|\/)\s*\d+)?\s*$/i, '');                     // trailing "… Page 3"
   s = s.replace(/^\s*(?:Description|Details|Header|Footer)\s+(?=[A-Z])/, '');          // stray label glued to the first sentence

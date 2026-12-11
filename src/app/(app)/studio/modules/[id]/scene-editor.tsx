@@ -30,6 +30,12 @@ const blank = (type: SceneType): Scene => ({
   ...(type === 'knowledge_check' ? { title: 'Quick check', check: { prompt: 'Ask a question to check understanding', options: [{ id: uid('o'), text: 'Correct answer', correct: true, feedback: 'Yes, because…' }, { id: uid('o'), text: 'Plausible wrong answer', feedback: 'Not quite, because…' }] } } : {}),
 });
 
+const plain = (t?: string) => (t ?? '').replace(/\s+/g, ' ').trim();
+/** What a scene is called in the list: its heading, else its type. */
+const sceneLabel = (x: Scene) => plain(x.title) || TYPES.find((t) => t.type === x.type)?.label || x.type;
+/** One line of what is inside, so authors can tell scenes apart without opening each one. */
+const sceneSnippet = (x: Scene) => plain(x.body) || plain(x.bullets?.[0]) || plain(x.stat ? `${x.stat.value} ${x.stat.label}` : '') || plain(x.cards?.[0]?.front) || plain(x.check?.prompt) || plain(x.columns?.[0]?.heading);
+
 export function SceneEditor({ content, onChange, sources }: { content: ModuleContent; onChange: (c: ModuleContent) => void; sources?: ModuleContent['sources'] }) {
   const { confirm, node } = useConfirm();
   const [sel, setSel] = useState(0); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
@@ -62,10 +68,10 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
     } finally { setAi(false); }
   }
   return (
-    <div className="grid lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_minmax(0,400px)_minmax(0,1fr)] gap-4">
+    <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,420px)_minmax(0,1fr)] gap-4">
       {node}
       <div className="card p-2 h-fit lg:sticky lg:top-20" aria-label="Scenes">
-        <ol className="space-y-0.5 max-h-48 lg:max-h-[60vh] overflow-auto">
+        <ol className="space-y-0.5 max-h-48 lg:max-h-[calc(100dvh-16rem)] overflow-auto">
           {scenes.map((x, i) => {
             const Icon = TYPE_ICON[x.type] ?? AlignLeft;
             return (
@@ -75,8 +81,12 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
                 <span className="px-1 text-muted cursor-grab shrink-0" aria-hidden title="Drag to reorder"><GripVertical className="h-4 w-4" /></span>
                 <button onClick={() => { setSel(i); setPreview((n) => n + 1); }} aria-current={i === sel}
                   onKeyDown={(e) => { if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); reorder(i, i - 1); } if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); reorder(i, i + 1); } }}
-                  className={cn('flex-1 min-w-0 text-left px-2 py-2 rounded-brand text-sm flex items-center gap-2', i === sel ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')}>
-                  <span className="text-xs opacity-60 w-5 tabular-nums shrink-0">{i + 1}</span><span className="flex-1 truncate">{x.title || TYPES.find((t) => t.type === x.type)?.label || x.type}</span>
+                  className={cn('flex-1 min-w-0 text-left px-2 py-2 rounded-brand text-sm normal-case tracking-normal flex items-center gap-2', i === sel ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')}>
+                  <span className="text-xs opacity-60 w-5 tabular-nums shrink-0">{i + 1}</span>
+                  <span className="flex-1 min-w-0 normal-case tracking-normal" title={sceneLabel(x)}>
+                    <span className="block text-sm leading-snug line-clamp-2 break-words">{sceneLabel(x)}</span>
+                    {sceneSnippet(x) && <span className={cn('block text-xs leading-snug line-clamp-1 mt-0.5', i === sel ? 'text-primary-fg/75' : 'text-muted')}>{sceneSnippet(x)}</span>}
+                  </span>
                   <Icon className="h-3.5 w-3.5 opacity-60 shrink-0" /><span className="sr-only">{x.type}</span></button>
               </li>);
           })}
@@ -166,8 +176,8 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
           </div>
         </div>
       ) : <p className="text-muted text-sm">Add a scene to begin.</p>}
-      <div className="card p-6 min-h-[420px] lg:col-span-2 xl:col-span-1 flex items-center overflow-hidden" aria-label="Live preview">
-        {s && <SceneView key={s.id + preview} scene={s} />}
+      <div className="card p-4 sm:p-6 min-h-[320px] lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex items-start overflow-y-auto" aria-label="Live preview">
+        {s && <div className="w-full my-auto"><SceneView key={s.id + preview} scene={s} /></div>}
       </div>
     </div>
   );
