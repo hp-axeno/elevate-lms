@@ -12,16 +12,18 @@ import { GamificationTab } from './gamification-tab';
 import { ScormTab } from './scorm-tab';
 import { ReviewPanel } from '@/components/review-panel';
 import { QuizEditor } from './quiz-editor';
+import { OverviewTab } from './overview-tab';
+import type { ExplainerDef } from '@/lib/explainer/types';
 
 type Version = { id: string; version_no: number; change_note: string; is_locked: boolean; created_at: string; content: ModuleContent };
 
-export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, templates, roles, badges, me, hasExplainer }: {
-  hasExplainer?: boolean;
+export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, templates, roles, badges, me, hasExplainer, overview }: {
+  hasExplainer?: boolean; overview?: ExplainerDef | null;
   module: Record<string, any>; versions: Version[]; draft: Version; catalogues: { id: string; code: string | null; title: string }[]; mapped: string[];
   templates: { id: string; name: string }[]; roles: { key: string; name: string }[]; badges: { id: string; name: string; icon: string; color: string }[]; me: { id: string; orgId: string; canPublish: boolean; canArchive: boolean; canAi: boolean };
 }) {
   const router = useRouter(); const sb = supabaseBrowser(); const { confirm, node } = useConfirm();
-  const [tab, setTab] = useState<'content' | 'quiz' | 'settings' | 'gamification' | 'versions'>('content');
+  const [tab, setTab] = useState<'content' | 'quiz' | 'overview' | 'settings' | 'gamification' | 'versions'>('content');
   const [m, setM] = useState(m0);
   const [content, setContent] = useState<ModuleContent>(draft?.content ?? { scenes: [], quiz: { questions: [] } });
   const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
@@ -115,9 +117,10 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
       </div>
       {inReview && <div className="card p-4 mb-4 border-warning/40 bg-warning/5"><p className="text-sm">This version is in review and locked while reviewers work on it. Withdraw it to make changes.</p></div>}
       {issues.length > 0 && <div className="card p-3 mb-4 text-sm text-warning border-warning/30">{issues.length} item{issues.length > 1 ? 's' : ''} to fix before submitting: {issues.slice(0, 3).join(' · ')}</div>}
-      <Tabs tabs={[{ id: 'content', label: `Scenes (${content.scenes.length})` }, { id: 'quiz', label: `Quiz (${content.quiz.questions.length})` }, { id: 'settings', label: 'Settings' }, { id: 'gamification', label: 'Gamification' }, { id: 'versions', label: `Versions (${versions.length})` }]} value={tab} onChange={setTab} variant="segmented" className="mb-5" />
+      <Tabs tabs={[{ id: 'content', label: `Scenes (${content.scenes.length})` }, { id: 'quiz', label: `Quiz (${content.quiz.questions.length})` }, ...(content.scorm ? [] : [{ id: 'overview' as const, label: 'Quick overview' }]), { id: 'settings', label: 'Settings' }, { id: 'gamification', label: 'Gamification' }, { id: 'versions', label: `Versions (${versions.length})` }]} value={tab} onChange={setTab} variant="segmented" className="mb-5" />
       <fieldset disabled={inReview} className="contents">
         {tab === 'content' && (content.scorm ? <ScormTab content={content} onChange={update} moduleId={m.id} /> : <SceneEditor content={content} onChange={update} sources={content.sources} />)}
+        {tab === 'overview' && <OverviewTab moduleId={m.id} overview={overview ?? null} dirty={dirty} locked={inReview} />}
         {tab === 'quiz' && <QuizEditor content={content} onChange={update} />}
         {tab === 'gamification' && <GamificationTab module={m} set={set} templates={templates} badges={badges} quiz={content.quiz} onQuiz={(q) => update({ ...content, quiz: q })} />}
         {tab === 'settings' && (
