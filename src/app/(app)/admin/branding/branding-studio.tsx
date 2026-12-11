@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, RotateCcw, Upload } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { accessibilityReport, brandingCss, DEFAULT_BRANDING, isHex, JLR_DARK, JLR_LIGHT, type Branding, type ColorTokens } from '@/lib/branding';
-import { Field, Spinner, Tabs, toast, Select } from '@/components/ui';
+import { Field, Spinner, Tabs, toast, Select, useConfirm } from '@/components/ui';
+import { MODERN_PRESET } from '@/lib/presets';
 import { cn } from '@/lib/utils';
 
 const GROUPS: [string, (keyof ColorTokens)[]][] = [
@@ -21,7 +22,7 @@ const FONTS: [string, string, string][] = [
 ];
 
 export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: string }) {
-  const router = useRouter(); const sb = supabaseBrowser();
+  const router = useRouter(); const sb = supabaseBrowser(); const { confirm, node } = useConfirm();
   const [b, setB] = useState<Branding>(initial); const [mode, setMode] = useState<'light' | 'dark'>('light'); const [busy, setBusy] = useState(false); const [tab, setTab] = useState<'colours' | 'identity' | 'type' | 'advanced'>('colours');
   const palette = (mode === 'light' ? b.colors : b.dark_colors) as ColorTokens;
   const report = useMemo(() => accessibilityReport(palette), [palette]);
@@ -56,8 +57,13 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
     <div className="grid grid-cols-1 xl:grid-cols-[440px_minmax(0,1fr)] gap-6">
       <div className="space-y-4 min-w-0">
         <Tabs tabs={[{ id: 'colours', label: 'Colours' }, { id: 'identity', label: 'Identity' }, { id: 'type', label: 'Typography & shape' }, { id: 'advanced', label: 'Advanced' }]} value={tab} onChange={setTab} />
+        {node}
         {tab === 'colours' && (
           <div className="card p-4 space-y-4">
+            <div className="rounded-brand border border-line bg-surface p-3 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[200px]"><p className="text-sm font-medium">Modern preset</p><p className="text-xs text-muted">Indigo on a soft grey page, Inter font, sentence case and rounded corners. Fills this form only: nothing changes for users until you click Publish branding.</p></div>
+              <button className="btn-outline btn-sm" onClick={async () => { if (await confirm('Replace the colours (light and dark), fonts, capitals setting and corner radius in this form with the Modern preset? Your logos, names and custom CSS are kept. Nothing goes live until you click Publish branding.')) { setB((x) => ({ ...x, ...MODERN_PRESET })); toast.success('Modern preset applied to this form. Check the preview, then click Publish branding.'); } }}>Apply Modern preset</button>
+            </div>
             <div className="flex flex-wrap gap-2"><button className={mode === 'light' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('light')}>Light theme</button><button className={mode === 'dark' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('dark')}>Dark theme</button>
               <button className="btn-ghost btn-sm ml-auto" onClick={() => setB((x) => ({ ...x, colors: JLR_LIGHT, dark_colors: JLR_DARK }))}><RotateCcw className="h-3.5 w-3.5" />JLR defaults</button></div>
             {GROUPS.map(([g, keys]) => (
