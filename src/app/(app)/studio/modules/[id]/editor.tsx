@@ -173,7 +173,7 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
           <div className="p-4"><Field label="Change note for the next save"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed and why" /></Field></div>
         </div>
       )}
-      <div className="md:hidden fixed inset-x-0 z-30 px-4 py-2 bg-surface border-t border-line flex gap-2" style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}>
+      <div className="md:hidden fixed inset-x-0 z-30 px-4 py-2 bg-card border-t border-line flex gap-2" style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}>
         <button className="btn-primary flex-1" onClick={save} disabled={busy || inReview}>{busy ? <Spinner /> : <Save className="h-4 w-4" />}Save{dirty ? '*' : ''}</button>
         <Link href={`/learn/courses/${m.slug ?? m.id}?preview=1`} target="_blank" className="btn-outline flex-1"><Eye className="h-4 w-4" />Preview</Link>
       </div>

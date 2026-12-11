@@ -87,7 +87,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             const I = ICONS[n.icon];
             return (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
-                className={cn('flex items-center gap-3 px-3 py-2 rounded-brand text-sm transition', active(n.href) ? 'bg-primary text-primary-fg' : 'text-ink/80 hover:bg-ink/5')}>
+                className={cn('flex items-center gap-3 px-3 py-2 rounded-brand text-sm transition', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
                 <I className="h-4 w-4" />{n.label}
               </Link>
             );
@@ -99,7 +99,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-surface sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-card sticky top-0 h-screen">
         <div className="h-16 flex items-center px-6 border-b border-line"><Logo /></div>
         <SideNav />
         <div className="p-3 border-t border-line">
@@ -110,7 +110,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-72 bg-surface flex flex-col animate-rise" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <aside className="absolute left-0 top-0 bottom-0 w-72 bg-card flex flex-col animate-rise" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="h-16 flex items-center justify-between px-5 border-b border-line"><Logo /><button className="btn-ghost btn-sm" onClick={() => setDrawer(false)} aria-label="Close menu"><X className="h-4 w-4" /></button></div>
             <SideNav />
             <div className="p-3 border-t border-line"><button onClick={signOut} className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" />Sign out</button></div>
@@ -119,7 +119,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="min-h-16 sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <header className="min-h-16 sticky top-0 z-40 bg-card/90 backdrop-blur border-b border-line shadow-[0_1px_0_rgb(0_0_0/.02),0_6px_16px_-12px_rgb(0_0_0/.18)] flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <div className="lg:hidden"><Logo /></div>
@@ -146,7 +146,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           {/* Outside the header on purpose: the header blurs what is behind it, which would trap a full-screen child inside it. */}
           <div className="fixed inset-0 z-[90] bg-black/30 md:z-40 md:bg-transparent" onClick={() => setOpen(false)} aria-hidden="true" />
           <div role="dialog" aria-modal="true" aria-label="Notifications"
-            className="fixed inset-0 z-[91] flex flex-col bg-surface animate-rise md:inset-auto md:right-8 md:top-[4.25rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
+            className="fixed inset-0 z-[91] flex flex-col bg-card animate-rise md:inset-auto md:right-8 md:top-[4.25rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line shrink-0">
               <p className="font-medium text-sm">Notifications</p>
@@ -174,7 +174,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
         <main className="flex-1 px-4 md:px-8 py-6 pb-28 lg:pb-10 max-w-[1400px] w-full mx-auto">{children}</main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-line grid grid-cols-5 safe-bottom" aria-label="Quick">
         {nav.filter((n) => n.group === 'Learn').slice(0, 5).map((n) => {
           const I = ICONS[n.icon];
           return (
