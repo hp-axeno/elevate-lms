@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { AlignLeft, ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown, Columns2, Copy, GripVertical, HelpCircle, Hash, Heading, Image as ImageIcon, Lightbulb, List, ListOrdered, MapPin, MessageSquare, Plus, Quote, RotateCw, Sparkles, Trash2, Video, Wand2, GitCommitHorizontal } from 'lucide-react';
+import { AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronsUpDown, Columns2, Copy, GripVertical, HelpCircle, Hash, Heading, Image as ImageIcon, Lightbulb, List, ListOrdered, MapPin, MessageSquare, Plus, Quote, RotateCw, Sparkles, Trash2, Video, Wand2, GitCommitHorizontal } from 'lucide-react';
 import type { ModuleContent, Scene, SceneType } from '@/lib/types';
 import { SceneView } from '@/components/scene-view';
+import { QuizPlayer } from '@/components/quiz-player';
+import { gradeLocal, stepPreview } from '@/lib/preview-nav';
 import { Field, Menu, Spinner, toast, Select, useConfirm, type MenuItem } from '@/components/ui';
 import { cn, uid } from '@/lib/utils';
 
@@ -38,8 +40,11 @@ const sceneSnippet = (x: Scene) => plain(x.body) || plain(x.bullets?.[0]) || pla
 
 export function SceneEditor({ content, onChange, sources }: { content: ModuleContent; onChange: (c: ModuleContent) => void; sources?: ModuleContent['sources'] }) {
   const { confirm, node } = useConfirm();
-  const [sel, setSel] = useState(0); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
+  const [sel, setSel] = useState(0); const [quizView, setQuizView] = useState(false); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
   const scenes = content.scenes; const s = scenes[sel];
+  const hasQuiz = content.quiz.questions.length > 0;
+  const go = (d: 1 | -1) => { const n = stepPreview({ sel, quizView }, d, scenes.length, hasQuiz); setSel(n.sel); setQuizView(n.quizView); setPreview((k) => k + 1); };
+  const atStart = !quizView && sel === 0; const atEnd = quizView || (sel >= scenes.length - 1 && !hasQuiz);
   const put = (list: Scene[]) => onChange({ ...content, scenes: list });
   const patch = (p: Partial<Scene>) => { put(scenes.map((x, i) => (i === sel ? { ...x, ...p } : x))); setPreview((n) => n + 1); };
   const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= scenes.length) return; const l = [...scenes]; [l[i], l[j]] = [l[j]!, l[i]!]; put(l); setSel(j); };
@@ -79,7 +84,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
                 onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) reorder(dragFrom, i); setDragFrom(null); setDragOver(null); }}
                 className={cn('flex items-center rounded-brand', dragOver === i && dragFrom !== null && dragFrom !== i && 'ring-2 ring-accent/50', dragFrom === i && 'opacity-50')}>
                 <span className="px-1 text-muted cursor-grab shrink-0" aria-hidden title="Drag to reorder"><GripVertical className="h-4 w-4" /></span>
-                <button onClick={() => { setSel(i); setPreview((n) => n + 1); }} aria-current={i === sel}
+                <button onClick={() => { setSel(i); setQuizView(false); setPreview((n) => n + 1); }} aria-current={i === sel && !quizView}
                   onKeyDown={(e) => { if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); reorder(i, i - 1); } if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); reorder(i, i + 1); } }}
                   className={cn('flex-1 min-w-0 text-left px-2 py-2 rounded-brand text-sm normal-case tracking-normal flex items-center gap-2', i === sel ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')}>
                   <span className="text-xs opacity-60 w-5 tabular-nums shrink-0">{i + 1}</span>
@@ -176,8 +181,20 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
           </div>
         </div>
       ) : <p className="text-muted text-sm">Add a scene to begin.</p>}
-      <div className="card p-4 sm:p-6 min-h-[320px] min-w-0 lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex items-start overflow-y-auto" aria-label="Live preview">
-        {s && <div className="w-full my-auto"><SceneView key={s.id + preview} scene={s} /></div>}
+      <div className="card min-h-[320px] min-w-0 lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-7rem)] flex flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-accent/50" aria-label="Live preview" tabIndex={0}
+        onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } }}>
+        <div className="shrink-0 flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+          <button className="btn-outline btn-sm min-h-11 sm:min-h-0" onClick={() => go(-1)} disabled={atStart} aria-label="Previous scene"><ArrowLeft className="h-4 w-4" />Previous</button>
+          <p className="text-xs text-muted text-center min-w-0 truncate" aria-live="polite">{quizView ? `Quiz · ${content.quiz.questions.length} question${content.quiz.questions.length === 1 ? '' : 's'}` : `Scene ${sel + 1} of ${scenes.length}${hasQuiz ? ' · then the quiz' : ''}`}</p>
+          <button className="btn-outline btn-sm min-h-11 sm:min-h-0" onClick={() => go(1)} disabled={atEnd} aria-label={sel >= scenes.length - 1 && !quizView ? 'Next: the quiz' : 'Next scene'}>{sel >= scenes.length - 1 && !quizView ? 'Quiz' : 'Next'}<ArrowRight className="h-4 w-4" /></button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex items-start">
+          {quizView
+            ? <div className="w-full my-auto"><QuizPlayer key={'quiz' + preview} questions={content.quiz.questions} title="Quiz preview"
+                onAnswer={async (q, r) => ({ correct: gradeLocal(q, r), answer: q.correct, explanation: q.explanation })}
+                onFinish={() => toast.success('End of the quiz preview. Nothing was saved or scored.')} /></div>
+            : s && <div className="w-full my-auto"><SceneView key={s.id + preview} scene={s} /></div>}
+        </div>
       </div>
     </div>
   );
