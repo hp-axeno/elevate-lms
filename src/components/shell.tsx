@@ -78,17 +78,24 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
     </Link>
   );
 
-  const SideNav = () => (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="Main">
-      {groups.map((g) => (
+  /** `rail`: the desktop icon rail. Labels and group headings are always in the page (screen readers read them) but only show while the rail is open. */
+  const SideNav = ({ rail = false }: { rail?: boolean }) => (
+    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden py-4', rail ? 'px-2.5 space-y-3' : 'px-3 space-y-6')} aria-label="Main">
+      {groups.map((g, gi) => (
         <div key={g}>
-          <p className="eyebrow px-3 mb-2">{g}</p>
+          {rail ? (
+            <>
+              {gi > 0 && <div aria-hidden className="mx-2 mb-3 border-t border-line group-hover/rail:hidden group-focus-within/rail:hidden" />}
+              <p className="eyebrow px-3 mb-2 hidden group-hover/rail:block group-focus-within/rail:block whitespace-nowrap">{g}</p>
+            </>
+          ) : <p className="eyebrow px-3 mb-2">{g}</p>}
           {nav.filter((n) => n.group === g).map((n) => {
             const I = ICONS[n.icon];
             return (
-              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
-                className={cn('flex items-center gap-3 px-3 py-2 rounded-brand text-sm transition', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
-                <I className="h-4 w-4" />{n.label}
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} title={rail ? n.label : undefined}
+                className={cn('flex items-center gap-3 rounded-brand text-sm transition', rail ? 'h-10 px-3 mb-0.5' : 'px-3 py-2', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
+                <I className="h-5 w-5 shrink-0" />
+                {rail ? <span className="whitespace-nowrap opacity-0 group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 transition-opacity duration-150">{n.label}</span> : n.label}
               </Link>
             );
           })}
@@ -99,13 +106,19 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-card sticky top-0 h-screen">
-        <div className="h-16 flex items-center px-6 border-b border-line"><Logo /></div>
-        <SideNav />
-        <div className="p-3 border-t border-line">
-          <button onClick={signOut} className="btn-ghost w-full justify-start text-muted"><LogOut className="h-4 w-4" />Sign out</button>
-        </div>
-      </aside>
+      {/* Desktop icon rail: 64px wide and in the page flow; on hover or keyboard focus the panel grows over the page (the page does not move). */}
+      <div className="hidden lg:block w-16 shrink-0 relative">
+        <aside className="group/rail fixed top-0 left-0 z-50 h-screen w-16 hover:w-60 focus-within:w-60 flex flex-col border-r border-line bg-card overflow-hidden transition-[width] duration-200 hover:shadow-lift focus-within:shadow-lift">
+          <div className="h-16 flex items-center border-b border-line px-3 shrink-0">
+            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg group-hover/rail:hidden group-focus-within/rail:hidden">{branding.product_name.slice(0, 1).toUpperCase()}</span>
+            <span className="hidden group-hover/rail:block group-focus-within/rail:block px-3 whitespace-nowrap"><Logo /></span>
+          </div>
+          <SideNav rail />
+          <div className="p-2.5 border-t border-line">
+            <button onClick={signOut} title="Sign out" className="flex h-10 w-full items-center gap-3 rounded-brand px-3 text-sm text-muted hover:bg-ink/5 transition"><LogOut className="h-5 w-5 shrink-0" /><span className="whitespace-nowrap opacity-0 group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 transition-opacity duration-150">Sign out</span></button>
+          </div>
+        </aside>
+      </div>
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">

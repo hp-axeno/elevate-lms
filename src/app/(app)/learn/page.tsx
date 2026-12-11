@@ -71,7 +71,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
             ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {modules.map((m) => (
-                <CourseCard key={m.id} href={courseUrl(m)} title={m.title} topic={m.topic} kicker={m.topic} description={m.description} icon={<BookOpen className="h-5 w-5" />}
+                <CourseCard key={m.id} href={courseUrl(m)} title={m.title} topic={m.topic} kicker={m.topic} description={m.description} icon={<BookOpen className="h-5 w-5" />} tags={[m.module_type.replace("_", " "), `${m.duration_min} min`]}
                   meta={<><Clock className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{m.duration_min} min · {m.module_type.replace('_', ' ')}</span></>} />
               ))}
             </div>
