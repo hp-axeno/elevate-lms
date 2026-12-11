@@ -1,10 +1,10 @@
 'use client';
-import { useState } from 'react';
-import { AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronsUpDown, Columns2, Copy, GripVertical, HelpCircle, Hash, Heading, Image as ImageIcon, Lightbulb, List, ListOrdered, MapPin, MessageSquare, Plus, Quote, RotateCw, Sparkles, Trash2, Video, Wand2, GitCommitHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { PanelLeftClose, PanelLeftOpen, AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronsUpDown, Columns2, Copy, GripVertical, HelpCircle, Hash, Heading, Image as ImageIcon, Lightbulb, List, ListOrdered, MapPin, MessageSquare, Plus, Quote, RotateCw, Sparkles, Trash2, Video, Wand2, GitCommitHorizontal } from 'lucide-react';
 import type { ModuleContent, Scene, SceneType } from '@/lib/types';
 import { SceneView } from '@/components/scene-view';
 import { QuizPlayer } from '@/components/quiz-player';
-import { gradeLocal, stepPreview } from '@/lib/preview-nav';
+import { gradeLocal, readCollapsed, SCENE_LIST_KEY, stepPreview } from '@/lib/preview-nav';
 import { Field, Menu, Spinner, toast, Select, useConfirm, type MenuItem } from '@/components/ui';
 import { cn, uid } from '@/lib/utils';
 
@@ -40,7 +40,10 @@ const sceneSnippet = (x: Scene) => plain(x.body) || plain(x.bullets?.[0]) || pla
 
 export function SceneEditor({ content, onChange, sources }: { content: ModuleContent; onChange: (c: ModuleContent) => void; sources?: ModuleContent['sources'] }) {
   const { confirm, node } = useConfirm();
-  const [sel, setSel] = useState(0); const [quizView, setQuizView] = useState(false); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
+  const [sel, setSel] = useState(0); const [quizView, setQuizView] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);   // starts collapsed so the preview gets the width; an expanded choice saved on this device is read after mount
+  useEffect(() => { try { setCollapsed(readCollapsed(window.localStorage.getItem(SCENE_LIST_KEY))); } catch { /* storage blocked: stay collapsed */ } }, []);
+  const toggleList = () => setCollapsed((c) => { const n = !c; try { window.localStorage.setItem(SCENE_LIST_KEY, n ? '1' : '0'); } catch { /* not saved, still works for this visit */ } return n; }); const [preview, setPreview] = useState(0); const [ai, setAi] = useState(false); const [adding, setAdding] = useState(false); const [dragFrom, setDragFrom] = useState<number | null>(null); const [dragOver, setDragOver] = useState<number | null>(null);
   const scenes = content.scenes; const s = scenes[sel];
   const hasQuiz = content.quiz.questions.length > 0;
   const go = (d: 1 | -1) => { const n = stepPreview({ sel, quizView }, d, scenes.length, hasQuiz); setSel(n.sel); setQuizView(n.quizView); setPreview((k) => k + 1); };
@@ -73,9 +76,18 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
     } finally { setAi(false); }
   }
   return (
-    <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,420px)_minmax(0,1fr)] gap-4">
+    <div className={cn('grid gap-4', collapsed ? 'lg:grid-cols-[48px_minmax(0,1fr)] 2xl:grid-cols-[48px_minmax(0,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,420px)_minmax(0,1fr)]')}>
       {node}
-      <div className="card p-2 h-fit self-start min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 lg:row-span-2 2xl:row-span-1 2xl:sticky 2xl:top-20" aria-label="Scenes">
+      <div className={cn('card p-2 h-fit self-start min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 lg:row-span-2 2xl:row-span-1 2xl:sticky 2xl:top-20', collapsed && 'lg:p-1')} aria-label="Scenes">
+        {collapsed && (
+          <div className="hidden lg:flex flex-col items-center gap-1">
+            <button className="btn-ghost btn-sm !px-2" onClick={toggleList} aria-expanded={false} aria-label="Show scene list" title="Show scene list"><PanelLeftOpen className="h-4 w-4" /></button>
+            <ol className="flex flex-col items-center gap-0.5 max-h-[60vh] overflow-y-auto w-full" aria-label="Jump to scene">
+              {scenes.map((x, i) => <li key={x.id} className="w-full"><button className={cn('w-full h-8 rounded-brand text-xs tabular-nums', i === sel && !quizView ? 'bg-primary text-primary-fg' : 'hover:bg-ink/5')} title={sceneLabel(x)} aria-label={`Scene ${i + 1}: ${sceneLabel(x)}`} aria-current={i === sel && !quizView} onClick={() => { setSel(i); setQuizView(false); setPreview((n) => n + 1); }}>{i + 1}</button></li>)}
+            </ol>
+          </div>)}
+        <div className={collapsed ? 'lg:hidden' : undefined}>
+        <button className="hidden lg:inline-flex btn-ghost btn-sm mb-1" onClick={toggleList} aria-expanded={true} aria-label="Hide scene list"><PanelLeftClose className="h-4 w-4" />Hide scenes</button>
         <ol className="space-y-0.5 max-h-48 lg:max-h-[60vh] overflow-y-auto overflow-x-hidden">
           {scenes.map((x, i) => {
             const Icon = TYPE_ICON[x.type] ?? AlignLeft;
@@ -99,6 +111,7 @@ export function SceneEditor({ content, onChange, sources }: { content: ModuleCon
         <p className="hidden lg:block text-[11px] text-muted px-2 pt-2">Drag to reorder, or Alt + ↑/↓.</p>
         <button className="btn-outline btn-sm w-full mt-2" aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus className="h-3.5 w-3.5" />Add scene</button>
         {adding && <div className="grid grid-cols-2 gap-1 mt-2" role="menu" aria-label="Scene types">{TYPES.map((t) => { const Icon = TYPE_ICON[t.type]; return <button role="menuitem" key={t.type} className="btn-ghost btn-sm justify-start" onClick={() => { put([...scenes.slice(0, sel + 1), blank(t.type), ...scenes.slice(sel + 1)]); setSel(sel + 1); setPreview((n) => n + 1); setAdding(false); }}><Icon className="h-3.5 w-3.5" />{t.label}</button>; })}</div>}
+        </div>
       </div>
       {s ? (
         <div className="card p-4 space-y-3 h-fit min-w-0 order-3 lg:order-none lg:col-start-2 lg:row-start-2 2xl:row-start-1">

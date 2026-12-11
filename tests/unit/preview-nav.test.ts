@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeLocal, stepPreview } from '@/lib/preview-nav';
+import { gradeLocal, readCollapsed, stepPreview } from '@/lib/preview-nav';
 
 describe('stepPreview', () => {
   it('walks through the scenes then the quiz, and stays put at both ends', () => {
@@ -35,5 +35,12 @@ describe('gradeLocal (same rules as grade_answer)', () => {
     expect(gradeLocal({ type: 'match', correct: { l1: 'r1' } }, { l1: 'r2' })).toBe(false);
     expect(gradeLocal({ type: 'ordering', correct: ['a', 'b'] }, ['a', 'b'])).toBe(true);
     expect(gradeLocal({ type: 'ordering', correct: ['a', 'b'] }, ['b', 'a'])).toBe(false);
+  });
+});
+
+describe('readCollapsed', () => {
+  it('is collapsed unless the author saved "expanded"', () => {
+    expect(readCollapsed(null)).toBe(true); expect(readCollapsed(undefined)).toBe(true); expect(readCollapsed('1')).toBe(true); expect(readCollapsed('junk')).toBe(true);
+    expect(readCollapsed('0')).toBe(false);
   });
 });

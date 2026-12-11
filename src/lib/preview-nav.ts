@@ -30,3 +30,7 @@ export function gradeLocal(q: Pick<Question, 'type' | 'correct'>, response: unkn
   return given !== undefined && want !== undefined && String(given) === String(want);
 }
 const sortKeys = (o: unknown) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : o);
+
+/** The scene list starts collapsed. It is shown only when the author opened it and that choice was saved ('0' = expanded). */
+export const SCENE_LIST_KEY = 'studio.sceneList.collapsed';
+export const readCollapsed = (raw: string | null | undefined): boolean => raw !== '0';
