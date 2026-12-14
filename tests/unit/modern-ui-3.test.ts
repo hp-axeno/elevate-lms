@@ -31,6 +31,18 @@ describe('desktop sidebar', () => {
   });
 });
 
+describe('sidebar size and scrollbar', () => {
+  const f = src('src/components/shell.tsx');
+  it('hides the scrollbar in the desktop sidebar but still scrolls', () => {
+    expect(f).toContain('[scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
+    expect(f).toContain('overflow-y-auto');
+  });
+  it('uses smaller icons and 13px text there', () => {
+    expect(f).toContain('h-[18px] w-[18px]');
+    expect(f).toContain('h-9 px-3 mb-0.5 text-[13px]');
+  });
+});
+
 describe('course cards', () => {
   const f = src('src/components/course-card.tsx');
   it('show tag pills (at most three) and a round action button', () => {

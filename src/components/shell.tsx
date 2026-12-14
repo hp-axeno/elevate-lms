@@ -88,17 +88,17 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   /** `rail`: the desktop sidebar. `narrow` = icons only (names show in a small label on hover or focus); otherwise icons with names. */
   const SideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean }) => (
-    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden py-4', rail ? 'px-2.5 space-y-3' : 'px-3 space-y-6')} aria-label="Main">
+    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2.5 py-3 space-y-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
       {groups.map((g, gi) => (
         <div key={g}>
-          {narrow ? (gi > 0 && <div aria-hidden className="mx-2 mb-3 border-t border-line" />) : <p className="eyebrow px-3 mb-2">{g}</p>}
+          {narrow ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-line" />) : <p className="eyebrow px-3 mb-2">{g}</p>}
           {nav.filter((n) => n.group === g).map((n) => {
             const I = ICONS[n.icon];
             return (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} aria-label={narrow ? n.label : undefined}
                 onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? showTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
-                className={cn('flex items-center gap-3 rounded-brand text-sm transition', rail ? 'h-10 px-3 mb-0.5' : 'px-3 py-2', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
-                <I className={cn('shrink-0', rail ? 'h-5 w-5' : 'h-4 w-4')} />
+                className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
+                <I className={cn('shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
                 {!narrow && <span className="truncate">{n.label}</span>}
               </Link>
             );
@@ -116,14 +116,14 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
         </div>
         <SideNav rail narrow={!wide} />
-        <div className="p-2.5 border-t border-line space-y-0.5">
+        <div className="p-2 border-t border-line space-y-0.5 shrink-0">
           <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : showTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
-            className="flex h-10 w-full items-center gap-3 rounded-brand px-3 text-sm text-muted hover:bg-ink/5 transition"><LogOut className="h-5 w-5 shrink-0" />{wide && 'Sign out'}</button>
+            className="flex h-9 w-full items-center gap-3 rounded-brand px-3 text-[13px] text-muted hover:bg-ink/5 transition"><LogOut className="h-[18px] w-[18px] shrink-0" />{wide && 'Sign out'}</button>
           <button onClick={toggleWide} aria-expanded={wide} aria-label={wide ? 'Collapse sidebar' : 'Expand sidebar'} onMouseEnter={wide ? undefined : showTip('Expand sidebar')} onMouseLeave={() => setTip(null)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-muted hover:bg-ink/5 hover:text-ink transition">{wide ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:bg-ink/5 hover:text-ink transition">{wide ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
         </div>
       </aside>
-      {tip && !wide && <span role="presentation" className="hidden lg:block fixed z-[60] left-[68px] -translate-y-1/2 rounded-brand bg-ink text-bg px-2.5 py-1 text-xs whitespace-nowrap shadow-lift pointer-events-none" style={{ top: tip.top }}>{tip.label}</span>}
+      {tip && !wide && <span role="presentation" className="hidden lg:block fixed z-[60] left-[68px] -translate-y-1/2 rounded-brand bg-ink text-bg px-2.5 py-1 text-[11.5px] whitespace-nowrap shadow-lift pointer-events-none" style={{ top: tip.top }}>{tip.label}</span>}
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
