@@ -3,19 +3,29 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 const src = (f: string) => readFileSync(f, 'utf8');
 
-describe('desktop icon rail', () => {
+describe('desktop sidebar', () => {
   const f = src('src/components/shell.tsx');
-  it('is desktop only and reserves 64px so the page does not move when it opens', () => {
-    expect(f).toContain('hidden lg:block w-16 shrink-0');
-    expect(f).toContain('fixed top-0 left-0 z-50 h-screen w-16 hover:w-60 focus-within:w-60');
+  it('is icons only (64px) by default and does not open on hover', () => {
+    expect(f).toContain("wide ? 'w-60' : 'w-16'");
+    expect(f).not.toContain('hover:w-60');
+    expect(f).not.toContain('group-hover/rail');
   });
-  it('opens on keyboard focus as well as hover', () => {
-    expect(f).toContain('group-focus-within/rail:opacity-100');
-    expect(f).toContain('group-hover/rail:opacity-100');
+  it('has a ">" button at the bottom that opens and closes the panel, with expanded state and a name', () => {
+    expect(f).toContain('ChevronRight');
+    expect(f).toContain('aria-expanded={wide}');
+    expect(f).toContain("'Collapse sidebar' : 'Expand sidebar'");
   });
-  it('keeps names for screen readers, marks the current page, and the phone drawer and bottom bar remain', () => {
+  it('remembers the choice and copes with blocked storage', () => {
+    expect(f).toMatch(/try \{ setWide\(window\.localStorage\.getItem\(SIDEBAR_KEY\)/);
+    expect(f).toMatch(/catch \{ \/\* storage blocked/);
+  });
+  it('icons-only items are named for screen readers and show a small label instead of the browser tooltip', () => {
+    expect(f).toContain("aria-label={narrow ? n.label : undefined}");
+    expect(f).not.toContain('title={rail');
+    expect(f).toContain('fixed z-[60] left-[68px]');
+  });
+  it('keeps the current-page mark, and the phone drawer and bottom bar remain', () => {
     expect(f).toContain("aria-current={active(n.href) ? 'page' : undefined}");
-    expect(f).toContain('aria-label="Main"');
     expect(f).toContain('lg:hidden fixed bottom-0');
     expect(f).toContain('<SideNav />');
   });
