@@ -48,20 +48,20 @@ var Course = (function () {
     for (var n = 0; n < q.options.length; n++) h += '<button type="button" class="opt" data-i="' + n + '"><span class="k" aria-hidden="true">' + 'ABCDEF'.charAt(n) + '</span><span>' + esc(q.options[n]) + '</span></button>';
     el.innerHTML = h + '</div><div class="qfb" id="qfb"></div></div>';
     var bs = $$('.opt', el), answered = false;
-    bs.forEach(function (b) {
-      b.onclick = function () {
-        if (answered) return; answered = true;
-        var i = +b.getAttribute('data-i'), ok = i === q.correct;
-        bs.forEach(function (x, k) { x.disabled = true; if (k === q.correct) { x.className += ' right'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Correct answer</span>'); } else if (k === i) { x.className += ' wrong'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Your answer, not correct</span>'); } });
-        var fb = $('#qfb', el);
-        fb.className = 'qfb show ' + (ok ? 'ok' : 'no');
-        fb.innerHTML = '<p><strong>' + (ok ? 'Correct.' : 'Not quite.') + '</strong> ' + esc(q.explain || '') + '</p>' + (o.next ? '<button type="button" class="btn" id="qnext">' + esc(o.next) + '</button>' : '');
-        say((ok ? 'Correct. ' : 'Not quite. ') + (q.explain || ''));
-        if (o.onAnswer) o.onAnswer(ok, i);
-        var nx = $('#qnext', el); if (nx) { nx.onclick = function () { if (o.onNext) o.onNext(); }; focus(fb); }
-      };
-    });
-    return { options: bs };
+    /** Settle the question: i is the chosen option, or -1 when time ran out. */
+    function settle(i, timedOut) {
+      if (answered) return; answered = true;
+      var ok = i === q.correct;
+      bs.forEach(function (x, k) { x.disabled = true; if (k === q.correct) { x.className += ' right'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Correct answer</span>'); } else if (k === i) { x.className += ' wrong'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Your answer, not correct</span>'); } });
+      var fb = $('#qfb', el);
+      fb.className = 'qfb show ' + (ok ? 'ok' : 'no');
+      fb.innerHTML = '<p><strong>' + (timedOut ? 'Time is up.' : ok ? 'Correct.' : 'Not quite.') + '</strong> ' + esc(q.explain || '') + '</p><div id="qextra"></div>' + (o.next ? '<button type="button" class="btn" id="qnext">' + esc(o.next) + '</button>' : '');
+      say((timedOut ? 'Time is up. ' : ok ? 'Correct. ' : 'Not quite. ') + (q.explain || ''));
+      if (o.onAnswer) o.onAnswer(ok, i, timedOut);
+      var nx = $('#qnext', el); if (nx) { nx.onclick = function () { if (o.onNext) o.onNext(); }; focus(fb); }
+    }
+    bs.forEach(function (b) { b.onclick = function () { settle(+b.getAttribute('data-i'), false); }; });
+    return { options: bs, timeUp: function () { settle(-1, true); }, answered: function () { return answered; } };
   }
   /** A countdown. Returns { stop, add(seconds), left() }. */
   function timer(seconds, onTick, onEnd) {
