@@ -1,0 +1,12 @@
+.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.bx{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:8px;text-align:center}
+.bx strong{display:block;font:600 1.4rem var(--font-heading)}.bx span{font-size:.8rem;color:var(--c-muted)}
+.bx.b3{border-color:var(--c-success)}
+.fc{max-width:620px;margin:16px auto;display:grid;gap:14px;justify-items:center;text-align:center}
+.face{width:100%;min-height:200px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 2px 0 var(--c-border)}
+.face h2{font-size:1.6rem;margin:.2em 0}.face hr{border:0;border-top:1px solid var(--c-border);margin:14px 0}
+.lbl{margin:0;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c-muted);font-weight:700}
+.ans{font-size:1.15rem;margin:.3em 0 0}.ask{margin:0;font-weight:700}
+.rate{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.rate .btn{min-width:140px}
+.hard{padding-left:1.2em;margin:0 0 16px;display:grid;gap:8px}
+@media (prefers-reduced-motion:no-preference){.face.new{animation:flipin .35s ease both}@keyframes flipin{from{opacity:0;transform:rotateX(-18deg)}to{opacity:1;transform:none}}}
