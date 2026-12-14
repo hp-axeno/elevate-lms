@@ -86,14 +86,14 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: {
     <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-[rise_.2s_ease]" onMouseDown={onClose} aria-hidden />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className={cn('relative isolate w-full flex flex-col overflow-hidden bg-surface border border-line shadow-lift animate-rise rounded-t-brand rounded-b-none sm:rounded-brand',
+        className={cn('relative isolate w-full flex flex-col overflow-hidden bg-card border border-line shadow-lift animate-rise rounded-t-brand rounded-b-none sm:rounded-brand',
           'max-h-[calc(100dvh-0.5rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-2rem)]', w)}>
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-line shrink-0 bg-surface">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-line shrink-0 bg-card">
           <h2 id={titleId} className="text-lg caps min-w-0 truncate">{title}</h2>
           <button data-close className="btn-ghost btn-sm shrink-0" onClick={onClose} aria-label="Close dialog"><X className="h-4 w-4" /></button>
         </div>
-        <div ref={bodyRef} className="px-5 py-4 flex-1 min-h-0 overflow-y-auto overscroll-contain bg-surface">{children}</div>
-        {footer && <div className="px-5 py-3 border-t border-line flex flex-wrap justify-end gap-2 shrink-0 bg-surface" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>{footer}</div>}
+        <div ref={bodyRef} className="px-5 py-4 flex-1 min-h-0 overflow-y-auto overscroll-contain bg-card">{children}</div>
+        {footer && <div className="px-5 py-3 border-t border-line flex flex-wrap justify-end gap-2 shrink-0 bg-card" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>{footer}</div>}
       </div>
     </div>, document.body);
 }
@@ -120,7 +120,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className, varia
       <div role="tablist" className={cn('flex max-w-full overflow-x-auto scrollbar-none rounded-brand bg-ink/5 p-1 gap-1', className)}>
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-            className={cn('px-3.5 h-8 text-sm whitespace-nowrap rounded-[calc(var(--radius)-1px)] transition shrink-0', value === t.id ? 'bg-surface text-ink font-medium shadow-card' : 'text-muted hover:text-ink')}>
+            className={cn('px-3.5 h-8 text-sm whitespace-nowrap rounded-[calc(var(--radius-ui,var(--radius))-2px)] transition shrink-0', value === t.id ? 'bg-card text-ink font-medium shadow-card' : 'text-muted hover:text-ink')}>
             {t.label}
           </button>
         ))}
@@ -175,7 +175,7 @@ export function Menu({ items, label = 'More actions', trigger, className, align 
         {trigger ?? <MoreHorizontal className="h-4 w-4" />}
       </button>
       {open && pos && createPortal(
-        <div ref={menu} id={uid} role="menu" aria-label={label} onKeyDown={onKey} className="fixed z-[1100] w-56 py-1 bg-surface border border-line rounded-brand shadow-lift animate-[rise_.15s_ease]"
+        <div ref={menu} id={uid} role="menu" aria-label={label} onKeyDown={onKey} className="fixed z-[1100] w-56 py-1 bg-card border border-line rounded-brand shadow-lift animate-[rise_.15s_ease]"
           style={{ top: pos.up ? undefined : pos.top, bottom: pos.up ? window.innerHeight - pos.top : undefined, left: pos.left }}>
           {items.map((it) => {
             const cls = cn(item, it.danger && 'text-danger');
@@ -276,7 +276,7 @@ export function Select({ value, defaultValue, onChange, className, disabled, nam
       {name && <input type="hidden" name={name} value={cur} required={required} />}
       {open && pos && createPortal(
         <div ref={menu} id={uid} role="listbox" tabIndex={-1} aria-label={ariaLabel} onKeyDown={onMenuKey}
-          className="fixed z-[1100] flex flex-col bg-surface border border-line rounded-brand shadow-lift outline-none overflow-hidden animate-[rise_.15s_ease]"
+          className="fixed z-[1100] flex flex-col bg-card border border-line rounded-brand shadow-lift outline-none overflow-hidden animate-[rise_.15s_ease]"
           style={{ top: pos.up ? undefined : pos.top, bottom: pos.up ? window.innerHeight - pos.top : undefined, left: pos.left, width: pos.width, maxHeight: pos.maxH }}>
           {showSearch && (
             <div className="flex items-center gap-2 px-3 border-b border-line shrink-0">

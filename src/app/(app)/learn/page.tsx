@@ -1,9 +1,10 @@
 import { catalogueUrl, courseUrl, pathUrl } from '@/lib/urls';
 import Link from 'next/link';
-import { Search, Clock, Layers, Route } from 'lucide-react';
+import { BookOpen, Search, Clock, Layers, Route } from 'lucide-react';
 import { requireSession } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader, Empty, Select } from '@/components/ui';
+import { CourseCard } from '@/components/course-card';
 
 export const metadata = { title: 'Explore' };
 
@@ -44,11 +45,8 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
           {!modules?.length ? <Empty icon={<Search className="h-8 w-8" />} title="No modules match" text="Try a different keyword or clear a filter." action={<Link href="/learn" className="btn-outline">Clear filters</Link>} /> : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {modules.map((m) => (
-                <Link key={m.id} href={courseUrl(m)} className="card p-4 hover:shadow-lift transition">
-                  <p className="eyebrow">{m.topic}</p><p className="font-medium mt-1">{m.title}</p>
-                  <p className="text-sm text-muted line-clamp-2 mt-1">{m.description}</p>
-                  <p className="text-xs text-muted mt-3 flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{m.duration_min} min · {m.module_type.replace('_', ' ')}</p>
-                </Link>
+                <CourseCard key={m.id} href={courseUrl(m)} title={m.title} topic={m.topic} kicker={m.topic} description={m.description} icon={<BookOpen className="h-5 w-5" />}
+                  meta={<><Clock className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{m.duration_min} min · {m.module_type.replace('_', ' ')}</span></>} />
               ))}
             </div>
           )}
@@ -59,11 +57,8 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
             <h2 className="text-xl caps mb-3 flex items-center gap-2"><Route className="h-5 w-5" />Learning paths</h2>
             <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
               {(paths ?? []).map((p, i) => (
-                <Link key={p.id} href={pathUrl(p)} className="card overflow-hidden hover:shadow-lift transition animate-rise" style={{ animationDelay: `${i * 40}ms` }}>
-                  <div className="h-2 game-gradient" />
-                  <div className="p-5"><p className="eyebrow">{p.code}</p><p className="font-medium text-lg mt-1">{p.title}</p><p className="text-sm text-muted mt-1">{p.description}</p>
-                    <p className="text-xs text-muted mt-3">{(p.path_catalogues as unknown as { count: number }[])[0]?.count ?? 0} catalogues</p></div>
-                </Link>
+                <CourseCard key={p.id} href={pathUrl(p)} title={p.title} topic={p.code} kicker={p.code} description={p.description} delay={i * 40} icon={<Route className="h-5 w-5" />}
+                  meta={<>{(p.path_catalogues as unknown as { count: number }[])[0]?.count ?? 0} catalogues</>} />
               ))}
             </div>
           </section>
@@ -71,10 +66,8 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
             <h2 className="text-xl caps mb-3 flex items-center gap-2"><Layers className="h-5 w-5" />Catalogues</h2>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {(cats ?? []).map((c, i) => (
-                <Link key={c.id} href={catalogueUrl(c)} className="card p-5 hover:shadow-lift transition animate-rise" style={{ animationDelay: `${i * 40}ms` }}>
-                  <div className="flex items-center justify-between"><span className="chip bg-surface-alt text-ink">{c.code}</span><span className="text-xs text-muted">{(c.catalogue_modules as unknown as { count: number }[])[0]?.count ?? 0} modules</span></div>
-                  <p className="font-medium mt-3">{c.title}</p><p className="text-sm text-muted mt-1 line-clamp-2">{c.description}</p>
-                </Link>
+                <CourseCard key={c.id} href={catalogueUrl(c)} title={c.title} topic={c.code} kicker={c.code} description={c.description} delay={i * 40} icon={<Layers className="h-5 w-5" />}
+                  meta={<>{(c.catalogue_modules as unknown as { count: number }[])[0]?.count ?? 0} modules</>} />
               ))}
             </div>
           </section>

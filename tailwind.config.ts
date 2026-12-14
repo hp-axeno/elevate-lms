@@ -8,14 +8,14 @@ export default {
       colors: {
         primary: { DEFAULT: c('primary'), fg: c('primary-fg') },
         accent: { DEFAULT: c('accent'), fg: c('accent-fg') },
-        bg: c('bg'), surface: c('surface'), 'surface-alt': c('surface-alt'),
+        bg: c('bg'), page: c('page'), card: c('card'), surface: c('surface'), 'surface-alt': c('surface-alt'),
         ink: c('text'), muted: c('muted'), line: c('border'),
         success: c('success'), warning: c('warning'), danger: c('danger'), info: c('info'),
         gold: c('gold'), silver: c('silver'), bronze: c('bronze'),
         game1: c('game-1'), game2: c('game-2'),
       },
       fontFamily: { heading: 'var(--font-heading)', body: 'var(--font-body)' },
-      borderRadius: { brand: 'var(--radius)' },
+      borderRadius: { brand: 'var(--radius-ui, var(--radius))', card: 'var(--radius-card, var(--radius))' },
       boxShadow: { card: '0 1px 2px rgb(0 0 0 / .04), 0 4px 16px rgb(0 0 0 / .05)', lift: '0 10px 30px rgb(0 0 0 / .12)' },
       keyframes: {
         rise: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'none' } },

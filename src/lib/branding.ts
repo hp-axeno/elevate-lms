@@ -104,13 +104,24 @@ export function accessibilityReport(c: ColorTokens) {
 
 const sanitizeFont = (f: string) => f.replace(/[;{}<>]/g, '');
 
+/** Modern look: the page sits on the tenant's soft panel colour and cards lift off it in the background colour (the other way round in dark mode).
+ *  Only the tenant's own colours are used, so every brand keeps its palette. */
+export const CARD_RADIUS_MIN = 12, UI_RADIUS_MIN = 8;
+export function radiusVars(r: number) { return `--radius-ui:${Math.max(r, UI_RADIUS_MIN)}px;--radius-card:${Math.max(r, CARD_RADIUS_MIN)}px;`; }
+function pageCard(c: Partial<ColorTokens>, base: ColorTokens, dark: boolean) {
+  const bg = c.bg && isHex(c.bg) ? c.bg : base.bg; const surface = c.surface && isHex(c.surface) ? c.surface : base.surface;
+  const [page, card] = dark ? [bg, surface] : [surface, bg];
+  return `--c-page:${hexToRgb(page).join(' ')};--c-card:${hexToRgb(card).join(' ')};`;
+}
+
 export function brandingCss(b: Branding): string {
   const vars = (c: Partial<ColorTokens>) => Object.entries(c).filter(([, v]) => v && isHex(v))
     .map(([k, v]) => `--c-${k}:${hexToRgb(v as string).join(' ')};`).join('');
   const inkVar = (c: Partial<ColorTokens>, base: ColorTokens) => { const w = c.warning ?? base.warning; const p = c['surface-alt'] ?? base['surface-alt']; return `--c-warning-ink:${hexToRgb(warningInk(w, p)).join(' ')};`; };
   const motionScale = b.motion === 'none' ? 0 : b.motion === 'subtle' ? 0.6 : 1;
-  const root = `:root{${vars(b.colors)}${inkVar(b.colors, JLR_LIGHT)}--font-heading:${sanitizeFont(b.font_heading)};--font-body:${sanitizeFont(b.font_body)};--radius:${Number(b.radius_px) || 0}px;--motion:${motionScale};--heading-case:${b.heading_case === 'uppercase' ? 'uppercase' : 'none'};}`;
-  const dark = `.dark{${vars(b.dark_colors)}${inkVar(b.dark_colors, JLR_DARK)}}`;
+  const r = Number(b.radius_px) || 0;
+  const root = `:root{${vars(b.colors)}${pageCard(b.colors, JLR_LIGHT, false)}${inkVar(b.colors, JLR_LIGHT)}--font-heading:${sanitizeFont(b.font_heading)};--font-body:${sanitizeFont(b.font_body)};--radius:${r}px;${radiusVars(r)}--motion:${motionScale};--heading-case:${b.heading_case === 'uppercase' ? 'uppercase' : 'none'};}`;
+  const dark = `.dark{${vars(b.dark_colors)}${pageCard(b.dark_colors, JLR_DARK, true)}${inkVar(b.dark_colors, JLR_DARK)}}`;
   const custom = b.custom_css ? b.custom_css.replace(/<\/?style/gi, '') : '';
   return root + dark + custom;
 }
