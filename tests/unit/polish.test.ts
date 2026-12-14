@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveTitle, limitWords, maxRun, polishScenes, tidyText } from '@/lib/ai/polish';
+import { deriveTitle, isGenericHeading, isMeaninglessTitle, limitWords, maxRun, polishScenes, tidyText } from '@/lib/ai/polish';
 import type { Scene } from '@/lib/types';
 
 const b = (id: string, title: string, bullets: string[]): Scene => ({ id, type: 'bullets', title, bullets });
@@ -7,6 +7,11 @@ const b = (id: string, title: string, bullets: string[]): Scene => ({ id, type: 
 describe('extraction clean-up', () => {
   it('removes a stray leading "Description" and page markers', () => {
     expect(tidyText('Description JLR is committed to undertake business fairly.')).toBe('JLR is committed to undertake business fairly.');
+    expect(isGenericHeading('Page | 1')).toBe(true); expect(isGenericHeading('Page: 5')).toBe(true); expect(isGenericHeading('Page 3 of 9')).toBe(true); expect(isGenericHeading('Page of record')).toBe(false);
+    expect(isMeaninglessTitle('Page | 8 and Page | 9')).toBe(true); expect(isMeaninglessTitle('Gifts and hospitality')).toBe(false);
+    expect(tidyText('Page | 4 control reporting under IFRS16 is also already used.')).toBe('Control reporting under IFRS16 is also already used.');
+    expect(isMeaninglessTitle('PAGE | 5')).toBe(true);
+    expect(tidyText('Gifts must be declared.\nPage | 7\nHospitality is allowed.')).toBe('Gifts must be declared.\n\nHospitality is allowed.');
     expect(tidyText('Page 4 Our values guide every decision.')).toBe('Our values guide every decision.');
     expect(tidyText('Gifts must be declared.\nPage 7\nHospitality is allowed.')).toBe('Gifts must be declared.\n\nHospitality is allowed.');
     expect(tidyText('Gifts must be declared. Page 12 of 20')).toBe('Gifts must be declared.');

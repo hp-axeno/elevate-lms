@@ -99,8 +99,8 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
       {node}
       <Link href="/studio" className="text-sm text-muted">← Studio</Link>
       <div className="mt-1 mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-2 min-w-0 flex-1 basis-[260px]">
-          <h1 className="text-xl md:text-2xl font-light truncate min-w-0" title={m.title}>{m.title}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 flex-1 basis-[320px]">
+          <h1 className="text-xl md:text-2xl font-light min-w-0 line-clamp-2 break-words" title={m.title}>{m.title}</h1>
           <div className="flex items-center gap-1.5 shrink-0">
             <StatusPill status={m.status} />
             <span className="chip bg-ink/5 text-muted" title={locked ? `Locked. Saving creates v${Math.max(...versions.map((v) => v.version_no)) + 1}` : `Editing version ${draft.version_no}`}>v{draft.version_no}{locked ? ' · locked' : ''}</span>
