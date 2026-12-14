@@ -3,6 +3,8 @@ import { supabaseAdmin } from '../supabase/server';
 import { extract } from './extract';
 import { generateCourse, type GenOptions } from './generate';
 import { resolveProvider } from './provider';
+import { buildOverviewFromCourse } from '../explainer/from-course';
+import { saveOverview } from '../explainer/save';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
 export async function runDocToCourse(jobId: string, file: { name: string; bytes: Uint8Array }, opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number }) {
@@ -33,6 +35,9 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
       change_note: `Generated from ${file.name} by ${course.provider === 'offline' ? 'the built-in generator' : course.provider}`, created_by: job.created_by }).select('id').single();
     if (e2) throw e2;
     await db.from('modules').update({ draft_version_id: v.id }).eq('id', mod.id);
+    // The quick overview (animated, voiced) is built from the course scenes. It is a bonus: a course too thin for one, or a failure here, never fails the job.
+    try { const ov = buildOverviewFromCourse(course.title, course.content); if (ov) await saveOverview(db, { moduleId: mod.id, orgId: job.org_id, def: ov }); }
+    catch (e) { console.error('[ai] quick overview skipped:', (e as Error).message); }
     if (opts.catalogueIds?.length) await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
     timings.total_ms = Date.now() - t0;
     await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, finished_at: new Date().toISOString() }).eq('id', jobId);
