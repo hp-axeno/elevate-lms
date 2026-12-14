@@ -8,7 +8,7 @@ export type User = { id: string; name: string; role: string; avatarUrl?: string 
 export type ContentItem = {
   id: string; type: ContentType; title: string; description: string; status: ContentStatus;
   /** "12 chapters" or "20 questions". */
-  meta: string; updatedAt: string;
+  meta: string; updatedAt: string; createdAt: string; categories: string[];
 };
 
 export type Stage = { id: string; name: string; itemIds: string[] };
@@ -19,7 +19,7 @@ export type LearningPath = {
   stages: Stage[]; assigneeIds: string[]; dueDate: string | null;
   status: 'draft' | 'published';
   /** ISO date of the last edit. */
-  editedAt: string;
+  editedAt: string; createdAt: string;
   /** 0 to 1, or null when nobody has started. */
   completion: number | null; assignedCount: number;
 };
@@ -44,3 +44,15 @@ export function readTab(raw: string | null | undefined): LibraryTab {
 export function readLibraryView(raw: string | null | undefined): LibraryViewId {
   return LIBRARY_VIEWS.find((v) => v.id === raw)?.id ?? 'recents';
 }
+
+/** What a library card or row shows, for any kind of content. */
+export type LibraryEntry = {
+  id: string; kind: 'path' | ContentType; title: string; description: string; tags: string[];
+  createdAt: string; editedAt: string; assignedCount: number | null; completion: number | null; status: 'draft' | 'published';
+};
+export const SORT_OPTIONS = [{ id: 'created', label: 'Date created' }, { id: 'edited', label: 'Last edited' }, { id: 'title', label: 'Title (A to Z)' }] as const;
+export type SortKey = (typeof SORT_OPTIONS)[number]['id'];
+export const readSort = (raw: string | null | undefined): SortKey => SORT_OPTIONS.find((o) => o.id === raw)?.id ?? 'created';
+
+/** Which library tab shows which kind of content. Tabs with no entry have no content in the prototype. */
+export const TAB_KIND: Partial<Record<LibraryTab, LibraryEntry['kind']>> = { page: 'page', course: 'course', quiz: 'quiz', path: 'path' };

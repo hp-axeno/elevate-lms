@@ -2,7 +2,9 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Upload, Plus, Menu as MenuIcon, PanelLeftOpen, HelpCircle, Library } from 'lucide-react';
-import { Avatar, Empty, Modal, Tabs } from '@/components/ui';
+import { Avatar, Modal, Tabs, toast } from '@/components/ui';
+import { LibraryContent } from './library-content';
+import { NewContentModal } from './new-content-modal';
 import { LibrarySidebar } from './library-sidebar';
 import { LIBRARY_TABS, type LibraryTab, type LibraryViewId } from '@/lib/library/types';
 import { MOCK_USERS, WORKSPACE } from '@/lib/library/mocks';
@@ -17,6 +19,7 @@ export function LibraryShell({ tab, view }: { tab: LibraryTab; view: LibraryView
   const [menu, setMenu] = useState(false);     // phone: the side panel opens in a dialog
   const [help, setHelp] = useState(false);
   const [ai, setAi] = useState(false);
+  const [create, setCreate] = useState(false);
   useEffect(() => { try { setHidden(window.localStorage.getItem(COLLAPSED_KEY) === '1'); } catch { /* storage blocked: keep it shown */ } }, []);
   const setHiddenSaved = (h: boolean) => { setHidden(h); try { window.localStorage.setItem(COLLAPSED_KEY, h ? '1' : '0'); } catch { /* not saved, still works for this visit */ } };
   const hrefFor = (v: LibraryViewId) => hrefWith('/studio/library', { tab: tab === 'path' ? undefined : tab, view: v === 'recents' ? undefined : v });
@@ -37,17 +40,18 @@ export function LibraryShell({ tab, view }: { tab: LibraryTab; view: LibraryView
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn-outline btn-sm"><Upload className="h-4 w-4" />Upload</button>
-            <button type="button" className="btn-primary btn-sm"><Plus className="h-4 w-4" />New Content</button>
+            <button type="button" className="btn-primary btn-sm" onClick={() => setCreate(true)}><Plus className="h-4 w-4" />New Content</button>
           </div>
         </header>
         <div className="mt-4" aria-label="Content types">
           <Tabs tabs={LIBRARY_TABS.map((t) => ({ id: t.id, label: t.label }))} value={tab} onChange={(t) => router.push(tabHref(t))} />
         </div>
         <div className="mt-6">
-          <Empty icon={<Library className="h-8 w-8" />} title={`${LIBRARY_TABS.find((t) => t.id === tab)!.label} library`} text="The content list for this tab arrives in the next part of the prototype." />
+          <LibraryContent tab={tab} view={view} onNew={() => setCreate(true)} />
         </div>
       </div>
       <button type="button" onClick={() => setHelp(true)} aria-label="Help" className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-30 grid h-10 w-10 place-items-center rounded-full bg-ink text-bg shadow-lift hover:opacity-90"><HelpCircle className="h-5 w-5" /></button>
+      <NewContentModal open={create} onClose={() => setCreate(false)} onPick={(k) => { setCreate(false); toast.info(k === 'path' ? 'The Create Learning Path wizard arrives in the next part of the prototype.' : 'This content type is not part of the prototype yet.'); }} />
       <Modal open={menu} onClose={() => setMenu(false)} title="Library menu" size="sm">{sidebar}</Modal>
       <Modal open={help} onClose={() => setHelp(false)} title="Help" size="sm" footer={<button className="btn-primary" onClick={() => setHelp(false)}>Got it</button>}>
         <p className="text-sm text-muted">This is a design prototype with sample data. Nothing you do here is saved yet.</p>
