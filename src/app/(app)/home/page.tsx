@@ -34,29 +34,28 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     <div className="space-y-8">
       {denied && <p role="status" className="rounded-brand border border-warning/50 text-warning px-4 py-3 text-sm">You do not have access to that page. Ask an administrator if you need it.</p>}
       {/* hero */}
-      <section className="relative overflow-hidden rounded-brand bg-primary text-primary-fg p-6 md:p-10 animate-rise">
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full game-gradient opacity-50 blur-3xl" />
+      <section className="relative overflow-hidden card p-6 md:p-8 animate-rise">
         <div className="relative grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
           <div className="min-w-0">
-            <p className="eyebrow !text-primary-fg/60">{greeting}</p>
-            <h1 className="text-3xl md:text-4xl font-light caps mt-1">{first}</h1>
-            <p className="mt-3 text-primary-fg/75 max-w-xl text-sm md:text-base">
+            <p className="eyebrow">{greeting}</p>
+            <h1 className="text-2xl md:text-3xl font-semibold caps mt-1">{first}</h1>
+            <p className="mt-2 text-muted max-w-xl text-sm">
               {h.mandatory.length ? `You have ${h.mandatory.length} mandatory item${h.mandatory.length > 1 ? 's' : ''} to finish. ` : 'All mandatory training is complete. '}
               {h.continue.length ? 'Pick up where you left off, or try' : 'Try'} a challenge to climb the leaderboard.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {h.continue[0] ? <Link href={courseUrl({ id: h.continue[0].module_id, slug: h.continue[0].slug })} className="btn max-w-full bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Resume: {h.continue[0].title}</span></Link>
-                : h.mandatory[0] ? <Link href={courseUrl({ id: h.mandatory[0].item_id, slug: h.mandatory[0].slug })} className="btn max-w-full bg-primary-fg text-primary hover:opacity-90"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Start {h.mandatory[0].title}</span></Link>
-                : <Link href="/learn" className="btn bg-primary-fg text-primary">Explore learning</Link>}
-              <Link href="/compete" className="btn border border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10"><Swords className="h-4 w-4" />Challenge a colleague</Link>
+              {h.continue[0] ? <Link href={courseUrl({ id: h.continue[0].module_id, slug: h.continue[0].slug })} className="btn-primary max-w-full"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Resume: {h.continue[0].title}</span></Link>
+                : h.mandatory[0] ? <Link href={courseUrl({ id: h.mandatory[0].item_id, slug: h.mandatory[0].slug })} className="btn-primary max-w-full"><PlayCircle className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">Start {h.mandatory[0].title}</span></Link>
+                : <Link href="/learn" className="btn-primary">Explore learning</Link>}
+              <Link href="/compete" className="btn-outline"><Swords className="h-4 w-4" />Challenge a colleague</Link>
             </div>
           </div>
           <div className="grid grid-cols-4 md:grid-cols-2 gap-3 text-center">
             {[[Flame, s.profile.streak_days, 'day streak'], [Trophy, h.rank ? `#${h.rank}` : '—', 'this week'], [Sparkles, h.week_xp, 'XP this week'], [Award, h.badges, 'badges']].map(([I, v, l], i) => {
               const Icon = I as typeof Flame;
               return (
-                <div key={i} className="rounded-brand bg-primary-fg/10 backdrop-blur px-3 py-3 md:min-w-[110px] animate-pop" style={{ animationDelay: `${i * 80}ms` }}>
-                  <Icon className="h-4 w-4 mx-auto opacity-70" /><p className="text-xl md:text-2xl font-light mt-1">{v as React.ReactNode}</p><p className="text-[10px] uppercase tracking-wider opacity-60">{l as string}</p>
+                <div key={i} className="rounded-brand border border-line bg-surface px-3 py-3 md:min-w-[110px] animate-pop" style={{ animationDelay: `${i * 80}ms` }}>
+                  <Icon className="h-4 w-4 mx-auto text-accent" /><p className="text-xl md:text-2xl font-semibold mt-1">{v as React.ReactNode}</p><p className="text-[11px] text-muted">{l as string}</p>
                 </div>
               );
             })}

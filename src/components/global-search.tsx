@@ -12,7 +12,8 @@ const ICON: Record<string, typeof Search> = { course: BookOpen, catalogue: Layer
 const LABEL: Record<string, string> = { course: 'Courses', catalogue: 'Catalogues', path: 'Learning paths', session: 'Live sessions', competition: 'Competitions', job_aid: 'Job aids', person: 'People', Feature: 'Features', Setting: 'Settings', Configuration: 'Configuration', 'My account': 'My account' };
 
 /** Header search (Ctrl/⌘+K) across content, people, features, settings and configuration — results respect the viewer's access. */
-export function GlobalSearch({ perms }: { perms: string[] }) {
+/** `compact`: only the search icon is shown (used by the slim top bar after scrolling); Ctrl K and the dialog work the same. */
+export function GlobalSearch({ perms, compact = false }: { perms: string[]; compact?: boolean }) {
   const router = useRouter(); const [open, setOpen] = useState(false); const [q, setQ] = useState(''); const [hits, setHits] = useState<Hit[]>([]); const [busy, setBusy] = useState(false); const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null); const permSet = useMemo(() => new Set(perms), [perms]);
   useEffect(() => {
@@ -42,9 +43,9 @@ export function GlobalSearch({ perms }: { perms: string[] }) {
   };
   let idx = -1;
   return (<>
-    <button onClick={() => setOpen(true)} className="hidden lg:flex items-center gap-2 h-9 px-3 rounded-brand border border-line bg-bg text-sm text-muted hover:text-ink w-64 lg:w-80" aria-label="Search">
-      <Search className="h-4 w-4 shrink-0" /><span className="flex-1 text-left truncate">Search courses, people, settings…</span><kbd className="text-[10px] border border-line rounded px-1.5 py-0.5">Ctrl K</kbd></button>
-    <button onClick={() => setOpen(true)} className="btn-ghost btn-sm lg:hidden" aria-label="Search"><Search className="h-5 w-5" /></button>
+    <button onClick={() => setOpen(true)} className={cn('items-center gap-2 h-8 px-3 rounded-[10px] border border-line bg-bg text-sm normal-case tracking-normal text-muted hover:text-ink w-64 lg:w-80', compact ? 'hidden' : 'hidden lg:flex')} aria-label="Search">
+      <Search className="h-4 w-4 shrink-0" /><span className="flex-1 text-left truncate">Search or jump to…</span><kbd className="text-[10px] border border-line rounded px-1.5 py-0.5">Ctrl K</kbd></button>
+    <button onClick={() => setOpen(true)} className={cn('btn-ghost btn-sm', !compact && 'lg:hidden')} aria-label="Search"><Search className="h-5 w-5" /></button>
     {open && createPortal(
       <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
         <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
