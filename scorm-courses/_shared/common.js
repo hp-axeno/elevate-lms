@@ -30,5 +30,46 @@ var Course = (function () {
   /** Make sure the LMS hears about a closing window. */
   function onExit() { window.addEventListener('beforeunload', Scorm.finish); window.addEventListener('pagehide', Scorm.finish); }
 
-  return { esc: esc, $: $, $$: $$, say: say, focus: focus, load: load, save: save, previewBanner: previewBanner, ring: ring, ready: ready, onExit: onExit, reduce: reduce };
+
+  /** The top bar and the opening of the main area. Pair with the closing "</div>" that ends .wrap. */
+  function head(title, step) {
+    return '<header class="top"><h1>' + esc(title) + '</h1><p class="step">' + esc(step) + '</p></header><div class="wrap" id="main">' + previewBanner();
+  }
+  /** The result card. o = { pct, ok, pass, line, message, extra, retry, connected }. Bind #again yourself. */
+  function result(o) {
+    return '<div class="card end"><div class="endtop">' + ring(o.pct, o.ok) + '<div><h2 id="h">' + esc(o.ok ? 'You passed' : 'Not passed yet') + '</h2><p>' + esc(o.line) + '</p><p>' + esc(o.message) + '</p></div></div>'
+      + (o.extra || '') + '<button class="btn ghost" id="again">' + esc(o.retry) + '</button>'
+      + (o.connected ? '<p class="note">Your result has been recorded. You can close this window.</p>' : '') + '</div>';
+  }
+  /** A multiple-choice question with instant feedback.
+      q = { prompt, options: [..], correct: index, explain }. o = { onAnswer(ok, index), next: 'Continue', onNext() }. */
+  function question(el, q, o) {
+    var h = '<div class="q"><p class="qp" id="qp">' + esc(q.prompt) + '</p><div class="opts" role="group" aria-labelledby="qp">';
+    for (var n = 0; n < q.options.length; n++) h += '<button type="button" class="opt" data-i="' + n + '"><span class="k" aria-hidden="true">' + 'ABCDEF'.charAt(n) + '</span><span>' + esc(q.options[n]) + '</span></button>';
+    el.innerHTML = h + '</div><div class="qfb" id="qfb"></div></div>';
+    var bs = $$('.opt', el), answered = false;
+    bs.forEach(function (b) {
+      b.onclick = function () {
+        if (answered) return; answered = true;
+        var i = +b.getAttribute('data-i'), ok = i === q.correct;
+        bs.forEach(function (x, k) { x.disabled = true; if (k === q.correct) { x.className += ' right'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Correct answer</span>'); } else if (k === i) { x.className += ' wrong'; x.insertAdjacentHTML('beforeend', '<span class="sr"> Your answer, not correct</span>'); } });
+        var fb = $('#qfb', el);
+        fb.className = 'qfb show ' + (ok ? 'ok' : 'no');
+        fb.innerHTML = '<p><strong>' + (ok ? 'Correct.' : 'Not quite.') + '</strong> ' + esc(q.explain || '') + '</p>' + (o.next ? '<button type="button" class="btn" id="qnext">' + esc(o.next) + '</button>' : '');
+        say((ok ? 'Correct. ' : 'Not quite. ') + (q.explain || ''));
+        if (o.onAnswer) o.onAnswer(ok, i);
+        var nx = $('#qnext', el); if (nx) { nx.onclick = function () { if (o.onNext) o.onNext(); }; focus(fb); }
+      };
+    });
+    return { options: bs };
+  }
+  /** A countdown. Returns { stop, add(seconds), left() }. */
+  function timer(seconds, onTick, onEnd) {
+    var end = Date.now() + seconds * 1000, id = 0, done = false;
+    function tick() { var l = Math.max(0, Math.ceil((end - Date.now()) / 1000)); if (onTick) onTick(l); if (l <= 0 && !done) { done = true; clearInterval(id); if (onEnd) onEnd(); } }
+    id = setInterval(tick, 250); tick();
+    return { stop: function () { done = true; clearInterval(id); }, add: function (s) { end += s * 1000; }, left: function () { return Math.max(0, Math.ceil((end - Date.now()) / 1000)); } };
+  }
+
+  return { head: head, result: result, question: question, timer: timer, esc: esc, $: $, $$: $$, say: say, focus: focus, load: load, save: save, previewBanner: previewBanner, ring: ring, ready: ready, onExit: onExit, reduce: reduce };
 })();
