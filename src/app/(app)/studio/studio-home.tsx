@@ -7,6 +7,9 @@ import { ScormImport } from '@/components/scorm-import';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Field, Modal, StatusPill, Tabs, toast, Select } from '@/components/ui';
 import { relTime } from '@/lib/utils';
+import { CourseCard, CoverChip } from '@/components/course-card';
+import { FilterChips, useListView, ViewToggle } from '@/components/list-controls';
+import { activeChips } from '@/lib/list-view';
 
 type M = { id: string; title: string; status: string; topic: string | null; source: string; updated_at: string; module_type: string; module_versions: { count: number }[] };
 type C = { id: string; code: string | null; title: string; description: string; status: string; catalogue_modules: { module_id: string; position: number }[] };
@@ -15,7 +18,7 @@ type P = { id: string; code: string | null; title: string; description: string; 
 export function StudioHome({ modules, catalogues, paths, me, canAi }: { modules: M[]; catalogues: C[]; paths: P[]; me: { id: string; orgId: string }; canAi: boolean }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [tab, setTab] = useState<'modules' | 'catalogues' | 'paths'>('modules');
-  const [q, setQ] = useState(''); const [status, setStatus] = useState('');
+  const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [view, setView] = useListView();
   const [newOpen, setNewOpen] = useState(false); const [title, setTitle] = useState('');
   const [edit, setEdit] = useState<{ kind: 'catalogue' | 'path'; title: string; code: string; description: string } | null>(null);
   const [scormOpen, setScormOpen] = useState(useSearchParams().get('import') === 'scorm');
@@ -52,11 +55,22 @@ export function StudioHome({ modules, catalogues, paths, me, canAi }: { modules:
         <>
           <div className="flex gap-2"><div className="relative flex-1"><Search className="h-4 w-4 absolute left-3 top-3 text-muted" /><input className="input pl-9" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} /></div>
             <Select className="input w-44" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>{['draft', 'in_review', 'published', 'archived'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</Select></div>
-          <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>Course</th><th>Status</th><th>Source</th><th>Versions</th><th>Updated</th></tr></thead>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 min-w-0"><p className="text-sm text-muted">{list.length} course{list.length === 1 ? '' : 's'}</p>
+              <FilterChips chips={activeChips({ status: status.replace('_', ' '), search: q }, { status: 'Status', search: 'Search' }).map((c) => ({ ...c, onRemove: () => (c.key === 'status' ? setStatus('') : setQ('')) }))} onReset={() => { setQ(''); setStatus(''); }} /></div>
+            <ViewToggle value={view} onChange={setView} />
+          </div>
+          {view === 'grid' && (!list.length
+            ? <div className="card p-8 text-center text-sm text-muted">No courses match.</div>
+            : <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{list.map((m, i) => (
+                <CourseCard key={m.id} href={`/studio/modules/${m.id}`} title={m.title} topic={m.topic} kicker={m.topic ?? m.module_type.replace('_', ' ')} delay={Math.min(i, 8) * 30}
+                  badges={<><CoverChip>{m.status.replace('_', ' ')}</CoverChip>{m.source === 'ai' && <CoverChip>AI</CoverChip>}</>}
+                  meta={<>Edited {relTime(m.updated_at)} · v{m.module_versions[0]?.count ?? 0}</>} />))}</div>)}
+          {view === 'list' && <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>Course</th><th>Status</th><th>Source</th><th>Versions</th><th>Updated</th></tr></thead>
             <tbody>{list.map((m) => (
               <tr key={m.id} className="cursor-pointer" onClick={() => router.push(`/studio/modules/${m.id}`)}><td><p className="font-medium">{m.title}</p><p className="text-xs text-muted">{m.topic} · {m.module_type.replace('_', ' ')}</p></td>
                 <td><StatusPill status={m.status} /></td><td>{m.source === 'ai' ? <span className="chip bg-accent/10 text-accent"><Sparkles className="h-3 w-3" />AI</span> : m.source === 'scorm_import' ? <span className="chip bg-ink/5"><FileArchive className="h-3 w-3" />SCORM</span> : <span className="text-xs text-muted">Manual</span>}</td>
-                <td>{m.module_versions[0]?.count ?? 0}</td><td className="text-xs text-muted">{relTime(m.updated_at)}</td></tr>))}</tbody></table></div>
+                <td>{m.module_versions[0]?.count ?? 0}</td><td className="text-xs text-muted">{relTime(m.updated_at)}</td></tr>))}</tbody></table></div>}
         </>
       )}
       {tab === 'catalogues' && <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{catalogues.map((c) => (

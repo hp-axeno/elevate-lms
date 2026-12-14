@@ -114,13 +114,16 @@ function pageCard(c: Partial<ColorTokens>, base: ColorTokens, dark: boolean) {
   return `--c-page:${hexToRgb(page).join(' ')};--c-card:${hexToRgb(card).join(' ')};`;
 }
 
+/** Wide letter spacing belongs to capitals. In sentence case the spacing is tightened and small labels are a touch larger so they stay readable. */
+function caseVars(upper: boolean) { return upper ? '--caps-tracking:.14em;--head-tracking:.04em;--eyebrow-tracking:.18em;--eyebrow-size:11px;' : '--caps-tracking:0em;--head-tracking:-.005em;--eyebrow-tracking:.01em;--eyebrow-size:12.5px;'; }
+
 export function brandingCss(b: Branding): string {
   const vars = (c: Partial<ColorTokens>) => Object.entries(c).filter(([, v]) => v && isHex(v))
     .map(([k, v]) => `--c-${k}:${hexToRgb(v as string).join(' ')};`).join('');
   const inkVar = (c: Partial<ColorTokens>, base: ColorTokens) => { const w = c.warning ?? base.warning; const p = c['surface-alt'] ?? base['surface-alt']; return `--c-warning-ink:${hexToRgb(warningInk(w, p)).join(' ')};`; };
   const motionScale = b.motion === 'none' ? 0 : b.motion === 'subtle' ? 0.6 : 1;
   const r = Number(b.radius_px) || 0;
-  const root = `:root{${vars(b.colors)}${pageCard(b.colors, JLR_LIGHT, false)}${inkVar(b.colors, JLR_LIGHT)}--font-heading:${sanitizeFont(b.font_heading)};--font-body:${sanitizeFont(b.font_body)};--radius:${r}px;${radiusVars(r)}--motion:${motionScale};--heading-case:${b.heading_case === 'uppercase' ? 'uppercase' : 'none'};}`;
+  const root = `:root{${vars(b.colors)}${pageCard(b.colors, JLR_LIGHT, false)}${inkVar(b.colors, JLR_LIGHT)}--font-heading:${sanitizeFont(b.font_heading)};--font-body:${sanitizeFont(b.font_body)};--radius:${r}px;${radiusVars(r)}--motion:${motionScale};--heading-case:${b.heading_case === 'uppercase' ? 'uppercase' : 'none'};${caseVars(b.heading_case === 'uppercase')}}`;
   const dark = `.dark{${vars(b.dark_colors)}${pageCard(b.dark_colors, JLR_DARK, true)}${inkVar(b.dark_colors, JLR_DARK)}}`;
   const custom = b.custom_css ? b.custom_css.replace(/<\/?style/gi, '') : '';
   return root + dark + custom;
