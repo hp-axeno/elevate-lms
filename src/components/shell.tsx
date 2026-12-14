@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { LayoutGroup, MotionConfig, motion } from 'framer-motion';
 import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X, ChevronRight, ChevronLeft } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { cn, relTime } from '@/lib/utils';
@@ -12,7 +13,7 @@ import { XP_CHANGED_EVENT, parseProfileStats } from '@/lib/explainer/reward';
 
 const ICONS = { home: Home, compass: Compass, trophy: Trophy, calendar: Calendar, user: User, users: Users, chart: BarChart3, layers: Layers, sparkles: Sparkles, check: CheckSquare, settings: Settings, flag: Flag };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
-const SIDEBAR_KEY = 'elevate.sidebarWide';
+const SIDEBAR_KEY = 'elevate.dockOpen';
 type Me = { id: string; name: string; avatar: string | null; xp: number; level: number; streak: number; title: string };
 type Notif = { id: string; title: string; body: string; link: string | null; read_at: string | null; created_at: string; kind: string };
 
@@ -23,9 +24,9 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   const [drawer, setDrawer] = useState(false);
   const [items, setItems] = useState<Notif[]>([]);
   const [offline, setOffline] = useState(false);
-  // Desktop sidebar: the labelled panel is open by default; the "<" button folds it to icons only. The choice is remembered on the device.
-  const [wide, setWide] = useState(true);
-  useEffect(() => { try { setWide(window.localStorage.getItem(SIDEBAR_KEY) !== '0'); } catch { /* storage blocked: stay on the open panel */ } }, []);
+  // Desktop dock: icons only by default; the button at the bottom opens it with names. The choice is remembered on the device.
+  const [wide, setWide] = useState(false);
+  useEffect(() => { try { setWide(window.localStorage.getItem(SIDEBAR_KEY) === '1'); } catch { /* storage blocked: stay on icons only */ } }, []);
   const toggleWide = () => setWide((w) => { const n = !w; try { window.localStorage.setItem(SIDEBAR_KEY, n ? '1' : '0'); } catch { /* not saved, still works for this visit */ } return n; });
   // Small label next to an icon while the sidebar is icons only (fixed, so the scrolling list cannot clip it).
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
@@ -43,6 +44,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
   const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
+  const pageTitle = nav.find((n) => n.href === best)?.label ?? '';
   const aiHref = nav.find((n) => n.icon === 'sparkles')?.href;
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   /** `rail`: the desktop sidebar. `narrow` = icons only (names show in a small label on hover or focus); otherwise icons with names. */
   const sideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean } = {}) => (
-    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2 py-3 space-y-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
+    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2 py-2 space-y-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
       {groups.map((g, gi) => (
         <div key={g}>
           {narrow ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-line" />) : <p className="eyebrow px-3 mb-2">{g}</p>}
@@ -100,9 +102,10 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             return (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} aria-label={narrow ? n.label : undefined}
                 onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? focusTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
-                className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-ink/[.07] text-ink font-medium' : 'text-ink/70 hover:bg-ink/5 hover:text-ink')}>
-                <I className={cn('shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
-                {!narrow && <span className="truncate">{n.label}</span>}
+                className={cn('relative flex items-center gap-3 rounded-brand transition', rail ? 'h-10 px-[11px] mb-1 text-[13px] hover:scale-[1.04] motion-reduce:hover:scale-100' : 'px-3 py-2 text-sm', active(n.href) ? (rail ? 'text-white font-medium' : 'bg-ink/[.07] text-ink font-medium') : 'text-ink/70 hover:bg-ink/5 hover:text-ink')}>
+                {rail && active(n.href) && <motion.span layoutId="dock-active" aria-hidden className="absolute inset-0 rounded-brand bg-accent shadow-[0_6px_14px_-4px_rgb(var(--c-accent)/.5)]" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+                <I className={cn('relative shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
+                {!narrow && <span className="relative truncate">{n.label}</span>}
               </Link>
             );
           })}
@@ -112,11 +115,12 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   );
 
   return (
-    <div className="min-h-screen flex">
-      {/* Desktop sidebar: icons only (64px) by default; the button at the bottom opens the labelled panel (240px) and pushes the page over. */}
-      <aside className={cn('hidden lg:flex shrink-0 sticky top-0 h-screen flex-col border-r border-line bg-surface transition-[width] duration-200', wide ? 'w-56' : 'w-14')}>
-        <div className={cn('h-16 flex items-center border-b border-line shrink-0', wide ? 'px-6' : 'justify-center')}>
-          {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen">
+      {/* Desktop dock: a floating rounded rail, icons only by default; the button at the bottom opens it with names and moves the page over. */}
+      <aside className={cn('hidden lg:flex fixed z-40 left-3.5 top-3.5 bottom-3.5 flex-col overflow-hidden rounded-[18px] border border-line bg-card shadow-[0_10px_30px_-12px_rgb(0_0_0/.18)] transition-[width] duration-200 motion-reduce:transition-none', wide ? 'w-56' : 'w-[58px]')}>
+        <div className={cn('h-14 flex items-center shrink-0', wide ? 'px-4' : 'justify-center')}>
+          {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-9 w-9 place-items-center rounded-[11px] bg-accent text-accent-fg font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
         </div>
         {sideNav({ rail: true, narrow: !wide })}
         {wide && aiHref && (
@@ -145,11 +149,12 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="min-h-16 sticky top-0 z-40 bg-card/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className={cn('min-w-0 flex flex-col min-h-screen transition-[padding] duration-200 motion-reduce:transition-none', wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]')}>
+        <header className="min-h-11 sticky top-3 z-30 mx-3 mt-3 lg:mx-4 lg:mt-3.5 rounded-[14px] bg-card/90 backdrop-blur border border-line shadow-[0_10px_30px_-14px_rgb(0_0_0/.15)] flex items-center justify-between px-3 md:px-4" style={{ marginTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <div className="lg:hidden"><Logo /></div>
+            {pageTitle && <h2 className="hidden lg:block text-[15px] font-semibold normal-case tracking-normal pr-3">{pageTitle}</h2>}
             <GlobalSearch perms={perms} />
           </div>
           <div className="flex items-center gap-2 md:gap-4">
@@ -173,7 +178,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           {/* Outside the header on purpose: the header blurs what is behind it, which would trap a full-screen child inside it. */}
           <div className="fixed inset-0 z-[90] bg-black/30 md:z-40 md:bg-transparent" onClick={() => setOpen(false)} aria-hidden="true" />
           <div role="dialog" aria-modal="true" aria-label="Notifications"
-            className="fixed inset-0 z-[91] flex flex-col bg-card animate-rise md:inset-auto md:right-8 md:top-[4.25rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
+            className="fixed inset-0 z-[91] flex flex-col bg-card animate-rise md:inset-auto md:right-4 md:top-[4rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line shrink-0">
               <p className="font-medium text-sm">Notifications</p>
@@ -212,5 +217,6 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
         })}
       </nav>
     </div>
+    </MotionConfig>
   );
 }

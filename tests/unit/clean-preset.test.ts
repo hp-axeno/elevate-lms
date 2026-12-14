@@ -34,8 +34,8 @@ describe('Clean preset', () => {
 
 describe('Clean layout (D2 to D4)', () => {
   const shell = readFileSync('src/components/shell.tsx', 'utf8');
-  it('the side panel is light grey, opens by default and has a "Get AI help" card only when the person can use the AI builder', () => {
-    expect(shell).toContain('bg-surface');
+  it('the dock is a floating card and has a "Get AI help" card only when the person can use the AI builder', () => {
+    expect(shell).toContain('rounded-[18px] border border-line bg-card');
     expect(shell).toContain("nav.find((n) => n.icon === 'sparkles')");
     expect(shell).toContain('Get AI help');
   });
@@ -43,5 +43,24 @@ describe('Clean layout (D2 to D4)', () => {
     const home = readFileSync('src/app/(app)/home/page.tsx', 'utf8');
     expect(home).not.toContain('bg-primary text-primary-fg p-6');
     expect(home).toContain('btn-primary');
+  });
+});
+
+describe('Floating dock', () => {
+  const shell = readFileSync('src/components/shell.tsx', 'utf8');
+  it('the active item is a bubble that slides between icons, and motion follows the "reduce motion" setting', () => {
+    expect(shell).toContain('layoutId="dock-active"');
+    expect(shell).toContain('<MotionConfig reducedMotion="user">');
+    expect(shell).toContain('motion-reduce:hover:scale-100');
+  });
+  it('the top bar floats, is 44px tall, and shows the page title; the page moves over when the dock opens', () => {
+    expect(shell).toContain('min-h-11 sticky top-3');
+    expect(shell).toContain("wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]'");
+    expect(shell).toContain('{pageTitle &&');
+  });
+  it('the search box uses normal case and a short prompt', () => {
+    const s = readFileSync('src/components/global-search.tsx', 'utf8');
+    expect(s).toContain('normal-case tracking-normal');
+    expect(s).toContain('Search or jump to…');
   });
 });

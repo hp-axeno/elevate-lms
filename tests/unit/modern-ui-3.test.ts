@@ -5,10 +5,11 @@ const src = (f: string) => readFileSync(f, 'utf8');
 
 describe('desktop sidebar', () => {
   const f = src('src/components/shell.tsx');
-  it('opens as a labelled panel (224px) by default, folds to icons (56px) with the button, and does not open on hover', () => {
-    expect(f).toContain("wide ? 'w-56' : 'w-14'");
-    expect(f).toContain("useState(true)");
-    expect(f).toContain("getItem(SIDEBAR_KEY) !== '0'");
+  it('is a floating icon dock (58px) by default, opens to 224px with the button, and does not open on hover', () => {
+    expect(f).toContain("wide ? 'w-56' : 'w-[58px]'");
+    expect(f).toContain('fixed z-40 left-3.5 top-3.5 bottom-3.5');
+    expect(f).toContain("useState(false)");
+    expect(f).toContain("getItem(SIDEBAR_KEY) === '1'");
     expect(f).not.toContain('hover:w-56');
     expect(f).not.toContain('group-hover/rail');
   });
@@ -41,7 +42,7 @@ describe('sidebar size and scrollbar', () => {
   });
   it('uses smaller icons and 13px text there', () => {
     expect(f).toContain('h-[18px] w-[18px]');
-    expect(f).toContain('h-9 px-3 mb-0.5 text-[13px]');
+    expect(f).toContain('h-10 px-[11px] mb-1 text-[13px]');
   });
 });
 
