@@ -49,7 +49,9 @@ export async function buildCourse(slug: string): Promise<BuiltCourse> {
   if (meta.slug !== slug) throw new Error(`${slug}: content.json says slug "${meta.slug}"`);
   const zip = new JSZip();
   const tpl = readFileSync(join(SHARED, 'index.template.html'), 'utf8');
-  zip.file('index.html', tpl.replace(/\{\{title\}\}/g, escHtml(meta.title)).replace(/\{\{lang\}\}/g, escHtml(meta.language)));
+  // A course may ship its own scene.js (course 10 does); it loads before course.js.
+  const html = tpl.replace(/\{\{title\}\}/g, escHtml(meta.title)).replace(/\{\{lang\}\}/g, escHtml(meta.language));
+  zip.file('index.html', existsSync(join(dir, 'scene.js')) ? html.replace('<script src="course.js">', '<script src="scene.js"></script>\n<script src="course.js">') : html);
   zip.file('content.js', `window.CONTENT = ${safeJson(content)};\n`);
   for (const f of walk(dir)) if (f !== 'content.json') zip.file(f, readFileSync(join(dir, f)));
   for (const f of ['scorm-api.js', 'common.js', 'ui.css']) zip.file(`lib/${f}`, readFileSync(join(SHARED, f)));
