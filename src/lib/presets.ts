@@ -19,3 +19,15 @@ export const MODERN_PRESET: Pick<Branding, 'colors' | 'dark_colors' | 'font_head
   colors: MODERN_LIGHT, dark_colors: MODERN_DARK, font_heading: INTER, font_body: INTER,
   font_css_url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', heading_case: 'none', radius_px: 10,
 };
+
+/** "Clean": a white page with thin light-grey lines, small neutral type and one indigo accent. Pairs with the Clean mock-ups. Light and dark both meet WCAG 2.1 AA (checked in tests). */
+export const CLEAN_LIGHT: ColorTokens = {
+  primary: '#4F46E5', 'primary-fg': '#FFFFFF', accent: '#4F46E5', 'accent-fg': '#FFFFFF',
+  bg: '#FFFFFF', surface: '#FAFAFA', 'surface-alt': '#F4F4F5', text: '#18181B', muted: '#52525B', border: '#E4E4E7',
+  success: '#1B7F50', warning: '#B7791F', danger: '#C53030', info: '#2563EB',
+  gold: '#D9A520', silver: '#9EA1A5', bronze: '#B0763C', 'game-1': '#4F46E5', 'game-2': '#8B7CF6',
+};
+export const CLEAN_PRESET: typeof MODERN_PRESET = {
+  colors: CLEAN_LIGHT, dark_colors: MODERN_DARK, font_heading: INTER, font_body: INTER,
+  font_css_url: MODERN_PRESET.font_css_url, heading_case: 'none', radius_px: 8,
+};
