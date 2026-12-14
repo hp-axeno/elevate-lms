@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { coverFor, type CoverShape } from '@/lib/cover';
 import { cn } from '@/lib/utils';
@@ -28,8 +29,8 @@ export function ProgressRing({ value, size = 28 }: { value: number; size?: numbe
 }
 
 /** A course, path or catalogue card with a generated cover. Chips go over the cover in white so they stay readable on any brand colour. */
-export function CourseCard({ href, title, topic, kicker, description, meta, icon, badges, progress, className, delay }: {
-  href: string; title: string; topic?: string | null; kicker?: string; description?: string | null; meta?: ReactNode; icon?: ReactNode; badges?: ReactNode; progress?: number; className?: string; delay?: number;
+export function CourseCard({ href, title, topic, kicker, description, meta, icon, badges, tags, progress, className, delay }: {
+  href: string; title: string; topic?: string | null; kicker?: string; description?: string | null; meta?: ReactNode; icon?: ReactNode; badges?: ReactNode; tags?: string[]; progress?: number; className?: string; delay?: number;
 }) {
   const cover = coverFor(title, topic);
   return (
@@ -43,9 +44,11 @@ export function CourseCard({ href, title, topic, kicker, description, meta, icon
         {kicker && <p className="eyebrow">{kicker}</p>}
         <p className="font-medium text-[17px] leading-snug line-clamp-2 break-words">{title}</p>
         {description && <p className="text-sm text-muted line-clamp-2">{description}</p>}
+        {tags && tags.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Tags">{tags.slice(0, 3).map((t) => <li key={t} className="rounded-full bg-ink/5 px-2.5 py-0.5 text-xs text-ink/80">{t}</li>)}</ul>}
         <div className="mt-auto pt-2 min-h-9 flex items-center justify-between gap-3 text-xs text-muted">
           <span className="flex items-center gap-1.5 min-w-0">{meta}</span>
           {progress !== undefined && <span className="flex items-center gap-1.5 text-ink"><ProgressRing value={progress} />{Math.round(progress * 100)}%</span>}
+          <span aria-hidden className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white"><ArrowRight className="h-4 w-4" /></span>
         </div>
       </div>
     </Link>

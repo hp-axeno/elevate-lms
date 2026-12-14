@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X } from 'lucide-react';
+import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X, ChevronRight, ChevronLeft } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { cn, relTime } from '@/lib/utils';
 import { Avatar } from './ui';
@@ -12,6 +12,7 @@ import { XP_CHANGED_EVENT, parseProfileStats } from '@/lib/explainer/reward';
 
 const ICONS = { home: Home, compass: Compass, trophy: Trophy, calendar: Calendar, user: User, users: Users, chart: BarChart3, layers: Layers, sparkles: Sparkles, check: CheckSquare, settings: Settings, flag: Flag };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
+const SIDEBAR_KEY = 'elevate.sidebarWide';
 type Me = { id: string; name: string; avatar: string | null; xp: number; level: number; streak: number; title: string };
 type Notif = { id: string; title: string; body: string; link: string | null; read_at: string | null; created_at: string; kind: string };
 
@@ -22,6 +23,15 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   const [drawer, setDrawer] = useState(false);
   const [items, setItems] = useState<Notif[]>([]);
   const [offline, setOffline] = useState(false);
+  // Desktop sidebar: icons only by default; the ">" button opens the labelled panel. The choice is remembered on the device.
+  const [wide, setWide] = useState(false);
+  useEffect(() => { try { setWide(window.localStorage.getItem(SIDEBAR_KEY) === '1'); } catch { /* storage blocked: stay on icons only */ } }, []);
+  const toggleWide = () => setWide((w) => { const n = !w; try { window.localStorage.setItem(SIDEBAR_KEY, n ? '1' : '0'); } catch { /* not saved, still works for this visit */ } return n; });
+  // Small label next to an icon while the sidebar is icons only (fixed, so the scrolling list cannot clip it).
+  const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
+  // Called as a plain function below (not mounted as a component) so a label change never rebuilds the links and swallows a click.
+  const focusTip = (label: string) => (e: React.FocusEvent<HTMLElement>) => { if (e.currentTarget.matches(':focus-visible')) showTip(label)(e); };
+  const showTip = (label: string) => (e: React.SyntheticEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ label, top: r.top + r.height / 2 }); };
   useEffect(() => {
     const on = () => setOffline(false); const off = () => setOffline(true);
     window.addEventListener('online', on); window.addEventListener('offline', off);
@@ -78,17 +88,20 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
     </Link>
   );
 
-  const SideNav = () => (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="Main">
-      {groups.map((g) => (
+  /** `rail`: the desktop sidebar. `narrow` = icons only (names show in a small label on hover or focus); otherwise icons with names. */
+  const sideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean } = {}) => (
+    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2.5 py-3 space-y-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
+      {groups.map((g, gi) => (
         <div key={g}>
-          <p className="eyebrow px-3 mb-2">{g}</p>
+          {narrow ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-line" />) : <p className="eyebrow px-3 mb-2">{g}</p>}
           {nav.filter((n) => n.group === g).map((n) => {
             const I = ICONS[n.icon];
             return (
-              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
-                className={cn('flex items-center gap-3 px-3 py-2 rounded-brand text-sm transition', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
-                <I className="h-4 w-4" />{n.label}
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} aria-label={narrow ? n.label : undefined}
+                onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? focusTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
+                className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
+                <I className={cn('shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
+                {!narrow && <span className="truncate">{n.label}</span>}
               </Link>
             );
           })}
@@ -99,20 +112,27 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-card sticky top-0 h-screen">
-        <div className="h-16 flex items-center px-6 border-b border-line"><Logo /></div>
-        <SideNav />
-        <div className="p-3 border-t border-line">
-          <button onClick={signOut} className="btn-ghost w-full justify-start text-muted"><LogOut className="h-4 w-4" />Sign out</button>
+      {/* Desktop sidebar: icons only (64px) by default; the button at the bottom opens the labelled panel (240px) and pushes the page over. */}
+      <aside className={cn('hidden lg:flex shrink-0 sticky top-0 h-screen flex-col border-r border-line bg-card transition-[width] duration-200', wide ? 'w-60' : 'w-16')}>
+        <div className={cn('h-16 flex items-center border-b border-line shrink-0', wide ? 'px-6' : 'justify-center')}>
+          {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
+        </div>
+        {sideNav({ rail: true, narrow: !wide })}
+        <div className="p-2 border-t border-line space-y-0.5 shrink-0">
+          <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : focusTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
+            className="flex h-9 w-full items-center gap-3 rounded-brand px-3 text-[13px] text-muted hover:bg-ink/5 transition"><LogOut className="h-[18px] w-[18px] shrink-0" />{wide && 'Sign out'}</button>
+          <button onClick={toggleWide} aria-expanded={wide} aria-label={wide ? 'Collapse sidebar' : 'Expand sidebar'} onMouseEnter={wide ? undefined : showTip('Expand sidebar')} onMouseLeave={() => setTip(null)}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:bg-ink/5 hover:text-ink transition">{wide ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
         </div>
       </aside>
+      {tip && !wide && <span role="presentation" className="hidden lg:block fixed z-[60] left-[68px] -translate-y-1/2 rounded-brand bg-ink text-bg px-2.5 py-1 text-[11.5px] whitespace-nowrap shadow-lift pointer-events-none" style={{ top: tip.top }}>{tip.label}</span>}
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-72 bg-card flex flex-col animate-rise" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="h-16 flex items-center justify-between px-5 border-b border-line"><Logo /><button className="btn-ghost btn-sm" onClick={() => setDrawer(false)} aria-label="Close menu"><X className="h-4 w-4" /></button></div>
-            <SideNav />
+            {sideNav()}
             <div className="p-3 border-t border-line"><button onClick={signOut} className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" />Sign out</button></div>
           </aside>
         </div>

@@ -1,0 +1,69 @@
+/** PR A3: the desktop icon rail (opens on hover or keyboard focus) and the richer course cards. */
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+const src = (f: string) => readFileSync(f, 'utf8');
+
+describe('desktop sidebar', () => {
+  const f = src('src/components/shell.tsx');
+  it('is icons only (64px) by default and does not open on hover', () => {
+    expect(f).toContain("wide ? 'w-60' : 'w-16'");
+    expect(f).not.toContain('hover:w-60');
+    expect(f).not.toContain('group-hover/rail');
+  });
+  it('has a ">" button at the bottom that opens and closes the panel, with expanded state and a name', () => {
+    expect(f).toContain('ChevronRight');
+    expect(f).toContain('aria-expanded={wide}');
+    expect(f).toContain("'Collapse sidebar' : 'Expand sidebar'");
+  });
+  it('remembers the choice and copes with blocked storage', () => {
+    expect(f).toMatch(/try \{ setWide\(window\.localStorage\.getItem\(SIDEBAR_KEY\)/);
+    expect(f).toMatch(/catch \{ \/\* storage blocked/);
+  });
+  it('icons-only items are named for screen readers and show a small label instead of the browser tooltip', () => {
+    expect(f).toContain("aria-label={narrow ? n.label : undefined}");
+    expect(f).not.toContain('title={rail');
+    expect(f).toContain('fixed z-[60] left-[68px]');
+  });
+  it('keeps the current-page mark, and the phone drawer and bottom bar remain', () => {
+    expect(f).toContain("aria-current={active(n.href) ? 'page' : undefined}");
+    expect(f).toContain('lg:hidden fixed bottom-0');
+    expect(f).toContain('{sideNav()}');
+  });
+});
+
+describe('sidebar size and scrollbar', () => {
+  const f = src('src/components/shell.tsx');
+  it('hides the scrollbar in the desktop sidebar but still scrolls', () => {
+    expect(f).toContain('[scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
+    expect(f).toContain('overflow-y-auto');
+  });
+  it('uses smaller icons and 13px text there', () => {
+    expect(f).toContain('h-[18px] w-[18px]');
+    expect(f).toContain('h-9 px-3 mb-0.5 text-[13px]');
+  });
+});
+
+describe('sidebar clicks', () => {
+  const f = src('src/components/shell.tsx');
+  it('the link list is called as a function, not mounted as a component, so a hover label cannot rebuild it and swallow a click', () => {
+    expect(f).toContain('const sideNav =');
+    expect(f).toContain('{sideNav({ rail: true, narrow: !wide })}');
+    expect(f).toContain('{sideNav()}');
+    expect(f).not.toMatch(/<SideNav\b/);
+  });
+  it('the keyboard label only shows for keyboard focus, not on mouse press', () => {
+    expect(f).toContain(":focus-visible");
+    expect(f).toContain('onFocus={narrow ? focusTip(n.label) : undefined}');
+  });
+});
+
+describe('course cards', () => {
+  const f = src('src/components/course-card.tsx');
+  it('show tag pills (at most three) and a round action button', () => {
+    expect(f).toContain('tags.slice(0, 3)');
+    expect(f).toContain('rounded-full bg-accent text-white');
+  });
+  it('Explore passes module type and duration as tags', () => {
+    expect(src('src/app/(app)/learn/page.tsx')).toMatch(/tags=\{\[m\.module_type/);
+  });
+});
