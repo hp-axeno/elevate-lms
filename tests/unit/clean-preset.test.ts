@@ -53,14 +53,27 @@ describe('Floating dock', () => {
     expect(shell).toContain('<MotionConfig reducedMotion="user">');
     expect(shell).toContain('motion-reduce:hover:scale-100');
   });
-  it('the top bar is relaxed at the top and a slim 40px strip with the page title once scrolled; the page moves over when the dock opens', () => {
-    expect(shell).toContain("scrolled ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line' : 'h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent'");
-    expect(shell).toContain("window.scrollY > 8 : window.scrollY > 40");
-    expect(shell).toContain('{scrolled && pageTitle &&');
+  it('the top bar has three states: relaxed at the top, hidden while scrolling down, a slim 40px strip with the page title while scrolling up', () => {
+    expect(shell).toContain("useState<'top' | 'hidden' | 'peek'>('top')");
+    expect(shell).toContain("bar === 'peek' ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line'");
+    expect(shell).toContain('if (d > 4 && y > 120)');
+    expect(shell).toContain('else if (d < -8)');
+    expect(shell).toContain("{bar === 'peek' && pageTitle &&");
     expect(shell).not.toContain('{pageTitle && <h2');
     expect(shell).toContain('<GlobalSearch perms={perms} compact={scrolled} />');
     expect(shell).toContain('h-[calc(3.5rem+env(safe-area-inset-top))] pointer-events-none');
     expect(shell).toContain("wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]'");
+  });
+  it('while the bar is hidden only round search, bell and profile buttons stay, and a Back to top button appears further down', () => {
+    expect(shell).toContain("barHidden && 'pointer-events-auto gap-2 [&_button]:h-10");
+    expect(shell).toContain("'rounded-full shadow-lift'");
+    expect(shell).toContain('y > 500 : y > 600');
+    expect(shell).toContain('Back to top');
+    expect(shell).toContain("(prefers-reduced-motion: reduce)");
+    expect(shell).toContain('requestAnimationFrame');
+    // the round-button styling must never force a hidden button (the wide search box, the phone menu button) to show
+    expect(shell).not.toContain('[&_button]:grid');
+    expect(shell).not.toContain('[&_button]:flex');
   });
   it('Publish branding sits in a solid bar and does not float over the fields', () => {
     const b = readFileSync('src/app/(app)/admin/branding/branding-studio.tsx', 'utf8');

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LayoutGroup, MotionConfig, motion } from 'framer-motion';
-import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Home, Compass, Trophy, Calendar, User, Users, BarChart3, Layers, Sparkles, CheckSquare, Settings, Bell, Flame, LogOut, Flag, Menu, X, ChevronRight, ChevronLeft, ArrowUp } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { cn, relTime } from '@/lib/utils';
 import { Avatar } from './ui';
@@ -44,13 +44,26 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
   const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
-  // Slim top bar: relaxed at the top of the page, a 40px strip with the page title once the page is scrolled. Two thresholds stop it flickering near the edge.
-  const [scrolled, setScrolled] = useState(false);
+  // Top bar states: 'top' relaxed bar at the top of the page; 'hidden' while scrolling down (only round buttons stay); 'peek' slim 40px strip while scrolling up.
+  // Small movements are ignored (4px down, 8px up) so it never flickers, and the page is never re-rendered unless the state really changes.
+  const [bar, setBar] = useState<'top' | 'hidden' | 'peek'>('top');
+  const [backTop, setBackTop] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled((was) => (was ? window.scrollY > 8 : window.scrollY > 40));
-    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    let last = window.scrollY, frame = 0;
+    const run = () => {
+      frame = 0; const y = window.scrollY; const d = y - last;
+      setBackTop((was) => (was ? y > 500 : y > 600));
+      if (y <= 8) { setBar('top'); last = y; return; }
+      if (d > 4 && y > 120) { setBar('hidden'); last = y; }
+      else if (d < -8) { setBar('peek'); last = y; }
+      else if (Math.abs(d) > 4) { setBar((was) => (was === 'top' ? 'peek' : was)); last = y; }
+    };
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(run); };
+    run(); window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) window.cancelAnimationFrame(frame); };
   }, []);
+  const scrolled = bar !== 'top', barHidden = bar === 'hidden';
+  const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const pageTitle = nav.find((n) => n.href === best)?.label ?? '';
   const aiHref = nav.find((n) => n.icon === 'sparkles')?.href;
 
@@ -159,31 +172,32 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       <div className={cn('min-w-0 flex flex-col min-h-screen transition-[padding] duration-200 motion-reduce:transition-none', wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]')}>
         {/* The wrapper keeps a fixed height so the page never jumps when the bar shrinks; only the bar inside changes size. */}
         <div className="sticky top-0 z-30 h-[calc(3.5rem+env(safe-area-inset-top))] pointer-events-none">
-        <header className={cn('pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between px-4 md:px-8 border-b transition-[height,background-color,border-color] duration-150 motion-reduce:transition-none', scrolled ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line' : 'h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-          <div className="flex items-center gap-3">
+        <header className={cn('absolute inset-x-0 top-0 flex items-center px-4 md:px-8 border-b transition-[height,background-color,border-color] duration-150 motion-reduce:transition-none', barHidden ? 'pointer-events-none justify-end gap-2 h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent' : cn('pointer-events-auto justify-between', bar === 'peek' ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line' : 'h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent'))} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className={cn('flex items-center gap-3', barHidden && 'pointer-events-auto gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:justify-center [&_button]:rounded-full [&_button]:border [&_button]:border-line [&_button]:bg-card [&_button]:p-0 [&_button]:shadow-lift')}>
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
-            <div className="lg:hidden"><Logo /></div>
-            {scrolled && pageTitle && <h2 className="hidden lg:block text-sm font-semibold normal-case tracking-normal pr-1">{pageTitle}</h2>}
+            <div className={cn('lg:hidden', barHidden && 'hidden')}><Logo /></div>
+            {bar === 'peek' && pageTitle && <h2 className="hidden lg:block text-sm font-semibold normal-case tracking-normal pr-1">{pageTitle}</h2>}
             <GlobalSearch perms={perms} compact={scrolled} />
           </div>
-          <div className="flex items-center gap-2 md:gap-4">
-            <Link href="/me" className="hidden sm:flex items-center gap-3 text-xs">
+          <div className={cn('flex items-center gap-2 md:gap-4', barHidden && 'pointer-events-auto gap-2')}>
+            <Link href="/me" className={cn('hidden items-center gap-3 text-xs', !barHidden && 'sm:flex')}>
               <span className="chip bg-warning/15 text-warning" title="Daily streak"><Flame className="h-3.5 w-3.5" />{me.streak}</span>
               <span className="chip bg-accent/10 text-accent" title="Level and XP">L{stats.level} · {stats.xp.toLocaleString()} XP</span>
             </Link>
             <div className="md:relative">
-              <button className="btn-ghost btn-sm relative" onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>
+              <button className={cn('btn-ghost btn-sm relative', barHidden && 'h-10 w-10 rounded-full border border-line bg-card p-0 shadow-lift')} onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-danger text-white text-[10px] flex items-center justify-center px-1 animate-pop">{unread > 9 ? '9+' : unread}</span>}
               </button>
             </div>
-            <Link href="/me" className="flex items-center gap-2" aria-label="My profile">
+            <Link href="/me" className={cn('flex items-center gap-2', barHidden && 'rounded-full shadow-lift')} aria-label="My profile">
               <Avatar name={me.name} url={me.avatar} size={34} />
-              <span className="hidden md:block text-sm leading-tight"><span className="block font-medium">{me.name}</span><span className="block text-[11px] text-muted max-w-[180px] truncate">{me.title}</span></span>
+              <span className={cn('hidden text-sm leading-tight', !barHidden && 'md:block')}><span className="block font-medium">{me.name}</span><span className="block text-[11px] text-muted max-w-[180px] truncate">{me.title}</span></span>
             </Link>
           </div>
         </header>
         </div>
+        {backTop && <button type="button" onClick={toTop} className="fixed bottom-20 right-4 lg:bottom-6 lg:right-8 z-40 flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-bg shadow-lift animate-rise motion-reduce:animate-none"><ArrowUp className="h-4 w-4" />Back to top</button>}
         {open && (<>
           {/* Outside the header on purpose: the header blurs what is behind it, which would trap a full-screen child inside it. */}
           <div className="fixed inset-0 z-[90] bg-black/30 md:z-40 md:bg-transparent" onClick={() => setOpen(false)} aria-hidden="true" />
