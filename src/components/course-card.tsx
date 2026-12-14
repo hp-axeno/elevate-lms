@@ -34,21 +34,21 @@ export function CourseCard({ href, title, topic, kicker, description, meta, icon
 }) {
   const cover = coverFor(title, topic);
   return (
-    <Link href={href} className={cn('card overflow-hidden flex flex-col hover:shadow-lift hover:-translate-y-px transition animate-rise', className)} style={delay ? { animationDelay: `${delay}ms` } : undefined}>
-      <div className="relative h-28 shrink-0 text-white" style={{ backgroundColor: cover.base, backgroundImage: cover.background }}>
+    <Link href={href} className={cn('card overflow-hidden flex flex-col hover:border-ink/30 transition animate-rise', className)} style={delay ? { animationDelay: `${delay}ms` } : undefined}>
+      <div className="relative h-24 shrink-0 text-white" style={{ backgroundColor: cover.base, backgroundImage: cover.background }}>
         <Pattern shape={cover.shape} />
         {icon && <span aria-hidden className="absolute left-4 bottom-3 grid h-10 w-10 place-items-center rounded-card bg-white/20 backdrop-blur-sm">{icon}</span>}
         {badges && <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-1.5">{badges}</div>}
       </div>
       <div className="p-4 flex flex-col gap-2 flex-1">
         {kicker && <p className="eyebrow">{kicker}</p>}
-        <p className="font-medium text-[17px] leading-snug line-clamp-2 break-words">{title}</p>
-        {description && <p className="text-sm text-muted line-clamp-2">{description}</p>}
-        {tags && tags.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Tags">{tags.slice(0, 3).map((t) => <li key={t} className="rounded-full bg-ink/5 px-2.5 py-0.5 text-xs text-ink/80">{t}</li>)}</ul>}
+        <p className="font-semibold text-sm leading-snug line-clamp-2 break-words">{title}</p>
+        {description && <p className="text-[13px] text-muted line-clamp-2">{description}</p>}
+        {tags && tags.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Tags">{tags.slice(0, 3).map((t) => <li key={t} className="rounded-md border border-line px-2 py-0.5 text-[11px] text-ink/70">{t}</li>)}</ul>}
         <div className="mt-auto pt-2 min-h-9 flex items-center justify-between gap-3 text-xs text-muted">
           <span className="flex items-center gap-1.5 min-w-0">{meta}</span>
           {progress !== undefined && <span className="flex items-center gap-1.5 text-ink"><ProgressRing value={progress} />{Math.round(progress * 100)}%</span>}
-          <span aria-hidden className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white"><ArrowRight className="h-4 w-4" /></span>
+          <span aria-hidden className="ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-muted"><ArrowRight className="h-3.5 w-3.5" /></span>
         </div>
       </div>
     </Link>

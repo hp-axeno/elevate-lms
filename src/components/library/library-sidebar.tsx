@@ -37,7 +37,7 @@ export function LibrarySidebar({ view, hrefFor, onCollapse, onAskAi }: { view: L
       </div>
       <nav aria-label="Library views"><ul className="space-y-0.5">
         {LIBRARY_VIEWS.map((v) => { const I = VIEW_ICONS[v.id]; const on = v.id === view; return (
-          <li key={v.id}><Link href={hrefFor(v.id)} aria-current={on ? 'page' : undefined} className={cn('flex h-9 items-center gap-2.5 rounded-brand px-2.5 transition', on ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}><I className="h-4 w-4 shrink-0" aria-hidden />{v.label}</Link></li>
+          <li key={v.id}><Link href={hrefFor(v.id)} aria-current={on ? 'page' : undefined} className={cn('flex h-9 items-center gap-2.5 rounded-brand px-2.5 transition', on ? 'bg-ink/[.07] text-ink font-medium' : 'text-ink/70 hover:bg-ink/5 hover:text-ink')}><I className="h-4 w-4 shrink-0" aria-hidden />{v.label}</Link></li>
         ); })}
       </ul></nav>
       <Group title="Favorites" count={MOCK_FAVORITES.length}>

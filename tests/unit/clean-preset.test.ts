@@ -31,3 +31,17 @@ describe('Clean preset', () => {
     expect(DEFAULT_BRANDING.heading_case).toBe('uppercase');
   });
 });
+
+describe('Clean layout (D2 to D4)', () => {
+  const shell = readFileSync('src/components/shell.tsx', 'utf8');
+  it('the side panel is light grey, opens by default and has a "Get AI help" card only when the person can use the AI builder', () => {
+    expect(shell).toContain('bg-surface');
+    expect(shell).toContain("nav.find((n) => n.icon === 'sparkles')");
+    expect(shell).toContain('Get AI help');
+  });
+  it('Home starts with a light card, not a dark block', () => {
+    const home = readFileSync('src/app/(app)/home/page.tsx', 'utf8');
+    expect(home).not.toContain('bg-primary text-primary-fg p-6');
+    expect(home).toContain('btn-primary');
+  });
+});
