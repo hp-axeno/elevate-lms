@@ -114,7 +114,7 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
             <button className="btn-outline btn-sm" onClick={() => setB({ ...DEFAULT_BRANDING })}><RotateCcw className="h-3.5 w-3.5" />Reset everything to defaults</button>
           </div>
         )}
-        <div className="flex flex-wrap gap-2 items-center lg:sticky lg:bottom-4">
+        <div className="sticky bottom-16 lg:bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-card border border-line bg-card px-4 py-3 shadow-[0_-8px_20px_-12px_rgb(0_0_0/.15)]">
           <button className="btn-primary h-11 px-6" onClick={save} disabled={busy}>{busy && <Spinner />}Publish branding</button>
           {failing > 0 && <span className="text-xs text-danger flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" />{failing} contrast check{failing > 1 ? 's' : ''} failing</span>}
         </div>

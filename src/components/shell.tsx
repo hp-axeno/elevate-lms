@@ -44,6 +44,13 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
   const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
+  // Slim top bar: relaxed at the top of the page, a 40px strip with the page title once the page is scrolled. Two thresholds stop it flickering near the edge.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled((was) => (was ? window.scrollY > 8 : window.scrollY > 40));
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const pageTitle = nav.find((n) => n.href === best)?.label ?? '';
   const aiHref = nav.find((n) => n.icon === 'sparkles')?.href;
 
@@ -150,12 +157,14 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       )}
 
       <div className={cn('min-w-0 flex flex-col min-h-screen transition-[padding] duration-200 motion-reduce:transition-none', wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]')}>
-        <header className="min-h-11 sticky top-3 z-30 mx-3 mt-3 lg:mx-4 lg:mt-3.5 rounded-[14px] bg-card/90 backdrop-blur border border-line shadow-[0_10px_30px_-14px_rgb(0_0_0/.15)] flex items-center justify-between px-3 md:px-4" style={{ marginTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+        {/* The wrapper keeps a fixed height so the page never jumps when the bar shrinks; only the bar inside changes size. */}
+        <div className="sticky top-0 z-30 h-[calc(3.5rem+env(safe-area-inset-top))] pointer-events-none">
+        <header className={cn('pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between px-4 md:px-8 border-b transition-[height,background-color,border-color] duration-150 motion-reduce:transition-none', scrolled ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line' : 'h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <div className="lg:hidden"><Logo /></div>
-            {pageTitle && <h2 className="hidden lg:block text-[15px] font-semibold normal-case tracking-normal pr-3">{pageTitle}</h2>}
-            <GlobalSearch perms={perms} />
+            {scrolled && pageTitle && <h2 className="hidden lg:block text-sm font-semibold normal-case tracking-normal pr-1">{pageTitle}</h2>}
+            <GlobalSearch perms={perms} compact={scrolled} />
           </div>
           <div className="flex items-center gap-2 md:gap-4">
             <Link href="/me" className="hidden sm:flex items-center gap-3 text-xs">
@@ -174,11 +183,12 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             </Link>
           </div>
         </header>
+        </div>
         {open && (<>
           {/* Outside the header on purpose: the header blurs what is behind it, which would trap a full-screen child inside it. */}
           <div className="fixed inset-0 z-[90] bg-black/30 md:z-40 md:bg-transparent" onClick={() => setOpen(false)} aria-hidden="true" />
           <div role="dialog" aria-modal="true" aria-label="Notifications"
-            className="fixed inset-0 z-[91] flex flex-col bg-card animate-rise md:inset-auto md:right-4 md:top-[4rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
+            className="fixed inset-0 z-[91] flex flex-col bg-card animate-rise md:inset-auto md:right-8 md:top-[3.25rem] md:w-[380px] md:max-h-[70vh] md:card md:shadow-lift"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line shrink-0">
               <p className="font-medium text-sm">Notifications</p>

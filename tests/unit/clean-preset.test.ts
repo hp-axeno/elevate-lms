@@ -53,11 +53,22 @@ describe('Floating dock', () => {
     expect(shell).toContain('<MotionConfig reducedMotion="user">');
     expect(shell).toContain('motion-reduce:hover:scale-100');
   });
-  it('the top bar floats, is 44px tall, and shows the page title; the page moves over when the dock opens', () => {
-    expect(shell).toContain('min-h-11 sticky top-3');
+  it('the top bar is relaxed at the top and a slim 40px strip with the page title once scrolled; the page moves over when the dock opens', () => {
+    expect(shell).toContain("scrolled ? 'h-[calc(2.5rem+env(safe-area-inset-top))] bg-card border-line' : 'h-[calc(3.5rem+env(safe-area-inset-top))] bg-transparent border-transparent'");
+    expect(shell).toContain("window.scrollY > 8 : window.scrollY > 40");
+    expect(shell).toContain('{scrolled && pageTitle &&');
+    expect(shell).not.toContain('{pageTitle && <h2');
+    expect(shell).toContain('<GlobalSearch perms={perms} compact={scrolled} />');
+    expect(shell).toContain('h-[calc(3.5rem+env(safe-area-inset-top))] pointer-events-none');
     expect(shell).toContain("wide ? 'lg:pl-[240px]' : 'lg:pl-[78px]'");
-    expect(shell).toContain('{pageTitle &&');
   });
+  it('Publish branding sits in a solid bar and does not float over the fields', () => {
+    const b = readFileSync('src/app/(app)/admin/branding/branding-studio.tsx', 'utf8');
+    expect(b).toContain('sticky bottom-16 lg:bottom-0 z-20');
+    expect(b).toContain('bg-card px-4 py-3');
+    expect(b).not.toContain('lg:sticky lg:bottom-4');
+  });
+
   it('the search box uses normal case and a short prompt', () => {
     const s = readFileSync('src/components/global-search.tsx', 'utf8');
     expect(s).toContain('normal-case tracking-normal');
