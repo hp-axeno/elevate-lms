@@ -51,7 +51,7 @@ export function LibraryShell({ tab, view }: { tab: LibraryTab; view: LibraryView
         </div>
       </div>
       <button type="button" onClick={() => setHelp(true)} aria-label="Help" className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-30 grid h-10 w-10 place-items-center rounded-full bg-ink text-bg shadow-lift hover:opacity-90"><HelpCircle className="h-5 w-5" /></button>
-      <NewContentModal open={create} onClose={() => setCreate(false)} onPick={(k) => { setCreate(false); toast.info(k === 'path' ? 'The Create Learning Path wizard arrives in the next part of the prototype.' : 'This content type is not part of the prototype yet.'); }} />
+      <NewContentModal open={create} onClose={() => setCreate(false)} onPick={(k) => { setCreate(false); if (k === 'path') router.push('/studio/paths/new'); else toast.info('This content type is not part of the prototype yet.'); }} />
       <Modal open={menu} onClose={() => setMenu(false)} title="Library menu" size="sm">{sidebar}</Modal>
       <Modal open={help} onClose={() => setHelp(false)} title="Help" size="sm" footer={<button className="btn-primary" onClick={() => setHelp(false)}>Got it</button>}>
         <p className="text-sm text-muted">This is a design prototype with sample data. Nothing you do here is saved yet.</p>
