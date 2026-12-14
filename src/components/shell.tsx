@@ -29,6 +29,8 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   const toggleWide = () => setWide((w) => { const n = !w; try { window.localStorage.setItem(SIDEBAR_KEY, n ? '1' : '0'); } catch { /* not saved, still works for this visit */ } return n; });
   // Small label next to an icon while the sidebar is icons only (fixed, so the scrolling list cannot clip it).
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
+  // Called as a plain function below (not mounted as a component) so a label change never rebuilds the links and swallows a click.
+  const focusTip = (label: string) => (e: React.FocusEvent<HTMLElement>) => { if (e.currentTarget.matches(':focus-visible')) showTip(label)(e); };
   const showTip = (label: string) => (e: React.SyntheticEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ label, top: r.top + r.height / 2 }); };
   useEffect(() => {
     const on = () => setOffline(false); const off = () => setOffline(true);
@@ -87,7 +89,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   );
 
   /** `rail`: the desktop sidebar. `narrow` = icons only (names show in a small label on hover or focus); otherwise icons with names. */
-  const SideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean }) => (
+  const sideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean } = {}) => (
     <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2.5 py-3 space-y-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
       {groups.map((g, gi) => (
         <div key={g}>
@@ -96,7 +98,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             const I = ICONS[n.icon];
             return (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} aria-label={narrow ? n.label : undefined}
-                onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? showTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
+                onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? focusTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
                 className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
                 <I className={cn('shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
                 {!narrow && <span className="truncate">{n.label}</span>}
@@ -115,9 +117,9 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
         <div className={cn('h-16 flex items-center border-b border-line shrink-0', wide ? 'px-6' : 'justify-center')}>
           {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
         </div>
-        <SideNav rail narrow={!wide} />
+        {sideNav({ rail: true, narrow: !wide })}
         <div className="p-2 border-t border-line space-y-0.5 shrink-0">
-          <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : showTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
+          <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : focusTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
             className="flex h-9 w-full items-center gap-3 rounded-brand px-3 text-[13px] text-muted hover:bg-ink/5 transition"><LogOut className="h-[18px] w-[18px] shrink-0" />{wide && 'Sign out'}</button>
           <button onClick={toggleWide} aria-expanded={wide} aria-label={wide ? 'Collapse sidebar' : 'Expand sidebar'} onMouseEnter={wide ? undefined : showTip('Expand sidebar')} onMouseLeave={() => setTip(null)}
             className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:bg-ink/5 hover:text-ink transition">{wide ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
@@ -130,7 +132,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-72 bg-card flex flex-col animate-rise" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="h-16 flex items-center justify-between px-5 border-b border-line"><Logo /><button className="btn-ghost btn-sm" onClick={() => setDrawer(false)} aria-label="Close menu"><X className="h-4 w-4" /></button></div>
-            <SideNav />
+            {sideNav()}
             <div className="p-3 border-t border-line"><button onClick={signOut} className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" />Sign out</button></div>
           </aside>
         </div>

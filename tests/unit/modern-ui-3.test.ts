@@ -27,7 +27,7 @@ describe('desktop sidebar', () => {
   it('keeps the current-page mark, and the phone drawer and bottom bar remain', () => {
     expect(f).toContain("aria-current={active(n.href) ? 'page' : undefined}");
     expect(f).toContain('lg:hidden fixed bottom-0');
-    expect(f).toContain('<SideNav />');
+    expect(f).toContain('{sideNav()}');
   });
 });
 
@@ -40,6 +40,20 @@ describe('sidebar size and scrollbar', () => {
   it('uses smaller icons and 13px text there', () => {
     expect(f).toContain('h-[18px] w-[18px]');
     expect(f).toContain('h-9 px-3 mb-0.5 text-[13px]');
+  });
+});
+
+describe('sidebar clicks', () => {
+  const f = src('src/components/shell.tsx');
+  it('the link list is called as a function, not mounted as a component, so a hover label cannot rebuild it and swallow a click', () => {
+    expect(f).toContain('const sideNav =');
+    expect(f).toContain('{sideNav({ rail: true, narrow: !wide })}');
+    expect(f).toContain('{sideNav()}');
+    expect(f).not.toMatch(/<SideNav\b/);
+  });
+  it('the keyboard label only shows for keyboard focus, not on mouse press', () => {
+    expect(f).toContain(":focus-visible");
+    expect(f).toContain('onFocus={narrow ? focusTip(n.label) : undefined}');
   });
 });
 
