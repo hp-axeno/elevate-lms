@@ -5,7 +5,7 @@ import { coverFor, type CoverShape } from '@/lib/cover';
 import { cn } from '@/lib/utils';
 
 /** Decorative pattern over the gradient: white shapes at low opacity, never carrying meaning. */
-function Pattern({ shape }: { shape: CoverShape }) {
+export function Pattern({ shape }: { shape: CoverShape }) {
   const c = 'rgb(255 255 255 / .16)';
   return (
     <svg aria-hidden viewBox="0 0 320 112" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
