@@ -13,8 +13,9 @@ const out = join(dir, 'media');
 const FPS = 10;
 mkdirSync(out, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'scorm-video-'));
-const browser = await chromium.launch();
+let browser;
 try {
+  browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   await page.setContent('<body style="margin:0"><svg id="s" width="640" height="360"></svg></body>');
   await page.addScriptTag({ content: readFileSync(join(dir, 'scene.js'), 'utf8') });
@@ -28,7 +29,10 @@ try {
   execFileSync('ffmpeg', [...input, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '30', '-preset', 'slow', '-movflags', '+faststart', join(out, 'handover.mp4')]);
   execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '38', join(out, 'handover.webm')]);
   console.log(`Rendered ${frames} frames (${total}s) to ${out}`);
+} catch (e) {
+  console.error('Video render failed (needs Playwright with Chromium, and ffmpeg with libx264 and libvpx-vp9):', e instanceof Error ? e.message : e);
+  process.exitCode = 1;
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
   rmSync(tmp, { recursive: true, force: true });
 }
