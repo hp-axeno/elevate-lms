@@ -43,6 +43,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
   const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
+  const aiHref = nav.find((n) => n.icon === 'sparkles')?.href;
 
   useEffect(() => {
     const sb = supabaseBrowser();
@@ -90,7 +91,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
 
   /** `rail`: the desktop sidebar. `narrow` = icons only (names show in a small label on hover or focus); otherwise icons with names. */
   const sideNav = ({ rail = false, narrow = false }: { rail?: boolean; narrow?: boolean } = {}) => (
-    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2.5 py-3 space-y-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
+    <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden', rail ? 'px-2 py-3 space-y-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 py-4 space-y-6')} aria-label="Main">
       {groups.map((g, gi) => (
         <div key={g}>
           {narrow ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-line" />) : <p className="eyebrow px-3 mb-2">{g}</p>}
@@ -99,7 +100,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             return (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} aria-label={narrow ? n.label : undefined}
                 onMouseEnter={narrow ? showTip(n.label) : undefined} onFocus={narrow ? focusTip(n.label) : undefined} onMouseLeave={narrow ? () => setTip(null) : undefined} onBlur={narrow ? () => setTip(null) : undefined}
-                className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'text-ink/80 hover:bg-ink/5')}>
+                className={cn('flex items-center gap-3 rounded-brand transition', rail ? 'h-9 px-3 mb-0.5 text-[13px]' : 'px-3 py-2 text-sm', active(n.href) ? 'bg-ink/[.07] text-ink font-medium' : 'text-ink/70 hover:bg-ink/5 hover:text-ink')}>
                 <I className={cn('shrink-0', rail ? 'h-[18px] w-[18px]' : 'h-4 w-4')} />
                 {!narrow && <span className="truncate">{n.label}</span>}
               </Link>
@@ -113,11 +114,17 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   return (
     <div className="min-h-screen flex">
       {/* Desktop sidebar: icons only (64px) by default; the button at the bottom opens the labelled panel (240px) and pushes the page over. */}
-      <aside className={cn('hidden lg:flex shrink-0 sticky top-0 h-screen flex-col border-r border-line bg-card transition-[width] duration-200', wide ? 'w-60' : 'w-16')}>
+      <aside className={cn('hidden lg:flex shrink-0 sticky top-0 h-screen flex-col border-r border-line bg-surface transition-[width] duration-200', wide ? 'w-56' : 'w-14')}>
         <div className={cn('h-16 flex items-center border-b border-line shrink-0', wide ? 'px-6' : 'justify-center')}>
           {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
         </div>
         {sideNav({ rail: true, narrow: !wide })}
+        {wide && aiHref && (
+          <Link href={aiHref} className="mx-2 mb-2 block rounded-card border border-line bg-card p-3 hover:border-ink/30 transition">
+            <span className="flex items-center gap-1.5 text-[13px] font-medium"><Sparkles className="h-4 w-4 text-accent" />Get AI help</span>
+            <span className="mt-1 block text-xs text-muted">Draft a course from your documents.</span>
+          </Link>
+        )}
         <div className="p-2 border-t border-line space-y-0.5 shrink-0">
           <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : focusTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
             className="flex h-9 w-full items-center gap-3 rounded-brand px-3 text-[13px] text-muted hover:bg-ink/5 transition"><LogOut className="h-[18px] w-[18px] shrink-0" />{wide && 'Sign out'}</button>
@@ -125,7 +132,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
             className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:bg-ink/5 hover:text-ink transition">{wide ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
         </div>
       </aside>
-      {tip && !wide && <span role="presentation" className="hidden lg:block fixed z-[60] left-[68px] -translate-y-1/2 rounded-brand bg-ink text-bg px-2.5 py-1 text-[11.5px] whitespace-nowrap shadow-lift pointer-events-none" style={{ top: tip.top }}>{tip.label}</span>}
+      {tip && !wide && <span role="presentation" className="hidden lg:block fixed z-[60] left-[60px] -translate-y-1/2 rounded-brand bg-ink text-bg px-2.5 py-1 text-[11.5px] whitespace-nowrap shadow-lift pointer-events-none" style={{ top: tip.top }}>{tip.label}</span>}
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -139,7 +146,7 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="min-h-16 sticky top-0 z-40 bg-card/90 backdrop-blur border-b border-line shadow-[0_1px_0_rgb(0_0_0/.02),0_6px_16px_-12px_rgb(0_0_0/.18)] flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <header className="min-h-16 sticky top-0 z-40 bg-card/90 backdrop-blur border-b border-line flex items-center justify-between px-4 md:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <div className="lg:hidden"><Logo /></div>

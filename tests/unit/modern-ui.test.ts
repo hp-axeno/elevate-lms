@@ -60,7 +60,7 @@ describe('the shell and shared styles use the new roles', () => {
     const css = src('src/app/globals.css'); expect(css).toContain('bg-page'); expect(css).toMatch(/\.card \{ @apply bg-card border border-line rounded-card shadow-card;/);
   });
   it('the sidebar and header are white cards with an accent-tinted active item', () => {
-    const shell = src('src/components/shell.tsx'); expect(shell).toContain('bg-card'); expect(shell).toContain("'bg-accent/10 text-ink font-medium shadow-[inset_3px_0_0_rgb(var(--c-accent))]'");
+    const shell = src('src/components/shell.tsx'); expect(shell).toContain('bg-card'); expect(shell).toContain("'bg-ink/[.07] text-ink font-medium'");
   });
   it('the Explore page shows courses, paths and catalogues as cover cards', () => { expect(src('src/app/(app)/learn/page.tsx').match(/<CourseCard /g)?.length).toBe(3); });
   it('never says the word "explainer" to learners in the new card', () => { expect(/explainer/i.test(src('src/components/course-card.tsx'))).toBe(false); });
