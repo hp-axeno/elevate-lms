@@ -43,7 +43,6 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
   // the most specific matching nav item wins (e.g. /studio/ai highlights "AI course builder", not "Content studio")
   const best = nav.map((n) => n.href).filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
-  const aiHref = nav.find((n) => n.icon === 'sparkles')?.href;
 
   useEffect(() => {
     const sb = supabaseBrowser();
@@ -119,12 +118,6 @@ export function Shell({ nav, branding, me, perms, children }: { nav: NavItem[]; 
           {wide ? <Logo /> : <Link href="/home" aria-label={branding.product_name} className="grid h-10 w-10 place-items-center rounded-brand bg-accent text-white font-heading text-lg">{branding.product_name.slice(0, 1).toUpperCase()}</Link>}
         </div>
         {sideNav({ rail: true, narrow: !wide })}
-        {wide && aiHref && (
-          <Link href={aiHref} className="mx-2 mb-2 block rounded-card border border-line bg-card p-3 hover:border-ink/30 transition">
-            <span className="flex items-center gap-1.5 text-[13px] font-medium"><Sparkles className="h-4 w-4 text-accent" />Get AI help</span>
-            <span className="mt-1 block text-xs text-muted">Draft a course from your documents.</span>
-          </Link>
-        )}
         <div className="p-2 border-t border-line space-y-0.5 shrink-0">
           <button onClick={signOut} aria-label={wide ? undefined : 'Sign out'} onMouseEnter={wide ? undefined : showTip('Sign out')} onFocus={wide ? undefined : focusTip('Sign out')} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
             className="flex h-9 w-full items-center gap-3 rounded-brand px-3 text-[13px] text-muted hover:bg-ink/5 transition"><LogOut className="h-[18px] w-[18px] shrink-0" />{wide && 'Sign out'}</button>
