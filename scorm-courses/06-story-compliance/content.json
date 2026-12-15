@@ -1,0 +1,99 @@
+{
+  "slug": "06-story-compliance",
+  "title": "Maya’s first quarter: a compliance story",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 9,
+  "characters": {
+    "maya": { "name": "Maya", "role": "New purchasing coordinator", "color": "#27455C" },
+    "tom": { "name": "Tom", "role": "Supplier representative", "color": "#7A5200" },
+    "leo": { "name": "Leo", "role": "Colleague", "color": "#1F6B43" },
+    "iris": { "name": "Iris", "role": "Compliance lead", "color": "#8A2F27" },
+    "narrator": { "name": "Story", "role": "", "color": "#444444" }
+  },
+  "intro": {
+    "heading": "Meet Maya",
+    "body": "Maya has just joined the purchasing team at a dealer group. In her first quarter she faces four situations that many people meet at work. Follow her story, and at the end test what you learned.",
+    "task": "Read the story chapter by chapter. Each chapter ends with a short lesson. The final assessment has 5 questions and you need 4 right to pass.",
+    "start": "Start the story"
+  },
+  "chapters": [
+    {
+      "title": "Chapter 1: The invitation",
+      "scenes": [
+        { "who": "narrator", "line": "A tender for new workshop equipment is open. Maya is on the team that will choose the winner." },
+        { "who": "tom", "line": "Maya, we are hosting a small dinner next week for customers and friends. Would you join us? It would be great to get to know you." },
+        { "who": "maya", "line": "That is kind, Tom. But our tender is still open, and I am one of the people who decides." },
+        { "who": "tom", "line": "Of course, it is only dinner. Nobody would think anything of it." },
+        { "who": "narrator", "line": "Maya feels the pressure of being polite, and the worry of how it could look." }
+      ],
+      "choice": {
+        "prompt": "What does Maya do?",
+        "options": [
+          { "text": "Accept. It is just dinner.", "outcome": "Later, a competing supplier hears about it and complains. The tender is paused while it is investigated, and Maya has to explain herself." },
+          { "text": "Politely decline, and tell Iris about the invitation.", "outcome": "Tom understands. Iris thanks Maya for telling her and notes it. Maya feels relieved, and the tender stays clean." }
+        ]
+      },
+      "lesson": { "title": "What this story shows", "text": "While a decision is pending, accepting hospitality from someone who wants to win it can look like influence, even if it is not meant that way. Decline politely and tell your manager or compliance team, so there is a record." }
+    },
+    {
+      "title": "Chapter 2: A friend of a friend",
+      "scenes": [
+        { "who": "leo", "line": "Maya, can you add my brother-in-law’s company to the quotes list? They are really good and need the work." },
+        { "who": "maya", "line": "Are they on the approved suppliers list?" },
+        { "who": "leo", "line": "Not yet, but I can vouch for them. I just need someone to move it along." },
+        { "who": "narrator", "line": "Leo is not trying to cheat. But his relationship with the company could affect how fairly it is treated." }
+      ],
+      "choice": {
+        "prompt": "What does Maya do?",
+        "options": [
+          { "text": "Add them quietly, to be helpful.", "outcome": "Weeks later another supplier asks why they were not invited. Nobody can show that the choice was fair." },
+          { "text": "Ask Leo to declare the relationship, and follow the normal supplier approval steps.", "outcome": "Leo declares it, steps back from the decision, and the company goes through the same checks as everyone else." }
+        ]
+      },
+      "lesson": { "title": "What this story shows", "text": "A conflict of interest is a personal relationship or interest that could affect, or seem to affect, your judgement. It is not wrong to have one. It is wrong to hide it. Declare it, step back from the decision, and let the normal process decide." }
+    },
+    {
+      "title": "Chapter 3: The spreadsheet",
+      "scenes": [
+        { "who": "narrator", "line": "On a busy Friday, Maya notices a colleague sending a customer spreadsheet to a personal email address." },
+        { "who": "leo", "line": "It is only so I can finish it at home this weekend. I will delete it on Monday." },
+        { "who": "maya", "line": "That file has customers’ names and phone numbers in it." },
+        { "who": "leo", "line": "I know, but nobody is going to look at my personal inbox." }
+      ],
+      "choice": {
+        "prompt": "What does Maya do?",
+        "options": [
+          { "text": "Say nothing. It is not her job to police Leo.", "outcome": "The email account is later hacked and the customer details leak. The business has to tell customers and the regulator." },
+          { "text": "Ask Leo to stop, and tell Iris so the data can be handled properly.", "outcome": "Leo is reminded how to work securely from home. The file is removed, and the company confirms no harm was done." }
+        ]
+      },
+      "lesson": { "title": "What this story shows", "text": "Customer and company information belongs inside approved systems. Sending it to personal accounts removes the protections around it. If you see it happen, say something early, when it is easy to put right." }
+    },
+    {
+      "title": "Chapter 4: Speaking up",
+      "scenes": [
+        { "who": "maya", "line": "Iris, I wanted to tell you about the dinner invitation and the spreadsheet. I did not know if I should." },
+        { "who": "iris", "line": "You did exactly the right thing. Thank you for raising it, and for doing it so promptly." },
+        { "who": "maya", "line": "I was worried it would make me unpopular with the team." },
+        { "who": "iris", "line": "Nobody is penalised for raising a concern in good faith. And you can always use the confidential reporting line if you prefer." }
+      ],
+      "choice": {
+        "prompt": "What is the most helpful thing Maya has done?",
+        "options": [
+          { "text": "Waited until she was certain about every detail.", "outcome": "By the time she is sure, the problem has grown. Concerns are best raised early, even when you do not have every fact." },
+          { "text": "Raised it early, in good faith, with the facts she had.", "outcome": "Iris can act quickly, and the team learns that raising concerns is normal and safe." }
+        ]
+      },
+      "lesson": { "title": "What this story shows", "text": "Raise concerns early and in good faith, with whatever facts you have. You do not need proof. Retaliating against someone for speaking up is not acceptable, and there are confidential channels if you would rather not speak to your own manager." }
+    }
+  ],
+  "assessment": [
+    { "prompt": "A supplier in an open tender invites you to dinner. What is the best response?", "options": ["Accept if it is cheap", "Decline politely and tell your manager or compliance", "Accept but say nothing", "Ask them to pay for your partner too"], "correct": 1, "explain": "While a decision is pending, decline and tell someone so there is a record." },
+    { "prompt": "What is a conflict of interest?", "options": ["Any argument at work", "A relationship or interest that could affect, or seem to affect, your judgement", "A disagreement with your manager", "Working late"], "correct": 1, "explain": "It is a relationship or interest that could affect, or look like it affects, your judgement." },
+    { "prompt": "You have a conflict of interest in a purchasing decision. What should you do?", "options": ["Hide it so it does not look bad", "Declare it and step back from the decision", "Decide quickly before anyone asks", "Ask a friend to decide for you"], "correct": 1, "explain": "Declare it and step back. Having a conflict is not wrong. Hiding it is." },
+    { "prompt": "A colleague emails a customer list to a personal account to work at home. What should you do?", "options": ["Nothing", "Ask them to stop and tell the right person so it is handled properly", "Forward it to your own email too", "Post about it online"], "correct": 1, "explain": "Customer information belongs inside approved systems, so raise it early." },
+    { "prompt": "Which best describes raising a concern in good faith?", "options": ["Only after you have full proof", "Early, with the facts you have, honestly believing something is wrong", "Only to the press", "Never in writing"], "correct": 1, "explain": "Good faith means honestly believing something is wrong. You do not need proof first." }
+  ],
+  "result": { "pass": "Well done. Maya would be proud, and these habits protect you and your team.", "fail": "Not quite yet. Re-read the lessons, then try the assessment again.", "retry": "Retake the assessment" }
+}

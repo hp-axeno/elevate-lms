@@ -1,0 +1,61 @@
+{
+  "slug": "05-microlearning-bursts",
+  "title": "Showroom skills in five bursts",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 6,
+  "intro": {
+    "heading": "Five short bursts",
+    "body": "Each burst is a few cards and one check question. Do them in one go, or one at a time between customers. Your place is saved.",
+    "task": "Get 4 of the 5 checks right to pass.",
+    "start": "Start burst 1"
+  },
+  "bursts": [
+    {
+      "id": "greet", "title": "The first 30 seconds", "time": "1 min",
+      "cards": [
+        { "title": "Look up and smile", "text": "Acknowledge every visitor within moments, even if you are with someone else." },
+        { "title": "Open with a question", "text": "“What brings you in today?” works better than “Can I help you?”, which invites “no thanks”." },
+        { "title": "Give space", "text": "Stay close enough to help, but let people browse without feeling followed." }
+      ],
+      "check": { "prompt": "Which opener invites a real conversation?", "options": ["Can I help you?", "What brings you in today?", "Let me know if you need anything.", "Are you buying today?"], "correct": 1, "explain": "An open question starts a conversation, while “Can I help you?” is easy to dismiss." }
+    },
+    {
+      "id": "ask", "title": "Ask before you tell", "time": "1 min",
+      "cards": [
+        { "title": "Discover first", "text": "Learn how they drive, who rides with them and what matters most before you recommend anything." },
+        { "title": "Use open questions", "text": "“Tell me about a typical week” gives more than “Do you do many miles?”." },
+        { "title": "Listen for the real need", "text": "Repeat back what you heard so the customer knows you understood." }
+      ],
+      "check": { "prompt": "A customer says they have a long commute. What should you do next?", "options": ["Start listing every feature", "Ask about the commute and what matters on it", "Quote a price", "Change the subject"], "correct": 1, "explain": "Understanding the need first lets you recommend something that fits." }
+    },
+    {
+      "id": "handover", "title": "A good handover", "time": "1 min",
+      "cards": [
+        { "title": "Allow time", "text": "A rushed handover is the first thing a customer remembers." },
+        { "title": "Walk round together", "text": "Show the controls they will use every day before the clever extras." },
+        { "title": "Set up their phone", "text": "Connect the phone and their favourite settings while they are with you." }
+      ],
+      "check": { "prompt": "What should a handover focus on first?", "options": ["Rarely used features", "The controls they will use every day", "The warranty small print", "The car's history"], "correct": 1, "explain": "Start with what the customer will use daily, then add extras if they are interested." }
+    },
+    {
+      "id": "service", "title": "Booking a service", "time": "1 min",
+      "cards": [
+        { "title": "Explain the why", "text": "Customers book when they understand what the visit protects." },
+        { "title": "Be clear on time", "text": "Say how long it will take and what happens if more work is found." },
+        { "title": "Confirm in writing", "text": "Send the date, time and what was agreed so nothing is left to memory." }
+      ],
+      "check": { "prompt": "What helps a customer feel comfortable about a service booking?", "options": ["A vague promise of “about a day”", "Clear timing, a clear plan, and the details confirmed in writing", "Avoiding any talk of extra work", "Leaving the details to chance"], "correct": 1, "explain": "Clear timing and written confirmation remove surprises." }
+    },
+    {
+      "id": "follow", "title": "Closing the loop", "time": "1 min",
+      "cards": [
+        { "title": "Say what you will do", "text": "Name the action and the day you will do it." },
+        { "title": "Do what you said", "text": "A promise kept is the cheapest way to build trust." },
+        { "title": "Check in later", "text": "A short call a week after handover shows you care how things are going." }
+      ],
+      "check": { "prompt": "Which follow-up promise builds the most trust?", "options": ["I will be in touch soon.", "I will call you on Thursday afternoon to see how it is going.", "Call us if you need us.", "We will see."], "correct": 1, "explain": "A named action on a named day can be checked, so it builds trust." }
+    }
+  ],
+  "result": { "pass": "Nicely done. These are habits you can start using on the next customer.", "fail": "Close. Go back through the bursts you missed and try again.", "retry": "Do the bursts again" }
+}

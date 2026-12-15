@@ -1,0 +1,49 @@
+{
+  "slug": "04-troubleshooting-lab",
+  "title": "Troubleshooting lab: the car that will not start",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "intro": {
+    "heading": "The job card",
+    "body": "A customer reports that their car will not start. The dashboard lights are dim and there is only a clicking sound when they try. You are the technician.",
+    "task": "Part 1: put the diagnostic steps in the right order. Part 2: use the findings to place the faulty part. Drag items with a mouse, or use the move buttons and the select buttons with a keyboard or a touch screen.",
+    "start": "Open the job card"
+  },
+  "order": {
+    "heading": "Part 1: put the diagnostic steps in order",
+    "help": "Drag the steps, or use Move up and Move down. Then press Check my order. This is scored, so you can only check once.",
+    "steps": [
+      { "id": "s1", "text": "Listen to the customer and confirm the symptoms." },
+      { "id": "s2", "text": "Check the warning lights and try to start the car." },
+      { "id": "s3", "text": "Inspect the battery terminals and connections by eye." },
+      { "id": "s4", "text": "Test the battery voltage with the engine off." },
+      { "id": "s5", "text": "Start the car with a boost and test the charging output while the engine runs." },
+      { "id": "s6", "text": "Repair the fault, retest, and record the work done." }
+    ],
+    "initial": ["s4", "s1", "s6", "s3", "s5", "s2"]
+  },
+  "part": {
+    "heading": "Part 2: which part is faulty?",
+    "findings": [
+      "The battery terminals are clean and tight.",
+      "With the engine off, the battery voltage is very low.",
+      "The battery holds a charge after being charged separately, so it tests healthy.",
+      "With the engine running after a boost, the charging output is far too low.",
+      "The drive belt is intact and turning the pulley normally.",
+      "All fuses are intact."
+    ],
+    "prompt": "Drag the faulty part into the dashed box, or select it and press Place the part.",
+    "parts": [
+      { "id": "battery", "name": "Battery", "note": "Stores the energy to start the car" },
+      { "id": "starter", "name": "Starter motor", "note": "Turns the engine over" },
+      { "id": "alternator", "name": "Alternator", "note": "Recharges the battery while the engine runs" },
+      { "id": "fuses", "name": "Fuse box", "note": "Protects the electrical circuits" },
+      { "id": "pump", "name": "Fuel pump", "note": "Moves fuel to the engine" }
+    ],
+    "correct": "alternator",
+    "explain": "The battery tests healthy and the belt is fine, but charging output is very low, so the alternator is not recharging the battery. The battery simply ran flat."
+  },
+  "points": { "perStepInPlace": 1, "part": 4 },
+  "result": { "pass": "Well diagnosed. You followed a logical order and found the real cause.", "fail": "Not yet. Review the correct order and the findings, then try again.", "retry": "Try the job again", "orderHeading": "Your order", "correctOrder": "Correct order" }
+}
