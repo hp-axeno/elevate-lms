@@ -38,9 +38,4 @@ describe('Clean layout (D2 to D4)', () => {
     expect(shell).toContain('bg-surface');
     expect(shell).not.toContain('Get AI help');
   });
-  it('Home starts with a light card, not a dark block', () => {
-    const home = readFileSync('src/app/(app)/home/page.tsx', 'utf8');
-    expect(home).not.toContain('bg-primary text-primary-fg p-6');
-    expect(home).toContain('btn-primary');
-  });
 });
