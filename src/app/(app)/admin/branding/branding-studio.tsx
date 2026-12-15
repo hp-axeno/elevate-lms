@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, RotateCcw, Upload } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { accessibilityReport, brandingCss, DEFAULT_BRANDING, isHex, JLR_DARK, JLR_LIGHT, type Branding, type ColorTokens } from '@/lib/branding';
 import { Field, Spinner, Tabs, toast, Select, useConfirm } from '@/components/ui';
-import { MODERN_PRESET } from '@/lib/presets';
+import { CLEAN_PRESET, MODERN_PRESET } from '@/lib/presets';
 import { cn } from '@/lib/utils';
 
 const GROUPS: [string, (keyof ColorTokens)[]][] = [
@@ -64,6 +64,10 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
               <div className="flex-1 min-w-[200px]"><p className="text-sm font-medium">Modern preset</p><p className="text-xs text-muted">Indigo on a soft grey page, Inter font, sentence case and rounded corners. Fills this form only: nothing changes for users until you click Publish branding.</p></div>
               <button className="btn-outline btn-sm" onClick={async () => { if (await confirm('Replace the colours (light and dark), fonts, capitals setting and corner radius in this form with the Modern preset? Your logos, names and custom CSS are kept. Nothing goes live until you click Publish branding.')) { setB((x) => ({ ...x, ...MODERN_PRESET })); toast.success('Modern preset applied to this form. Check the preview, then click Publish branding.'); } }}>Apply Modern preset</button>
             </div>
+            <div className="rounded-brand border border-line bg-surface p-3 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[200px]"><p className="text-sm font-medium">Clean preset</p><p className="text-xs text-muted">A white page with thin light lines, small neutral type, Inter font and one indigo accent. Fills this form only: nothing changes for users until you click Publish branding.</p></div>
+              <button className="btn-outline btn-sm" onClick={async () => { if (await confirm('Replace the colours (light and dark), fonts, capitals setting and corner radius in this form with the Clean preset? Your logos, names and custom CSS are kept. Nothing goes live until you click Publish branding.')) { setB((x) => ({ ...x, ...CLEAN_PRESET })); toast.success('Clean preset applied to this form. Check the preview, then click Publish branding.'); } }}>Apply Clean preset</button>
+            </div>
             <div className="flex flex-wrap gap-2"><button className={mode === 'light' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('light')}>Light theme</button><button className={mode === 'dark' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'} onClick={() => setMode('dark')}>Dark theme</button>
               <button className="btn-ghost btn-sm ml-auto" onClick={() => setB((x) => ({ ...x, colors: JLR_LIGHT, dark_colors: JLR_DARK }))}><RotateCcw className="h-3.5 w-3.5" />JLR defaults</button></div>
             {GROUPS.map(([g, keys]) => (
@@ -110,7 +114,7 @@ export function BrandingStudio({ initial, orgId }: { initial: Branding; orgId: s
             <button className="btn-outline btn-sm" onClick={() => setB({ ...DEFAULT_BRANDING })}><RotateCcw className="h-3.5 w-3.5" />Reset everything to defaults</button>
           </div>
         )}
-        <div className="flex flex-wrap gap-2 items-center lg:sticky lg:bottom-4">
+        <div className="sticky bottom-16 lg:bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-card border border-line bg-card px-4 py-3 shadow-[0_-8px_20px_-12px_rgb(0_0_0/.15)]">
           <button className="btn-primary h-11 px-6" onClick={save} disabled={busy}>{busy && <Spinner />}Publish branding</button>
           {failing > 0 && <span className="text-xs text-danger flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" />{failing} contrast check{failing > 1 ? 's' : ''} failing</span>}
         </div>
