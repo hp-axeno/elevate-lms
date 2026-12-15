@@ -39,3 +39,6 @@ button{font:inherit;cursor:pointer}
 .qfb{display:none;margin-top:14px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--c-border);background:var(--c-surface)}
 .qfb.show{display:block}.qfb.ok{border-left:6px solid var(--c-success)}.qfb.no{border-left:6px solid var(--c-danger)}.qfb p{margin:0 0 10px}
 .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c-border);border-radius:999px;padding:4px 12px;background:var(--c-surface);font-weight:600;font-size:.9rem}
+/* Short windows (a small laptop, or a zoomed browser): tighter spacing so a screen fits without scrolling. */
+@media (max-height:760px){.wrap{padding:8px 16px}.top{padding:8px 16px}.preview{margin:6px 0;padding:6px 10px;font-size:.85rem}.card{padding:12px}h2{font-size:1.15rem}.btn{min-height:40px;padding:8px 16px}.opt{min-height:44px;padding:8px 12px}}
+@media (max-height:520px){html{font-size:14.5px}.card{padding:10px}.intro{margin:4px auto}h1,h2{margin-bottom:.25em}}

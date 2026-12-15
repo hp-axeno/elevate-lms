@@ -253,6 +253,7 @@ function mount(root, def, opts) {
   global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'warm') warm(); });
   function setFull(on) {
     fullOn = !!on; root.classList.toggle('ex-full', fullOn);
+    if (fullOn) root.style.maxWidth = '';   // full screen fills the window; the fit width is set again when the page sends it after leaving
     if (fsb) { var l = fullOn ? 'Exit full screen' : 'Full screen'; fsb.setAttribute('aria-label', l); fsb.setAttribute('title', l); fsb.setAttribute('aria-pressed', String(fullOn)); }
   }
   function askFull() { try { global.parent.postMessage({ explainer: 'fullscreen', toggle: true }, '*'); } catch (e) { /* ignore */ } }

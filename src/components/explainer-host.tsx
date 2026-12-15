@@ -24,10 +24,12 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
   const wrap = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const expandedRef = useRef(false);
+  const refit = useRef<() => void>(() => undefined);   // asks the player to fit the window again (set once the page is ready)
   /** Full screen: the browser's own full screen where it allows it; otherwise (the Android app, some phones) the player simply covers the whole screen. */
   const setFull = useCallback((on: boolean) => {
     expandedRef.current = on; setExpanded(on);
     frame.current?.contentWindow?.postMessage({ explainer: 'fullscreen', on }, '*');
+    if (!on) setTimeout(() => refit.current(), 80);   // the width limit was cleared for full screen; set it again for the page
     try {
       if (on) void wrap.current?.requestFullscreen?.().catch(() => undefined);
       else if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -77,6 +79,7 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
       if (h === lastFit) return;
       lastFit = h; frame.current?.contentWindow?.postMessage({ explainer: 'fit', h }, '*');
     };
+    refit.current = () => { lastFit = 0; sendFit(); };
     window.addEventListener('resize', sendFit);
     const onMsg = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
