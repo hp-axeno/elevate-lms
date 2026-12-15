@@ -5,6 +5,7 @@
   "description": "Elevate LMS by Axeno - multi-tenant learning, engagement and competitive excellence platform (web + Android) on Vercel + Supabase",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "tsx scripts/build-scorm.ts --public",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
