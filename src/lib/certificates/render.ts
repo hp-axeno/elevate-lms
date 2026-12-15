@@ -3,32 +3,8 @@
 //  • background – an uploaded PDF (first page) or image with merge fields placed on top
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 
-export const MERGE_FIELDS = [
-  { key: 'learner_name', label: 'Learner name' }, { key: 'certification_name', label: 'Certification / course name' }, { key: 'issued_date', label: 'Issue date' },
-  { key: 'expiry_date', label: 'Expiry date' }, { key: 'certificate_id', label: 'Certificate number' }, { key: 'verify_url', label: 'Verification link' },
-  { key: 'org_name', label: 'Organisation' }, { key: 'description', label: 'Certification description' }, { key: 'job_title', label: 'Learner job title' },
-] as const;
-export type MergeData = Record<(typeof MERGE_FIELDS)[number]['key'], string>;
-
-export type DesignedConfig = {
-  heading: string; intro: string; body: string; footer: string;
-  signatory_name: string; signatory_title: string; signatory2_name?: string; signatory2_title?: string;
-  primary: string; accent: string; background: string; text: string; border_style: 'double' | 'single' | 'none'; font: 'sans' | 'serif'; show_seal: boolean;
-};
-export type FieldPos = { key: string; x: number; y: number; size: number; color: string; align: 'left' | 'center' | 'right'; font: 'sans' | 'sans-bold' | 'serif' | 'serif-bold'; text?: string };
-export type TemplateRow = { kind: 'designed' | 'background'; page_size: string; config: Partial<DesignedConfig>; fields: FieldPos[] };
-export type Asset = { mime: string; bytes: Uint8Array } | null;
-
-export const DEFAULT_DESIGN: DesignedConfig = {
-  heading: 'Certificate of Achievement', intro: 'This certifies that', body: 'has successfully completed {{certification_name}}', footer: 'Certificate {{certificate_id}} · Issued {{issued_date}} · Verify at {{verify_url}}',
-  signatory_name: 'Head of Learning', signatory_title: 'Learning & Development', primary: '#0C121C', accent: '#C9A227', background: '#FFFFFF', text: '#1E1E1E', border_style: 'double', font: 'serif', show_seal: true,
-};
-export const DEFAULT_FIELDS: FieldPos[] = [
-  { key: 'learner_name', x: 50, y: 46, size: 34, color: '#1E1E1E', align: 'center', font: 'serif-bold' },
-  { key: 'certification_name', x: 50, y: 58, size: 18, color: '#1E1E1E', align: 'center', font: 'sans-bold' },
-  { key: 'issued_date', x: 25, y: 82, size: 11, color: '#3a3a3a', align: 'center', font: 'sans' },
-  { key: 'certificate_id', x: 75, y: 82, size: 11, color: '#3a3a3a', align: 'center', font: 'sans' },
-];
+import { DEFAULT_DESIGN, DEFAULT_FIELDS, MERGE_FIELDS, type Asset, type DesignedConfig, type FieldPos, type MergeData, type TemplateRow } from './design';
+export * from './design';
 
 const SIZES: Record<string, [number, number]> = { A4_landscape: [841.89, 595.28], A4_portrait: [595.28, 841.89], Letter_landscape: [792, 612], Letter_portrait: [612, 792] };
 const hex = (h: string | undefined, d = '#1E1E1E') => { const m = /^#?([0-9a-f]{6})$/i.exec(h ?? '') ?? /^#?([0-9a-f]{6})$/i.exec(d)!; const n = parseInt(m[1]!, 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };

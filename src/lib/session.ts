@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from './supabase/server';
 import { mergeBranding, type Branding } from './branding';
+import { getCachedBrandingRow } from './branding-cache';
 import type { Permission, Profile } from './types';
 
 export type Session = {
@@ -12,18 +13,22 @@ export type Session = {
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  // The middleware has already checked this request's login with Supabase Auth (and refreshed it if needed),
+  // so here the token is only read, not checked over the network a second time.
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return null;
   const [{ data: profile }, { data: perms }, { data: roles }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('profiles').select('*').eq('id', userId).single(),
     supabase.rpc('my_permissions'),
-    supabase.from('user_roles').select('roles(key,name)').eq('user_id', user.id),
+    supabase.from('user_roles').select('roles(key,name)').eq('user_id', userId),
   ]);
   if (!profile || profile.status !== 'active') return null;
-  const { data: brandRow } = await supabase.from('org_branding').select('*').eq('org_id', profile.org_id).maybeSingle();
+  // Branding comes from the one-minute cache; if the cache cannot be used, fall back to the normal query.
+  const brandRow = await getCachedBrandingRow(profile.org_id).catch(async () => (await supabase.from('org_branding').select('*').eq('org_id', profile.org_id).maybeSingle()).data);
   const permSet = new Set<Permission>((perms ?? []) as Permission[]);
   return {
-    userId: user.id,
+    userId,
     profile: profile as Profile,
     perms: permSet,
     roles: ((roles ?? []) as unknown as { roles: { key: string; name: string } | null }[]).map((r) => r.roles!).filter(Boolean),

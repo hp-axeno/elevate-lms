@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Download, Plus, RefreshCw, Save, Star, Trash2, Upload } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { DEFAULT_DESIGN, MERGE_FIELDS, type DesignedConfig, type FieldPos } from '@/lib/certificates/render';
+import { DEFAULT_DESIGN, MERGE_FIELDS, type DesignedConfig, type FieldPos } from '@/lib/certificates/design';
 import { ReviewPanel } from '@/components/review-panel';
 import { SaveLink } from '@/components/save-link';
 import { Field, PageHeader, Spinner, StatusPill, Switch, toast, useConfirm, Select } from '@/components/ui';
