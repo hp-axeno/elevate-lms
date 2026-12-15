@@ -253,20 +253,21 @@ function mount(root, def, opts) {
   global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'warm') warm(); });
   function setFull(on) {
     fullOn = !!on; root.classList.toggle('ex-full', fullOn);
-    if (fullOn) root.style.maxWidth = '';   // full screen fills the window; the fit width is set again when the page sends it after leaving
+    if (fullOn) root.style.removeProperty('--ex-stage-h');   // full screen fills the window; the fit height is set again when the page sends it after leaving
     if (fsb) { var l = fullOn ? 'Exit full screen' : 'Full screen'; fsb.setAttribute('aria-label', l); fsb.setAttribute('title', l); fsb.setAttribute('aria-pressed', String(fullOn)); }
   }
   function askFull() { try { global.parent.postMessage({ explainer: 'fullscreen', toggle: true }, '*'); } catch (e) { /* ignore */ } }
   if (fsb) fsb.addEventListener('click', askFull);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fullOn) { e.preventDefault(); askFull(); } });
   global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'fullscreen' && typeof e.data.on === 'boolean') setFull(e.data.on); });
-  // The page tells the player how much height is free on screen. The player narrows itself (never below 240 px or above 960 px) so the picture,
+  // The page tells the player how much height is free on screen. The player fills the page width and sets its picture height (220 to 640 px) so the picture,
   // the captions and the controls all fit without scrolling. Ignored in full screen, where the player already fills the window.
   global.addEventListener('message', function (e) {
     if (e.source !== global.parent || !e.data || e.data.explainer !== 'fit' || typeof e.data.h !== 'number') return;
-    if (fullOn) { root.style.maxWidth = ''; return; }
-    var chrome = Math.max(0, root.offsetHeight - stage.offsetHeight), w = Math.floor((e.data.h - chrome) * 16 / 9);
-    root.style.maxWidth = (isFinite(w) ? Math.max(240, Math.min(960, w)) : 960) + 'px';
+    if (fullOn) return;
+    root.className = root.className.replace(/ ?ex-fit/, '') + ' ex-fit';   // page mode: fill the width, the picture stays 16:9 in the middle on the same background
+    var chrome = Math.max(0, root.offsetHeight - stage.offsetHeight), sh = Math.floor(e.data.h - chrome);
+    root.style.setProperty('--ex-stage-h', (isFinite(sh) ? Math.max(220, Math.min(640, sh)) : 540) + 'px');
   });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
@@ -301,7 +302,10 @@ global.ExplainerPlayer = { mount: mount };
 
 export const RUNTIME_CSS = String.raw`
 .ex{--ex-bg:#0F1A22;--ex-panel:#16242F;--ex-line:#34495A;--ex-ink:#fff;--ex-muted:#B8C2CC;--ex-hi:#7FB8E3;max-width:960px;margin:0 auto;color:var(--ex-ink);font-family:'Hanken Grotesk',system-ui,'Segoe UI',Roboto,sans-serif;background:var(--ex-bg);border-radius:4px;overflow:hidden}
-.ex-stage{position:relative;aspect-ratio:16/9;background:var(--ex-bg)}
+.ex-stage{position:relative;aspect-ratio:16/9;height:var(--ex-stage-h,auto);background:linear-gradient(135deg,#0F1A22,#1D3345)}
+.ex-fit{max-width:none}
+.ex-fit .ex-stage{aspect-ratio:auto}   /* the page sets the height; the width fills the card */
+.ex-fit .ex-svg svg>rect:first-of-type{fill:none}   /* the stage paints the gradient, so a wide stage has no seams or empty bars */
 .ex-svg,.ex-svg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fx{--p:0}
 .fx-fade{opacity:var(--p);transform:translateY(calc((1 - var(--p)) * 16px))}
@@ -311,7 +315,7 @@ export const RUNTIME_CSS = String.raw`
 .ex-bigicon{font-size:26px;color:var(--ex-hi)}
 @media (max-width:520px){.ex-bigplay{height:56px;width:min(70%,220px);font-size:17px;gap:10px;border-width:2px}.ex-bigicon{font-size:20px}}
 .ex-full{max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;border-radius:0}
-.ex-full .ex-stage{aspect-ratio:auto;flex:1 1 auto;min-height:0}
+.ex-full .ex-stage{aspect-ratio:auto;height:auto;flex:1 1 auto;min-height:0}
 .ex-cap{position:absolute;left:0;right:0;bottom:3px;margin:0;padding:0 12px;text-align:center;pointer-events:none;color:#fff;font-size:clamp(13px,3.6vw,20px);line-height:1.45}
 .ex-captext{background:rgba(0,0,0,.78);padding:1px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ex-full .ex-cap{bottom:5%;font-size:clamp(16px,2.6vw,28px)}
