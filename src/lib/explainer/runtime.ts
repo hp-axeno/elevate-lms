@@ -259,6 +259,14 @@ function mount(root, def, opts) {
   if (fsb) fsb.addEventListener('click', askFull);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fullOn) { e.preventDefault(); askFull(); } });
   global.addEventListener('message', function (e) { if (e.source === global.parent && e.data && e.data.explainer === 'fullscreen' && typeof e.data.on === 'boolean') setFull(e.data.on); });
+  // The page tells the player how much height is free on screen. The player narrows itself (never below 240 px or above 960 px) so the picture,
+  // the captions and the controls all fit without scrolling. Ignored in full screen, where the player already fills the window.
+  global.addEventListener('message', function (e) {
+    if (e.source !== global.parent || !e.data || e.data.explainer !== 'fit' || typeof e.data.h !== 'number') return;
+    if (fullOn) { root.style.maxWidth = ''; return; }
+    var chrome = Math.max(0, root.offsetHeight - stage.offsetHeight), w = Math.floor((e.data.h - chrome) * 16 / 9);
+    root.style.maxWidth = (isFinite(w) ? Math.max(240, Math.min(960, w)) : 960) + 'px';
+  });
   function fromEvent(e) { var r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * tl.total; }
   scrub.addEventListener('pointerdown', function (e) { if (reduce) return; drag = true; try { scrub.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } c.seekQuiet(fromEvent(e)); });
   scrub.addEventListener('pointermove', function (e) { if (drag) c.seekQuiet(fromEvent(e)); });
