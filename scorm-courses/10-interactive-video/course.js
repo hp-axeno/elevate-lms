@@ -117,7 +117,6 @@
         };
       } });
     }
-    document.getElementById('stage').focus && 0;
   }
 
   function finish() { S.ph = 'end'; var t = total(); Scorm.score(t, NQ, pass); persist(); render(); }
