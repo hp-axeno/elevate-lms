@@ -3,7 +3,7 @@ export type Permission =
   | 'assign.content' | 'competitions.create' | 'competitions.manage' | 'community.moderate' | 'reports.view'
   | 'reports.aggregate' | 'reports.export' | 'gamification.manage' | 'announcements.manage' | 'sessions.manage'
   | 'users.manage' | 'hierarchy.manage' | 'roles.manage' | 'branding.manage' | 'connectors.manage'
-  | 'workflows.manage' | 'audit.view' | 'settings.manage' | 'templates.manage';
+  | 'workflows.manage' | 'audit.view' | 'settings.manage' | 'templates.manage' | 'ai.guardrails.manage';
 
 export type Profile = {
   id: string; org_id: string; email: string; full_name: string; avatar_url: string | null; job_title: string | null;
