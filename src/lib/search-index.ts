@@ -18,6 +18,7 @@ export const FEATURES: FeatureEntry[] = [
   { label: 'Approvals inbox', href: '/approvals', group: 'Feature', keywords: 'review approve reject workflow tasks pending', perms: ['content.approve', 'content.create'] },
   { label: 'Admin console', href: '/admin', group: 'Setting', keywords: 'administration settings console', perms: ['users.manage', 'branding.manage', 'settings.manage', 'workflows.manage', 'templates.manage'] },
   { label: 'Branding: colours, logo and fonts', href: '/admin/branding', group: 'Setting', keywords: 'brand theme colour color logo font typography white label terminology', perms: ['branding.manage'] },
+  { label: 'AI settings: brand voice and guardrails', href: '/admin/ai', group: 'Setting', keywords: 'ai voice tone guardrails rules banned words disclaimer topics prompt course generator', perms: ['ai.guardrails.manage'] },
   { label: 'Users and bulk import', href: '/admin/users', group: 'Setting', keywords: 'users invite import csv deactivate accounts people', perms: ['users.manage'] },
   { label: 'Hierarchy and org structure', href: '/admin/hierarchy', group: 'Setting', keywords: 'hierarchy levels units region dealership org chart managers reporting lines', perms: ['hierarchy.manage'] },
   { label: 'Roles and permissions', href: '/admin/roles', group: 'Setting', keywords: 'rbac roles permissions access data scope', perms: ['roles.manage'] },
