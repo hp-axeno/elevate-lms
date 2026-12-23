@@ -1,0 +1,172 @@
+{
+  "slug": "01-branching-scenario",
+  "title": "The upset customer: a showroom conversation",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "intro": {
+    "heading": "Before you start",
+    "body": "Daniel Reyes collected his new SUV last week. Since then the main screen goes blank every time he starts the car. He has phoned twice and nobody called him back. Now he is standing in your showroom, and he is not happy.",
+    "task": "You are the sales advisor on the floor. At each of 5 points, choose what you would say. Your choices change how Daniel reacts, and where the conversation ends up.",
+    "start": "Start the conversation"
+  },
+  "startTrust": 35,
+  "bands": { "highFrom": 60, "midFrom": 30 },
+  "stages": [
+    {
+      "id": "first-words",
+      "title": "First words",
+      "says": {
+        "any": "I have phoned twice about my screen and nobody has called me back. I am not leaving until someone sorts this out."
+      },
+      "choices": [
+        {
+          "text": "Welcome in, Mr Reyes. Which car is it, and what is the registration?",
+          "points": 1, "trust": 3,
+          "reply": "It is the grey one I collected last week. But that is not the point.",
+          "feedback": "Getting the details is useful, but jumping to admin before you acknowledge how he feels comes across as cold."
+        },
+        {
+          "text": "Our service team are very busy this week, so call-backs can be slow.",
+          "points": 0, "trust": -20,
+          "reply": "So that is an excuse, is it? I expected better.",
+          "feedback": "Explaining your side first sounds defensive. He has not yet been heard."
+        },
+        {
+          "text": "I am sorry you have had to chase us, Mr Reyes. Please sit down and tell me exactly what has happened.",
+          "points": 2, "trust": 20,
+          "reply": "Right. Thank you. Well, here is what happened.",
+          "feedback": "A sincere acknowledgement, a seat, and an invitation to explain. This lowers the temperature straight away."
+        }
+      ]
+    },
+    {
+      "id": "listen",
+      "title": "Listen and check",
+      "says": {
+        "high": "Thanks for sitting down. The screen goes blank whenever I start the car, and I cannot use the navigation with the children in the back.",
+        "mid": "The screen goes blank whenever I start the car. I rang twice and was told someone would call me. Nobody did.",
+        "low": "The screen is dead, I have rung twice and been ignored, and honestly I am wondering why I bought from you."
+      },
+      "choices": [
+        {
+          "text": "Have you checked the handbook? There is usually a reset procedure.",
+          "points": 0, "trust": -15,
+          "reply": "Of course I have checked the handbook. Do you think I would be here otherwise?",
+          "feedback": "Sending him to the handbook suggests it is his problem, and ignores that he has already tried."
+        },
+        {
+          "text": "So the screen goes blank at start-up, you have called twice, and nobody came back to you. Have I got that right?",
+          "points": 2, "trust": 15,
+          "reply": "Yes. Exactly that. At least you are listening.",
+          "feedback": "Summarising back shows you listened, and gives him the chance to correct anything."
+        },
+        {
+          "text": "That sounds like a software glitch. Those usually clear with an update.",
+          "points": 1, "trust": 3,
+          "reply": "Maybe. But I want to know why nobody called me.",
+          "feedback": "A helpful thought, but guessing the cause before you have heard everything can sound dismissive."
+        }
+      ]
+    },
+    {
+      "id": "own-it",
+      "title": "Take ownership",
+      "says": {
+        "high": "Right. So what are you going to do about it?",
+        "mid": "So who is going to take responsibility for this?",
+        "low": "I want to speak to your manager. You people never follow through."
+      },
+      "choices": [
+        {
+          "text": "That sounds like a service department matter rather than sales.",
+          "points": 0, "trust": -20,
+          "reply": "Unbelievable. You sold me the car, and now it is someone else's problem?",
+          "feedback": "To the customer, you are the dealership. Passing the blame leaves him with nobody to rely on."
+        },
+        {
+          "text": "I will pass this to the service team and ask them to be in touch.",
+          "points": 1, "trust": 0,
+          "reply": "That is what I was told last time.",
+          "feedback": "Handing over is sometimes right, but without owning the follow-up he is left to chase again."
+        },
+        {
+          "text": "I will take this on personally, and I am sorry nobody called you back. That should not have happened.",
+          "points": 2, "trust": 20,
+          "reply": "Well, that is the first time anyone has said that to me.",
+          "feedback": "You took ownership and apologised for the missed call-back without blaming a colleague."
+        }
+      ]
+    },
+    {
+      "id": "options",
+      "title": "Offer honest options",
+      "says": {
+        "high": "What can you actually do for me today?",
+        "mid": "Okay. What happens next?",
+        "low": "Go on then, what are you offering?"
+      },
+      "choices": [
+        {
+          "text": "Do not worry, I will make sure you are fully compensated and it is all done today.",
+          "points": 0, "trust": -20,
+          "reply": "Fully compensated? Today? You had better mean that.",
+          "feedback": "Promising what you cannot confirm, or are not authorised to give, sets up a bigger disappointment later."
+        },
+        {
+          "text": "Let me check the earliest workshop slot, and whether a courtesy car is available while it is fixed. I will only promise what I can confirm.",
+          "points": 2, "trust": 15,
+          "reply": "That sounds fair. Please do.",
+          "feedback": "Concrete options, checked first, and honest about the limits. That builds trust."
+        },
+        {
+          "text": "I will book you in for the next available appointment.",
+          "points": 1, "trust": 3,
+          "reply": "Fine. When is that?",
+          "feedback": "A step forward, but one option with no explanation leaves him feeling processed rather than helped."
+        }
+      ]
+    },
+    {
+      "id": "follow-up",
+      "title": "Commit to follow-up",
+      "says": {
+        "high": "Thank you. How will I know it is actually happening?",
+        "mid": "All right. But how will I know it is actually happening?",
+        "low": "I have heard promises before. How will I know it is actually happening?"
+      },
+      "choices": [
+        {
+          "text": "I will call you at 3 pm tomorrow with an update, on this number. If anything changes you will hear from me first. Here is my direct line.",
+          "points": 2, "trust": 15,
+          "reply": "Thank you. That is what I needed to hear.",
+          "feedback": "A specific time, a named person and a direct line. He no longer has to chase."
+        },
+        {
+          "text": "Someone will be in touch soon.",
+          "points": 1, "trust": 0,
+          "reply": "Soon. Right.",
+          "feedback": "Vague. Without a time or a name, he will assume the same thing happens again."
+        },
+        {
+          "text": "You can call the main number if you have not heard anything.",
+          "points": 0, "trust": -15,
+          "reply": "So I am chasing you again. Wonderful.",
+          "feedback": "This puts the work back on him, which is how the problem started."
+        }
+      ]
+    }
+  ],
+  "endings": {
+    "high": { "title": "Daniel leaves reassured", "text": "Daniel shakes your hand and says he will wait for your call. You turned a complaint into trust." },
+    "mid": { "title": "Daniel leaves, but cautious", "text": "Daniel agrees to wait, though he says he will be watching to see whether you follow through." },
+    "low": { "title": "Daniel leaves unhappy", "text": "Daniel asks for your manager's details on the way out. The conversation never recovered its footing." }
+  },
+  "result": {
+    "pass": "Well handled. You listened, took ownership and made commitments you can keep.",
+    "fail": "Not quite there yet. Review the feedback below, then try the conversation again.",
+    "reviewHeading": "Your choices",
+    "best": "Strongest response",
+    "retry": "Try the conversation again"
+  }
+}

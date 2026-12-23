@@ -1,0 +1,159 @@
+{
+  "slug": "03-walkaround-360",
+  "title": "Walkaround: a generic electric SUV",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "intro": {
+    "heading": "Walk around the car",
+    "body": "Turn the car through four views and open every hotspot to learn what each feature does. When you have visited all eight, a short quiz unlocks.",
+    "task": "Turn with the buttons, the view tabs, or by dragging the picture. Hotspots are buttons, so you can also reach them with Tab. This car is a generic illustration, not a real model.",
+    "start": "Start the walkaround"
+  },
+  "views": [
+    {
+      "id": "front",
+      "name": "Front"
+    },
+    {
+      "id": "side",
+      "name": "Side"
+    },
+    {
+      "id": "rear",
+      "name": "Rear"
+    },
+    {
+      "id": "inside",
+      "name": "Interior"
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "lights",
+      "view": "front",
+      "x": 24,
+      "y": 63,
+      "title": "Headlights",
+      "text": "LED headlights switch on automatically when it gets dark, and can adjust their beam so they do not dazzle oncoming drivers."
+    },
+    {
+      "id": "radar",
+      "view": "front",
+      "x": 50,
+      "y": 70,
+      "title": "Front camera and radar",
+      "text": "A front camera and radar watch the road ahead. They support features such as emergency braking and adaptive cruise control."
+    },
+    {
+      "id": "port",
+      "view": "side",
+      "x": 20,
+      "y": 63,
+      "title": "Charging port",
+      "text": "The charging port sits behind a flap on the front wing. Open the flap to plug in a home or public charger."
+    },
+    {
+      "id": "tyres",
+      "view": "side",
+      "x": 76,
+      "y": 76,
+      "title": "Tyres and wheels",
+      "text": "Check the tyre pressures regularly. Electric cars are often heavier, so the correct pressure matters for safety and for range."
+    },
+    {
+      "id": "boot",
+      "view": "rear",
+      "x": 50,
+      "y": 38,
+      "title": "Boot",
+      "text": "The boot gives a wide, low opening for luggage. A small bag or tray keeps the charging cables tidy."
+    },
+    {
+      "id": "rearcam",
+      "view": "rear",
+      "x": 50,
+      "y": 59,
+      "title": "Rear camera and sensors",
+      "text": "The rear camera shows what is behind you when you reverse, and sensors warn you with a sound if something is close."
+    },
+    {
+      "id": "screen",
+      "view": "inside",
+      "x": 64,
+      "y": 55,
+      "title": "Central touchscreen",
+      "text": "Controls navigation, media and car settings. It can show charging stations and help plan stops on a long journey."
+    },
+    {
+      "id": "cluster",
+      "view": "inside",
+      "x": 27,
+      "y": 45,
+      "title": "Driver display",
+      "text": "Shows speed, battery level and warnings right in front of the driver, so the road stays in view."
+    }
+  ],
+  "quiz": [
+    {
+      "prompt": "What do the headlights do automatically?",
+      "options": [
+        "Switch on when it gets dark",
+        "Clean the windscreen",
+        "Open the boot",
+        "Charge the battery"
+      ],
+      "correct": 0,
+      "explain": "They switch on in the dark and can adjust their beam to avoid dazzling others."
+    },
+    {
+      "prompt": "Which features rely on the front camera and radar?",
+      "options": [
+        "Heated seats",
+        "Emergency braking and adaptive cruise control",
+        "The sunroof",
+        "Radio volume"
+      ],
+      "correct": 1,
+      "explain": "The front camera and radar support emergency braking and adaptive cruise control."
+    },
+    {
+      "prompt": "Where is the charging port on this car?",
+      "options": [
+        "Under the seat",
+        "Behind a flap on the front wing",
+        "Inside the glovebox",
+        "On the roof"
+      ],
+      "correct": 1,
+      "explain": "It sits behind a flap on the front wing."
+    },
+    {
+      "prompt": "Why does tyre pressure matter on an electric car?",
+      "options": [
+        "It does not matter",
+        "For safety and for range",
+        "Only for the colour",
+        "Only in summer"
+      ],
+      "correct": 1,
+      "explain": "Correct pressure matters for safety and for range, and electric cars are often heavier."
+    },
+    {
+      "prompt": "Where does the driver see battery level without looking away from the road?",
+      "options": [
+        "On the driver display",
+        "In the boot",
+        "On the key",
+        "In the handbook"
+      ],
+      "correct": 0,
+      "explain": "The driver display shows battery level and warnings right in front of the driver."
+    }
+  ],
+  "result": {
+    "pass": "Well done. You know your way around the car and can show a customer the key features.",
+    "fail": "Not quite there. Walk around again and read the hotspots, then retake the quiz.",
+    "retry": "Retake the quiz"
+  }
+}
