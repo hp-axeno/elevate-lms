@@ -100,7 +100,11 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
       checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview });
     if (opts.catalogueIds?.length) await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
     timings.total_ms = Date.now() - t0;
-    await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, options: { ...jobOptions, instruction_report: instructionReport }, finished_at: new Date().toISOString() }).eq('id', jobId);
+    // The job is marked done first and the instruction report is saved on its own, so a problem saving the report can never leave the job stuck.
+    const { error: de } = await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, finished_at: new Date().toISOString() }).eq('id', jobId);
+    if (de) throw new Error(`The course was saved, but the job could not be marked as finished: ${de.message}`);
+    const { error: re } = await db.from('ai_jobs').update({ options: { ...jobOptions, instruction_report: instructionReport } }).eq('id', jobId);
+    if (re) console.error('[ai] could not save the instruction report:', re.message);
     await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
     await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
   } catch (e) {

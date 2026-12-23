@@ -95,3 +95,14 @@ describe('titles and grouping', () => {
     expect(new Set(notes.map((n) => n.instruction)).size).toBe(1);
   });
 });
+
+describe('saving the report', () => {
+  const job = readFileSync('src/lib/ai/job.ts', 'utf8');
+  it('marks the job done first, checks that write, and saves the report separately with its error handled', () => {
+    expect(job).toMatch(/const \{ error: de \} = await db\.from\('ai_jobs'\)\.update\(\{ status: 'done'/);
+    expect(job).toMatch(/if \(de\) throw/);
+    expect(job).toMatch(/const \{ error: re \} = await db\.from\('ai_jobs'\)\.update\(\{ options: \{ \.\.\.jobOptions, instruction_report/);
+    expect(job).toMatch(/if \(re\) console\.error/);
+    expect(job.indexOf("status: 'done'")).toBeLessThan(job.indexOf('instruction_report: instructionReport }'));
+  });
+});
