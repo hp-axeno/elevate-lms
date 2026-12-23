@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 // The files whose text a person can see (toast, iframe title, screen-reader labels, menu items, error text, audit summary, download name).
 const VISIBLE_TEXT_FILES = [
   'src/components/explainer-host.tsx',
+  'src/components/instruction-report.tsx',
   'src/lib/explainer/runtime.ts',
   'src/app/(app)/studio/modules/[id]/editor.tsx',
   'src/app/api/scorm/explainer/[moduleId]/route.ts',
