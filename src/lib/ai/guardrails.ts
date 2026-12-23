@@ -6,7 +6,7 @@ import { findUnmatchedFigures } from './figures';
 import { PII_LABELS, scanPii, scanPiiIn, type PiiWhere } from './pii';
 
 export type FindingRule = 'banned_phrase' | 'competitor' | 'forbidden_topic' | 'pricing' | 'guarantee' | 'advice' | 'disclaimer' | 'wording' | 'figure' | 'source_ref' | 'personal_data';
-export type Finding = { rule: FindingRule; where: string; detail: string };
+export type Finding = { rule: FindingRule; where: string; detail: string; confirmed?: { by: string; at: string } };
 export type GuardrailReport = { version: number; findings: Finding[]; truncated: boolean };
 
 export const RULE_LABELS: Record<FindingRule, string> = {
@@ -117,3 +117,27 @@ export function scanCourse(content: ModuleContent, settings: AiSettings, sourceT
 
 export const hasPersonalData = (r: GuardrailReport) => r.findings.some((f) => f.rule === 'personal_data');
 export const emptyReport = (version: number): GuardrailReport => ({ version, findings: [], truncated: false });
+
+/** Marks one finding as checked by a person. Returns a new report; an out-of-range number or an already-confirmed finding changes nothing. */
+export function confirmFinding(report: GuardrailReport, index: number, by: string, at: string): GuardrailReport {
+  const f = report.findings[index];
+  if (!Number.isInteger(index) || !f || f.confirmed) return report;
+  return { ...report, findings: report.findings.map((x, i) => (i === index ? { ...x, confirmed: { by, at } } : x)) };
+}
+export const openFindings = (r: GuardrailReport) => r.findings.filter((f) => !f.confirmed).length;
+
+/** A few plain lines telling an author which organisation rules apply. Counts only: the exact banned words are not listed. */
+export function summariseRules(s: AiSettings): string[] {
+  const g = s.guardrails; const out: string[] = [];
+  out.push(g.sourceMode === 'strict' ? 'Facts come only from your uploaded document.' : 'Facts come from your document first; general knowledge may be added and is marked as such.');
+  if (s.brandVoice.description) out.push(`Brand voice: ${s.brandVoice.description}`);
+  if (g.bannedPhrases.length) out.push(`${g.bannedPhrases.length} banned word${g.bannedPhrases.length > 1 ? 's' : ''} or phrase${g.bannedPhrases.length > 1 ? 's' : ''} are flagged.`);
+  if (g.competitors.length) out.push('Competitor names are not allowed.');
+  if (g.forbiddenTopics.length) out.push('Some topics are off limits.');
+  if (g.noPricing) out.push('No prices or discounts.');
+  if (g.noGuarantees) out.push('No guarantees or promises.');
+  if (g.noLegalOrMedicalAdvice) out.push('No legal or medical advice.');
+  if (g.requiredDisclaimers.length) out.push(`${g.requiredDisclaimers.length} required disclaimer${g.requiredDisclaimers.length > 1 ? 's' : ''} must appear in the course.`);
+  out.push('Personal data (emails, phone numbers, ID or card numbers) stops generation.');
+  return out;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultAiSettings, GuardrailsSchema, BrandVoiceSchema, type AiSettings } from '@/lib/ai/guardrail-config';
-import { buildSystem, collectText, emptyReport, hasPersonalData, ruleHits, scanAuthorPrompt, scanCourse, wrapAuthorPrompt } from '@/lib/ai/guardrails';
+import { buildSystem, collectText, confirmFinding, emptyReport, hasPersonalData, openFindings, ruleHits, scanAuthorPrompt, scanCourse, summariseRules, wrapAuthorPrompt, type GuardrailReport } from '@/lib/ai/guardrails';
 import { generateCourse, touchUpScene, moreQuestions } from '@/lib/ai/generate';
 import type { ModuleContent } from '@/lib/types';
 
@@ -93,5 +93,31 @@ describe('the engine uses the brand rules (offline generator, no AI key needed)'
     const c = await generateCourse('Returns', sections, opts, { kind: 'offline' });
     expect(await touchUpScene(c.content.scenes[1]!, 'make it shorter', { kind: 'offline' }, 'custom system')).toBeTypeOf('object');
     expect(Array.isArray(await moreQuestions(c.content, 2, { kind: 'offline' }, 'custom system'))).toBe(true);
+  });
+});
+
+describe('confirming a flagged finding', () => {
+  const rep = (): GuardrailReport => ({ version: 1, truncated: false, findings: [{ rule: 'figure', where: 'Scene 1', detail: 'a' }, { rule: 'wording', where: 'Scene 2', detail: 'b' }] });
+  it('marks one finding with who and when, and leaves the others', () => {
+    const r = confirmFinding(rep(), 1, 'user-1', '2026-12-23T10:00:00Z');
+    expect(r.findings[1]!.confirmed).toEqual({ by: 'user-1', at: '2026-12-23T10:00:00Z' }); expect(r.findings[0]!.confirmed).toBeUndefined(); expect(openFindings(r)).toBe(1);
+  });
+  it('does not change the original report', () => { const a = rep(); confirmFinding(a, 0, 'u', 't'); expect(a.findings[0]!.confirmed).toBeUndefined(); });
+  it('ignores a number that is out of range, not whole, or already confirmed', () => {
+    const a = rep(); expect(confirmFinding(a, 5, 'u', 't')).toBe(a); expect(confirmFinding(a, -1, 'u', 't')).toBe(a); expect(confirmFinding(a, 0.5, 'u', 't')).toBe(a);
+    const b = confirmFinding(a, 0, 'first', 't1'); expect(confirmFinding(b, 0, 'second', 't2').findings[0]!.confirmed!.by).toBe('first');
+  });
+  it('counts open findings on an empty report as zero', () => { expect(openFindings(emptyReport(0))).toBe(0); });
+});
+
+describe('the rules summary shown to authors', () => {
+  it('always says personal data stops generation, and describes the source mode', () => {
+    const lines = summariseRules(defaultAiSettings());
+    expect(lines.join(' ')).toMatch(/Personal data/); expect(lines[0]).toMatch(/general knowledge/);
+  });
+  it('lists the rules that are set by count, without naming the banned words or competitors', () => {
+    const lines = summariseRules(settings({ description: 'warm' }, { sourceMode: 'strict', bannedPhrases: ['cheap', 'bargain'], competitors: ['Acme'], noPricing: true, requiredDisclaimers: ['Terms apply.'], forbiddenTopics: ['politics'] })).join('\n');
+    expect(lines).toMatch(/only from your uploaded document/); expect(lines).toMatch(/2 banned words/); expect(lines).toMatch(/Competitor names are not allowed/); expect(lines).toMatch(/No prices/); expect(lines).toMatch(/1 required disclaimer must/); expect(lines).toMatch(/off limits/);
+    expect(lines).not.toMatch(/cheap|bargain|Acme|politics|Terms apply/);
   });
 });

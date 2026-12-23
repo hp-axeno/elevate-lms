@@ -2,20 +2,52 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, FileText, FileUp, Loader2, Sparkles, Timer, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, FileText, FileUp, Loader2, Minus, Plus, ShieldCheck, Sparkles, Timer, Trash2, X, XCircle } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { Bar, Field, StatusPill, Switch, toast, Select } from '@/components/ui';
+import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from '@/components/ui';
+import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
+import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
+import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
 import { cn, relTime } from '@/lib/utils';
 
 type Job = { id: string; status: string; progress: number; source_name: string; provider: string | null; timings: { total_ms?: number }; result_module_id: string | null; error: string | null; created_at: string };
 const STEPS = [['queued', 'Queued'], ['extracting', 'Reading the document'], ['generating', 'Writing scenes & quiz'], ['packaging', 'Applying gamification & branding'], ['done', 'Draft ready']] as const;
 
-export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null }) {
-  const router = useRouter(); const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null); const [drag, setDrag] = useState(false);
+export type AiRules = { lines: string[]; promptsAllowed: boolean; maxPromptChars: number; canOverride: boolean };
+
+
+function Section({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="card p-5" aria-labelledby={`ai-sec-${n}`}>
+      <h2 id={`ai-sec-${n}`} className="text-sm font-medium flex items-baseline gap-2"><span className="text-muted tabular-nums">{n}</span>{title}{hint && <span className="text-xs font-normal text-muted">{hint}</span>}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function Stepper({ label, value, min, max, step = 1, suffix = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; suffix?: string; onChange: (v: number) => void }) {
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, Number.isFinite(v) ? v : min)));
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className="inline-flex items-stretch rounded-brand border border-line bg-card">
+        <button type="button" className="px-2.5 text-accent disabled:opacity-40" aria-label={`Decrease ${label.toLowerCase()}`} disabled={value <= min} onClick={() => set(value - step)}><Minus className="h-4 w-4" /></button>
+        <span className="flex items-center border-x border-line px-1"><input type="number" aria-label={label} min={min} max={max} className="w-12 h-9 bg-transparent text-center text-sm font-medium tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" value={value} onChange={(e) => set(+e.target.value)} />{suffix && <span className="text-sm text-muted pr-1">{suffix}</span>}</span>
+        <button type="button" className="px-2.5 text-accent disabled:opacity-40" aria-label={`Increase ${label.toLowerCase()}`} disabled={value >= max} onClick={() => set(value + step)}><Plus className="h-4 w-4" /></button>
+      </div>
+    </div>
+  );
+}
+
+export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null; rules: AiRules }) {
+  const router = useRouter(); const { confirm, node: confirmNode } = useConfirm();
+  const [courseType, setCourseType] = useState('general'); const [instructions, setInstructions] = useState(''); const [customTone, setCustomTone] = useState(false);
+  const [override, setOverride] = useState(false); const [blocked, setBlocked] = useState<string | null>(null); const input = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]); const [drag, setDrag] = useState(false);
   const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, bonusXp: 50 });
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
-  const [jobs, setJobs] = useState(initial);
+  const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
+  const outline = estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, bonusXp: opts.bonusXp });
 
   useEffect(() => {
     if (!job || ['done', 'error'].includes(job.status)) return;
@@ -27,54 +59,128 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
     return () => clearInterval(t);
   }, [job, router]);
 
+  function addFiles(list: FileList | File[] | null) {
+    if (!list) return;
+    const next = [...files]; for (const f of Array.from(list)) if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
+    const problem = checkUploads(next);
+    if (problem && next.length > 0) return toast.error(problem);
+    setFiles(next);
+  }
+  async function discardDraft(moduleId: string) {
+    if (!(await confirm('Discard this draft? The course and its versions are deleted for good. This cannot be undone.', true))) return;
+    try {
+      const r = await fetch('/api/ai/discard', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ moduleId }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast.error(j.error ?? 'The draft could not be discarded.');
+      toast.success('Draft discarded');
+      setJob(null); setJobs((js) => js.map((x) => (x.result_module_id === moduleId ? { ...x, result_module_id: null } : x))); router.refresh();
+    } catch (e) { toast.error((e as Error).message || 'Could not reach the server. Check your connection and try again.'); }
+  }
+
   async function go() {
-    if (!file) return;
-    const fd = new FormData(); fd.append('file', file); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
+    if (!files.length) return;
+    const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('bonusXp', String(opts.bonusXp));
+    fd.append('courseType', courseType); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    setBlocked(null);
     started.current = Date.now(); setElapsed(0);
-    setJob({ id: '', status: 'queued', progress: 2, source_name: file.name, provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
-    const r = await fetch('/api/ai/generate', { method: 'POST', body: fd }); const j = await r.json();
-    if (!r.ok) { setJob(null); return toast.error(j.error); }
-    setJob((x) => x && { ...x, id: j.jobId });
+    setJob({ id: '', status: 'queued', progress: 2, source_name: sourceLabel(files.map((f) => f.name)), provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
+    try {
+      const r = await fetch('/api/ai/generate', { method: 'POST', body: fd }); const j = await r.json();
+      if (!r.ok) { setJob(null); if (r.status === 422) return setBlocked(j.error); return toast.error(j.error); }
+      for (const w of (j.warnings ?? []) as string[]) toast.info(w);
+      setJob((x) => x && { ...x, id: j.jobId });
+    } catch (e) {
+      setJob(null); toast.error((e as Error).message || 'Could not reach the server. Check your connection and try again.');
+    }
   }
   const idx = job ? STEPS.findIndex(([s]) => s === job.status) : -1;
 
+  const editing = !job || ['done', 'error'].includes(job.status);
+
   return (
-    <div className="grid xl:grid-cols-[1fr_380px] gap-6">
+    <div className="grid xl:grid-cols-[1fr_400px] gap-6 items-start">
       <div className="space-y-4">
-        {!job || ['done', 'error'].includes(job.status) ? (
+        {editing ? (
           <>
-            <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) setFile(f); }}
-              onClick={() => input.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && input.current?.click()}
-              className={cn('card border-2 border-dashed p-10 text-center cursor-pointer transition', drag ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/50')}>
-              <input ref={input} type="file" hidden accept=".pdf,.docx,.pptx,.txt,.md" onChange={(e) => e.target.files?.[0] && setFile(e.target.files[0])} />
-              {file ? <><FileText className="h-10 w-10 mx-auto text-accent" /><p className="font-medium mt-3">{file.name}</p><p className="text-sm text-muted">{(file.size / 1024).toFixed(0)} KB · click to change</p></>
-                : <><FileUp className="h-10 w-10 mx-auto text-muted animate-float" /><p className="font-medium mt-3">Drop a document here or click to browse</p><p className="text-sm text-muted">PDF, Word (.docx), PowerPoint (.pptx) or text · up to 25 MB</p></>}
-            </div>
-            <div className="card p-5 grid md:grid-cols-2 gap-4">
-              <Field label="Course length" className="md:col-span-2"><div className="grid grid-cols-3 gap-2">{([['short', 'Short', '≈ 7 scenes · 5 min'], ['standard', 'Standard', '≈ 14 scenes · 15 min'], ['long', 'In depth', '≈ 22 scenes · 25 min']] as const).map(([k, l, d]) => (
-                <button key={k} type="button" onClick={() => setOpts({ ...opts, length: k, questionCount: k === 'short' ? 6 : k === 'standard' ? 12 : 15 })} className={cn('card p-3 text-left transition', opts.length === k ? 'border-accent ring-2 ring-accent/30' : 'hover:shadow-card')}>
-                  <span className="block font-medium text-sm">{l}</span><span className="block text-xs text-muted">{d}</span></button>))}</div></Field>
-              <Field label="Number of quiz questions"><input type="number" min={3} max={30} className="input" value={opts.questionCount} onChange={(e) => setOpts({ ...opts, questionCount: +e.target.value })} /></Field>
-              <Field label="Pass mark %"><input type="number" min={0} max={100} className="input" value={opts.passMark} onChange={(e) => setOpts({ ...opts, passMark: +e.target.value })} /></Field>
-              <Field label="Tone"><Select className="input" value={opts.tone} onChange={(e) => setOpts({ ...opts, tone: e.target.value })}><option value="professional">Professional</option><option value="energetic">Energetic</option><option value="concise">Concise</option></Select></Field>
-              <Field label="Audience"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
-              <Field label="Completion bonus XP"><input type="number" min={0} max={1000} className="input" value={opts.bonusXp} onChange={(e) => setOpts({ ...opts, bonusXp: +e.target.value })} /></Field>
-              <div className="flex items-end pb-2"><Switch checked={opts.interactive} onChange={(v) => setOpts({ ...opts, interactive: v })} label="Interactive scenes (flip cards, accordions, steps, knowledge checks)" /></div>
-              <Field label="Question formats" className="md:col-span-2"><div className="flex flex-wrap gap-2">{[['mcq', 'Multiple choice'], ['true_false', 'True/false'], ['multi', 'Multiple answers'], ['scenario', 'Scenario'], ['match', 'Match the following'], ['ordering', 'Put in order']].map(([k, l]) => (
-                <label key={k} className="chip border border-line cursor-pointer"><input type="checkbox" checked={opts.formats.includes(k!)} onChange={(e) => setOpts({ ...opts, formats: e.target.checked ? [...opts.formats, k!] : opts.formats.filter((x) => x !== k) })} />{l}</label>))}</div></Field>
-              <Field label="Add to catalogues (optional)" className="md:col-span-2"><select multiple className="input !h-28" value={opts.catalogues} onChange={(e) => setOpts({ ...opts, catalogues: [...e.target.selectedOptions].map((o) => o.value) })}>{catalogues.map((c) => <option key={c.id} value={c.id}>{c.code} {c.title}</option>)}</select></Field>
-            </div>
-            <div className="flex items-center gap-3">
-              <button className="btn-accent h-12 px-8" disabled={!file || !opts.formats.length} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
-              <p className="text-xs text-muted">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>
-            </div>
+            {blocked && <div className="card p-4 border-danger/40 text-sm text-danger flex gap-2" role="alert"><XCircle className="h-5 w-5 shrink-0" /><span>{blocked}{rules.canOverride ? ' You can use the admin switch under “View rules” to allow it.' : ''}</span></div>}
             {job?.status === 'error' && <div className="card p-4 border-danger/40 text-sm text-danger flex gap-2"><XCircle className="h-5 w-5" />{job.error}</div>}
             {job?.status === 'done' && job.result_module_id && (
               <div className="card p-6 border-success/40 animate-pop flex items-center gap-4"><CheckCircle2 className="h-10 w-10 text-success" />
                 <div className="flex-1"><p className="font-medium">Draft ready in {((job.timings.total_ms ?? elapsed) / 1000).toFixed(1)} seconds</p><p className="text-sm text-muted">Review the scenes, interactions and questions, then submit for approval with the workflow of your choice. Nothing is visible to learners until it is approved.</p></div>
-                <Link href={`/studio/modules/${job.result_module_id}`} className="btn-primary">Review draft</Link></div>
+                <div className="flex flex-wrap gap-2 justify-end"><button type="button" className="btn-ghost text-danger" onClick={() => discardDraft(job.result_module_id!)}><Trash2 className="h-4 w-4" />Discard draft</button>
+                  <Link href={`/studio/modules/${job.result_module_id}`} className="btn-primary">Review draft</Link></div></div>
+            )}
+
+            <Section n={1} title={files.length > 1 ? `Documents (${files.length})` : 'Document'} hint={`(up to ${MAX_FILES})`}>
+              {files.length > 0 && (
+                <ul className="space-y-2" aria-label="Chosen documents">{files.map((f) => (
+                  <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-brand border border-accent bg-card p-3">
+                    <FileText className="h-6 w-6 text-accent shrink-0" />
+                    <div className="min-w-0 flex-1"><p className="font-medium truncate">{f.name}</p><p className="text-xs text-muted">{(f.size / 1024).toFixed(0)} KB</p></div>
+                    <button type="button" className="btn-ghost btn-sm" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))}><X className="h-4 w-4" /></button>
+                  </li>))}</ul>
+              )}
+              {files.length === 0 ? (
+                <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
+                  onClick={() => input.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && input.current?.click()}
+                  className={cn('rounded-brand border-2 border-dashed p-8 text-center cursor-pointer transition', drag ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/50')}>
+                  <FileUp className="h-8 w-8 mx-auto text-muted animate-float" /><p className="font-medium mt-2">Drop documents here or click to browse</p><p className="text-sm text-muted">PDF, Word (.docx), PowerPoint (.pptx) or text · up to {MAX_FILES} files, 25 MB each</p>
+                </div>
+              ) : files.length < MAX_FILES && (
+                <button type="button" className="mt-3 text-sm text-accent flex items-center gap-1" onClick={() => input.current?.click()}><Plus className="h-4 w-4" />Add another document</button>
+              )}
+              <input ref={input} type="file" hidden multiple accept=".pdf,.docx,.pptx,.txt,.md" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+              {catalogues.length > 0 && (
+                <details className="mt-3 group">
+                  <summary className="text-sm text-accent cursor-pointer list-none flex items-center gap-1"><ChevronDown className="h-4 w-4 transition group-open:rotate-180" />Add to catalogues (optional){opts.catalogues.length > 0 && <span className="text-muted">· {opts.catalogues.length} chosen</span>}</summary>
+                  <select multiple aria-label="Add to catalogues" className="input !h-28 mt-2" value={opts.catalogues} onChange={(e) => setOpts({ ...opts, catalogues: [...e.target.selectedOptions].map((o) => o.value) })}>{catalogues.map((c) => <option key={c.id} value={c.id}>{c.code} {c.title}</option>)}</select>
+                </details>
+              )}
+            </Section>
+
+            <Section n={2} title="Shape">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Field label="Course type"><Select className="input" value={courseType} onChange={(e) => setCourseType(e.target.value)}>{COURSE_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</Select></Field>
+                <Field label="Tone" hint={customTone ? `Describe it in a few words (up to ${TONE_MAX} characters).` : undefined}>
+                  {customTone
+                    ? <div className="flex gap-2"><input className="input" maxLength={TONE_MAX} placeholder="e.g. warm and reassuring" value={opts.tone} onChange={(e) => setOpts({ ...opts, tone: e.target.value })} /><button type="button" className="btn-ghost btn-sm" onClick={() => { setCustomTone(false); setOpts({ ...opts, tone: 'professional' }); }}>Presets</button></div>
+                    : <Select className="input" value={opts.tone} onChange={(e) => { if (e.target.value === '__custom') { setCustomTone(true); setOpts({ ...opts, tone: '' }); } else setOpts({ ...opts, tone: e.target.value }); }}>
+                        {TONE_PRESETS.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}<option value="__custom">Write my own…</option></Select>}
+                </Field>
+                <Field label="Audience (optional)" className="sm:col-span-2"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
+              </div>
+            </Section>
+
+            <Section n={3} title="Length">
+              <Tabs<LengthKey> variant="segmented" className="w-full [&>button]:flex-1" value={opts.length as LengthKey}
+                tabs={LENGTHS.map((l) => ({ id: l.key, label: `${l.label} · ${l.minutes} min` }))}
+                onChange={(k) => setOpts({ ...opts, length: k, questionCount: LENGTHS.find((l) => l.key === k)!.questions })} />
+              <p className="text-xs text-muted mt-2">About {LENGTHS.find((l) => l.key === opts.length)?.scenes} scenes. Picking a length also suggests a quiz size, which you can change below.</p>
+            </Section>
+
+            <Section n={4} title="Quiz">
+              <div className="flex flex-wrap items-end gap-6">
+                <Stepper label="Questions" value={opts.questionCount} min={3} max={30} onChange={(v) => setOpts({ ...opts, questionCount: v })} />
+                <Stepper label="Pass mark" value={opts.passMark} min={0} max={100} step={5} suffix="%" onChange={(v) => setOpts({ ...opts, passMark: v })} />
+              </div>
+              <div className="mt-4"><span className="label">Question formats</span><div className="flex flex-wrap gap-2">{[['mcq', 'Multiple choice'], ['true_false', 'True/false'], ['multi', 'Multiple answers'], ['scenario', 'Scenario'], ['match', 'Match the following'], ['ordering', 'Put in order']].map(([k, l]) => (
+                <label key={k} className="chip border border-line cursor-pointer"><input type="checkbox" checked={opts.formats.includes(k!)} onChange={(e) => setOpts({ ...opts, formats: e.target.checked ? [...opts.formats, k!] : opts.formats.filter((x) => x !== k) })} />{l}</label>))}</div></div>
+              <details className="mt-4 group">
+                <summary className="text-sm text-accent cursor-pointer list-none flex items-center gap-1"><ChevronDown className="h-4 w-4 transition group-open:rotate-180" />More options</summary>
+                <div className="mt-3 grid sm:grid-cols-2 gap-4 items-end">
+                  <Field label="Completion bonus XP"><input type="number" min={0} max={1000} className="input" value={opts.bonusXp} onChange={(e) => setOpts({ ...opts, bonusXp: +e.target.value })} /></Field>
+                  <div className="pb-1"><Switch checked={opts.interactive} onChange={(v) => setOpts({ ...opts, interactive: v })} label="Interactive scenes" /><p className="text-xs text-muted mt-1 pl-11">Flip cards, steps and knowledge checks.</p></div>
+                </div>
+              </details>
+            </Section>
+
+            {rules.promptsAllowed && (
+              <Section n={5} title="Your instructions" hint="(optional)">
+                <textarea className="input" rows={5} aria-label="Your instructions" maxLength={rules.maxPromptChars} placeholder="e.g. Focus on the refund steps. Use short scenarios from a showroom." value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+                <p className="flex justify-between gap-3 text-xs text-muted mt-1.5"><span>Tell the AI what to focus on or how to shape the course. Organisation rules always win.</span><span className="tabular-nums shrink-0">{instructions.length} / {rules.maxPromptChars}</span></p>
+              </Section>
             )}
           </>
         ) : (
@@ -93,12 +199,47 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
           </div>
         )}
       </div>
-      <aside className="card h-fit"><p className="p-4 eyebrow border-b border-line">Recent generations</p>
-        <ul className="divide-y divide-line">{jobs.map((j) => (
-          <li key={j.id} className="p-4 text-sm"><div className="flex justify-between gap-2"><span className="truncate font-medium">{j.source_name}</span><StatusPill status={j.status === 'done' ? 'completed' : j.status} /></div>
-            <p className="text-xs text-muted mt-1">{relTime(j.created_at)}{j.timings?.total_ms ? ` · ${(j.timings.total_ms / 1000).toFixed(1)}s` : ''}{j.provider ? ` · ${j.provider}` : ''}</p>
-            {j.result_module_id && <Link className="text-xs text-accent" href={`/studio/modules/${j.result_module_id}`}>Open draft →</Link>}{j.error && <p className="text-xs text-danger mt-1">{j.error}</p>}</li>))}
-          {jobs.length === 0 && <li className="p-4 text-sm text-muted">No jobs yet.</li>}</ul></aside>
+
+      <div className="space-y-4 xl:sticky xl:top-4">
+        {editing && (
+          <div className="card p-5 bg-ink/[.03]">
+            <h2 className="text-lg font-light caps">What you&apos;ll get</h2>
+            <p className="text-xs text-muted mt-1">An estimate from your choices. Real titles come from your document.</p>
+            <ol className="mt-3 space-y-1.5" aria-label="Estimated course outline">{outline.items.map((it, i) => (
+              <li key={it.label} className="flex justify-between gap-3 rounded-brand border border-line bg-card px-3 py-2 text-sm"><span>{i + 1}. {it.label}</span>{it.minutes > 0 && <span className="text-muted shrink-0">~{it.minutes} min</span>}</li>))}</ol>
+            <p className="flex justify-between text-sm mt-3 pt-3 border-t border-line"><span className="text-muted">Total</span><b>≈ {outline.scenes} scenes · {outline.minutes} min</b></p>
+
+            <div className="mt-3 text-sm" role="note" aria-label="Organisation AI rules">
+              <button type="button" className="flex w-full items-center gap-2 text-left" aria-expanded={showRules} onClick={() => setShowRules((v) => !v)}>
+                <ShieldCheck className="h-4 w-4 text-success shrink-0" /><span className="flex-1">{rules.lines.length} organisation rules apply</span><span className="text-accent font-medium">{showRules ? 'Hide' : 'View rules'}</span></button>
+              {showRules && (
+                <div className="mt-2 rounded-brand border border-line bg-card p-3">
+                  <p className="font-medium">Your organisation&apos;s AI rules apply</p>
+                  <ul className="mt-2 text-muted list-disc pl-5 space-y-0.5">{rules.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                  {rules.canOverride && (
+                    <div className="mt-3 pt-3 border-t border-line">
+                      <Switch checked={override} onChange={async (v) => { if (!v) return setOverride(false); if (await confirm('Allow this generation to continue even if personal data is found? Use this only for a false alarm. Your choice is recorded in the audit log.', true)) setOverride(true); }}
+                        label="Admin: allow this document even if personal data is flagged" />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button className="btn-accent h-12 w-full mt-4" disabled={!files.length || !opts.formats.length} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
+            {!files.length && <p className="text-xs text-muted mt-2 text-center">Add a document to continue.</p>}
+            {files.length > 0 && !opts.formats.length && <p className="text-xs text-danger mt-2 text-center" role="alert">Choose at least one question format.</p>}
+            <p className="text-xs text-muted mt-3">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>
+          </div>
+        )}
+        <aside className="card h-fit"><p className="p-4 eyebrow border-b border-line">Recent generations <span className="normal-case text-muted">· last 7 days</span></p>
+          <ul className="divide-y divide-line">{jobs.map((j) => (
+            <li key={j.id} className="p-4 text-sm"><div className="flex justify-between gap-2"><span className="truncate font-medium">{j.source_name}</span><StatusPill status={j.status === 'done' ? 'completed' : j.status} /></div>
+              <p className="text-xs text-muted mt-1">{relTime(j.created_at)}{j.timings?.total_ms ? ` · ${(j.timings.total_ms / 1000).toFixed(1)}s` : ''}{j.provider ? ` · ${j.provider}` : ''}</p>
+              {j.result_module_id && <Link className="text-xs text-accent" href={`/studio/modules/${j.result_module_id}`}>Open draft →</Link>}{j.error && <p className="text-xs text-danger mt-1">{j.error}</p>}</li>))}
+            {jobs.length === 0 && <li className="p-4 text-sm text-muted">Nothing generated in the last 7 days.</li>}</ul></aside>
+      </div>
+      {confirmNode}
     </div>
   );
 }

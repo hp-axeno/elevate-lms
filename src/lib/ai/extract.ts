@@ -5,8 +5,8 @@ import { isGenericHeading, tidyText } from './polish';
 export type Section = { ref: string; heading: string; text: string; location: string };
 export type Extracted = { title: string; sections: Section[]; images: number; chars: number; kind: 'pdf' | 'docx' | 'pptx' | 'text' };
 
-export const MAX_BYTES = 25 * 1024 * 1024;
-export const ACCEPTED = ['.pdf', '.docx', '.pptx', '.txt', '.md'];
+import { ACCEPTED, MAX_BYTES } from './limits';
+export { ACCEPTED, MAX_BYTES };
 
 const clean = (s: string) => s.replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 const decodeXml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
