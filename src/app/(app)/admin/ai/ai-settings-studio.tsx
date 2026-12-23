@@ -5,11 +5,13 @@ import { AlertTriangle } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { LANGUAGES, LIMITS, linesToList, listToLines, parseWording, validateAiSettings, wordingToLines, type AiSettings } from '@/lib/ai/guardrail-config';
 import { Field, Select, Spinner, Switch, Tabs, toast } from '@/components/ui';
+import { fmtDateTime } from '@/lib/utils';
 
-type Tab = 'voice' | 'rules';
+type Tab = 'voice' | 'rules' | 'log';
+export type PromptLog = { ok: boolean; prompts: { jobId: string; author: string; document: string; prompt: string; at: string }[]; breaches: { author: string; count: number }[] };
 
 /** The admin form. Every list is one item per line; the text is turned into clean lists only when saving. */
-export function AiSettingsStudio({ initial, orgId, version, loadFailed }: { initial: AiSettings; orgId: string; version: number; loadFailed: boolean }) {
+export function AiSettingsStudio({ initial, orgId, version, loadFailed, log }: { initial: AiSettings; orgId: string; version: number; loadFailed: boolean; log: PromptLog }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('voice');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export function AiSettingsStudio({ initial, orgId, version, loadFailed }: { init
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />The saved settings could not be read, so the fields below show defaults. Saving is switched off so nothing is overwritten. Reload the page to try again.
         </p>
       )}
-      <Tabs tabs={[{ id: 'voice', label: 'Brand voice' }, { id: 'rules', label: 'Guardrails' }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'voice', label: 'Brand voice' }, { id: 'rules', label: 'Guardrails' }, { id: 'log', label: 'Prompt log' }]} value={tab} onChange={setTab} />
 
       {tab === 'voice' && (
         <div className="card p-5 grid md:grid-cols-2 gap-4">
@@ -92,10 +94,37 @@ export function AiSettingsStudio({ initial, orgId, version, loadFailed }: { init
         </div>
       )}
 
+      {tab === 'log' && (
+        <div className="grid gap-4">
+          {!log.ok && (
+            <div className="card p-4 border-warning/40 text-sm flex items-start gap-2" role="alert"><AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />The prompt log could not be read. Reload the page to try again.</div>
+          )}
+          <section className="card p-5" aria-label="Rule breaches in the last 30 days">
+            <p className="eyebrow mb-2">Rule breaches, last 30 days</p>
+            {log.breaches.length === 0
+              ? <p className="text-sm text-muted">No one has broken the AI rules in the last 30 days.</p>
+              : <ul className="divide-y divide-line text-sm">{log.breaches.map((b) => <li key={b.author} className="py-2 flex justify-between gap-3"><span>{b.author}</span><span className="text-muted">{b.count} breach{b.count > 1 ? 'es' : ''}{b.count > 1 ? ' · admins notified' : ' · warned'}</span></li>)}</ul>}
+          </section>
+          <section className="card p-5" aria-label="Author instructions">
+            <p className="eyebrow mb-1">What authors asked the AI</p>
+            <p className="text-xs text-muted mb-3">The latest 50 instructions. Kept until the course or job is deleted. Only admins with this permission can see them.</p>
+            {log.prompts.length === 0
+              ? <p className="text-sm text-muted">No instructions yet. They appear here when authors use the instructions box.</p>
+              : <ul className="divide-y divide-line">{log.prompts.map((p) => (
+                  <li key={p.jobId} className="py-3 text-sm">
+                    <p className="text-xs text-muted">{fmtDateTime(p.at)} · {p.author} · {p.document}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words">{p.prompt}</p>
+                  </li>))}</ul>}
+          </section>
+        </div>
+      )}
+
+      {tab !== 'log' && (
       <div className="sticky bottom-16 lg:bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-card border border-line bg-card px-4 py-3 shadow-[0_-8px_20px_-12px_rgb(0_0_0/.15)]">
         <button className="btn-primary h-11 px-6" onClick={save} disabled={busy || loadFailed}>{busy && <Spinner />}Save AI settings</button>
         <span className="text-xs text-muted">{version > 0 ? `Saved version ${version}` : 'Not saved yet: courses use the built-in defaults'}</span>
       </div>
+      )}
     </div>
   );
 }

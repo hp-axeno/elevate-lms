@@ -2,16 +2,21 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, FileText, FileUp, Loader2, Sparkles, Timer, XCircle } from 'lucide-react';
+import { CheckCircle2, FileText, FileUp, Loader2, ShieldCheck, Sparkles, Timer, XCircle } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { Bar, Field, StatusPill, Switch, toast, Select } from '@/components/ui';
+import { Bar, Field, StatusPill, Switch, toast, Select, useConfirm } from '@/components/ui';
+import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { cn, relTime } from '@/lib/utils';
 
 type Job = { id: string; status: string; progress: number; source_name: string; provider: string | null; timings: { total_ms?: number }; result_module_id: string | null; error: string | null; created_at: string };
 const STEPS = [['queued', 'Queued'], ['extracting', 'Reading the document'], ['generating', 'Writing scenes & quiz'], ['packaging', 'Applying gamification & branding'], ['done', 'Draft ready']] as const;
 
-export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null }) {
-  const router = useRouter(); const input = useRef<HTMLInputElement>(null);
+export type AiRules = { lines: string[]; promptsAllowed: boolean; maxPromptChars: number; canOverride: boolean };
+
+export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null; rules: AiRules }) {
+  const router = useRouter(); const { confirm, node: confirmNode } = useConfirm();
+  const [courseType, setCourseType] = useState('general'); const [instructions, setInstructions] = useState(''); const [customTone, setCustomTone] = useState(false);
+  const [override, setOverride] = useState(false); const [blocked, setBlocked] = useState<string | null>(null); const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null); const [drag, setDrag] = useState(false);
   const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, bonusXp: 50 });
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
@@ -32,11 +37,18 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
     const fd = new FormData(); fd.append('file', file); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('bonusXp', String(opts.bonusXp));
+    fd.append('courseType', courseType); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    setBlocked(null);
     started.current = Date.now(); setElapsed(0);
     setJob({ id: '', status: 'queued', progress: 2, source_name: file.name, provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
-    const r = await fetch('/api/ai/generate', { method: 'POST', body: fd }); const j = await r.json();
-    if (!r.ok) { setJob(null); return toast.error(j.error); }
-    setJob((x) => x && { ...x, id: j.jobId });
+    try {
+      const r = await fetch('/api/ai/generate', { method: 'POST', body: fd }); const j = await r.json();
+      if (!r.ok) { setJob(null); if (r.status === 422) return setBlocked(j.error); return toast.error(j.error); }
+      for (const w of (j.warnings ?? []) as string[]) toast.info(w);
+      setJob((x) => x && { ...x, id: j.jobId });
+    } catch (e) {
+      setJob(null); toast.error((e as Error).message || 'Could not reach the server. Check your connection and try again.');
+    }
   }
   const idx = job ? STEPS.findIndex(([s]) => s === job.status) : -1;
 
@@ -58,10 +70,31 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
                   <span className="block font-medium text-sm">{l}</span><span className="block text-xs text-muted">{d}</span></button>))}</div></Field>
               <Field label="Number of quiz questions"><input type="number" min={3} max={30} className="input" value={opts.questionCount} onChange={(e) => setOpts({ ...opts, questionCount: +e.target.value })} /></Field>
               <Field label="Pass mark %"><input type="number" min={0} max={100} className="input" value={opts.passMark} onChange={(e) => setOpts({ ...opts, passMark: +e.target.value })} /></Field>
-              <Field label="Tone"><Select className="input" value={opts.tone} onChange={(e) => setOpts({ ...opts, tone: e.target.value })}><option value="professional">Professional</option><option value="energetic">Energetic</option><option value="concise">Concise</option></Select></Field>
+              <Field label="Tone" hint={customTone ? `Describe it in a few words (up to ${TONE_MAX} characters).` : undefined}>
+                {customTone
+                  ? <div className="flex gap-2"><input className="input" maxLength={TONE_MAX} placeholder="e.g. warm and reassuring" value={opts.tone} onChange={(e) => setOpts({ ...opts, tone: e.target.value })} /><button type="button" className="btn-ghost btn-sm" onClick={() => { setCustomTone(false); setOpts({ ...opts, tone: 'professional' }); }}>Presets</button></div>
+                  : <Select className="input" value={opts.tone} onChange={(e) => { if (e.target.value === '__custom') { setCustomTone(true); setOpts({ ...opts, tone: '' }); } else setOpts({ ...opts, tone: e.target.value }); }}>
+                      {TONE_PRESETS.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}<option value="__custom">Write my own…</option></Select>}
+              </Field>
+              <Field label="Course type"><Select className="input" value={courseType} onChange={(e) => setCourseType(e.target.value)}>{COURSE_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</Select></Field>
               <Field label="Audience"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
               <Field label="Completion bonus XP"><input type="number" min={0} max={1000} className="input" value={opts.bonusXp} onChange={(e) => setOpts({ ...opts, bonusXp: +e.target.value })} /></Field>
               <div className="flex items-end pb-2"><Switch checked={opts.interactive} onChange={(v) => setOpts({ ...opts, interactive: v })} label="Interactive scenes (flip cards, accordions, steps, knowledge checks)" /></div>
+              {rules.promptsAllowed && (
+                <Field label="Your instructions (optional)" className="md:col-span-2" hint={`Tell the AI what to focus on or how to shape the course. Organisation rules always win. ${instructions.length} / ${rules.maxPromptChars}`}>
+                  <textarea className="input" rows={4} maxLength={rules.maxPromptChars} placeholder="e.g. Focus on the refund steps. Use short scenarios from a showroom." value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+                </Field>
+              )}
+              <div className="md:col-span-2 rounded-brand border border-line bg-ink/[.03] p-4" role="note" aria-label="Organisation AI rules">
+                <p className="text-sm font-medium flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-accent" />Your organisation&apos;s AI rules apply</p>
+                <ul className="mt-2 text-sm text-muted list-disc pl-5 space-y-0.5">{rules.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                {rules.canOverride && (
+                  <div className="mt-3 pt-3 border-t border-line">
+                    <Switch checked={override} onChange={async (v) => { if (!v) return setOverride(false); if (await confirm('Allow this generation to continue even if personal data is found? Use this only for a false alarm. Your choice is recorded in the audit log.', true)) setOverride(true); }}
+                      label="Admin: allow this document even if personal data is flagged" />
+                  </div>
+                )}
+              </div>
               <Field label="Question formats" className="md:col-span-2"><div className="flex flex-wrap gap-2">{[['mcq', 'Multiple choice'], ['true_false', 'True/false'], ['multi', 'Multiple answers'], ['scenario', 'Scenario'], ['match', 'Match the following'], ['ordering', 'Put in order']].map(([k, l]) => (
                 <label key={k} className="chip border border-line cursor-pointer"><input type="checkbox" checked={opts.formats.includes(k!)} onChange={(e) => setOpts({ ...opts, formats: e.target.checked ? [...opts.formats, k!] : opts.formats.filter((x) => x !== k) })} />{l}</label>))}</div></Field>
               <Field label="Add to catalogues (optional)" className="md:col-span-2"><select multiple className="input !h-28" value={opts.catalogues} onChange={(e) => setOpts({ ...opts, catalogues: [...e.target.selectedOptions].map((o) => o.value) })}>{catalogues.map((c) => <option key={c.id} value={c.id}>{c.code} {c.title}</option>)}</select></Field>
@@ -70,6 +103,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
               <button className="btn-accent h-12 px-8" disabled={!file || !opts.formats.length} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
               <p className="text-xs text-muted">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>
             </div>
+            {blocked && <div className="card p-4 border-danger/40 text-sm text-danger flex gap-2" role="alert"><XCircle className="h-5 w-5 shrink-0" /><span>{blocked}{rules.canOverride ? ' You can use the admin switch above to allow it.' : ''}</span></div>}
             {job?.status === 'error' && <div className="card p-4 border-danger/40 text-sm text-danger flex gap-2"><XCircle className="h-5 w-5" />{job.error}</div>}
             {job?.status === 'done' && job.result_module_id && (
               <div className="card p-6 border-success/40 animate-pop flex items-center gap-4"><CheckCircle2 className="h-10 w-10 text-success" />
@@ -99,6 +133,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider }: { jobs: Job[]
             <p className="text-xs text-muted mt-1">{relTime(j.created_at)}{j.timings?.total_ms ? ` · ${(j.timings.total_ms / 1000).toFixed(1)}s` : ''}{j.provider ? ` · ${j.provider}` : ''}</p>
             {j.result_module_id && <Link className="text-xs text-accent" href={`/studio/modules/${j.result_module_id}`}>Open draft →</Link>}{j.error && <p className="text-xs text-danger mt-1">{j.error}</p>}</li>))}
           {jobs.length === 0 && <li className="p-4 text-sm text-muted">No jobs yet.</li>}</ul></aside>
+      {confirmNode}
     </div>
   );
 }

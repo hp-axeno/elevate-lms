@@ -5,6 +5,7 @@ import type { ModuleContent, Question, Scene } from '../types';
 import type { Section } from './extract';
 import { isGenericHeading, polishScenes, tidyText } from './polish';
 import { wrapAuthorPrompt } from './guardrails';
+import { courseTypeHint } from './course-types';
 
 export type ProviderConfig =
   | { kind: 'anthropic'; apiKey: string; model?: string }
@@ -14,7 +15,7 @@ export type ProviderConfig =
   | { kind: 'offline' };
 
 export type GenOptions = {
-  questionCount: number; passMark: number; tone: 'professional' | 'energetic' | 'concise'; audience?: string; formats?: string[]; brandVoice?: string;
+  questionCount: number; passMark: number; tone: string; audience?: string; courseType?: string; formats?: string[]; brandVoice?: string;
   /** short ≈ 7 scenes, standard ≈ 14, long ≈ 22 */
   length?: 'short' | 'standard' | 'long';
   /** include flip cards, accordions, process steps and knowledge checks */
@@ -61,7 +62,7 @@ function prompt(title: string, sections: Section[], o: GenOptions) {
   const n = SCENE_TARGET[o.length ?? 'standard'];
   const formats = o.formats?.length ? o.formats : [...ALL_FORMATS];
   return `Create a course from the document "${title}".
-Audience: ${o.audience || 'frontline retail and service staff'}. Tone: ${o.tone}.${o.brandVoice ? ` Brand voice: ${o.brandVoice}.` : ''}
+Audience: ${o.audience || 'frontline retail and service staff'}. Tone: ${o.tone}.${o.brandVoice ? ` Brand voice: ${o.brandVoice}.` : ''}${courseTypeHint(o.courseType) ? `\nCourse type: ${courseTypeHint(o.courseType)}` : ''}
 ${o.authorPrompt ? wrapAuthorPrompt(o.authorPrompt, o.maxPromptChars ?? 1500) + '\n' : ''}Produce ${n - 1}-${n + 1} scenes that tell a story: a "title" scene first, then a varied mix of "bullets", "callout", "comparison", "stat" (only with a real number from the source)${o.interactive === false ? '' : `, and interactive scenes: "flipcards" (3-6 cards, front = term/question, back = explanation), "accordion" (3-6 cards, front = heading, back = detail), "steps" (ordered process, cards front = step, back = detail) and "knowledge_check" (one ungraded question: check.prompt and check.options with exactly one correct:true and feedback on each). Use at least one of each interactive type when the content allows`}. Include at least one "scenario" scene with 3 choices (exactly one best:true, each with feedback). End with a short "bullets" recap.
 Then produce exactly ${o.questionCount} quiz questions using these formats: ${formats.join(', ')}.
 mcq/scenario: 4 options, one correct. true_false: options [{"id":"o0","text":"True"},{"id":"o1","text":"False"}]. multi: 4-5 options, 2-3 correct.

@@ -5,6 +5,7 @@ import { loadAiSettings, recordBreach } from '@/lib/ai/guardrail-server';
 import { scanAuthorPrompt } from '@/lib/ai/guardrails';
 import { summarisePii } from '@/lib/ai/pii';
 import { breachMessageForAuthor } from '@/lib/ai/breach';
+import { cleanTone, isCourseType } from '@/lib/ai/course-types';
 import { ACCEPTED, MAX_BYTES, detectKind } from '@/lib/ai/extract';
 import { runDocToCourse } from '@/lib/ai/job';
 
@@ -43,7 +44,8 @@ export async function POST(req: Request) {
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
-      tone: (['professional', 'energetic', 'concise'].includes(String(form.get('tone'))) ? form.get('tone') : 'professional') as 'professional',
+      tone: cleanTone(form.get('tone')),
+      courseType: isCourseType(form.get('courseType')) ? String(form.get('courseType')) : 'general',
       audience: String(form.get('audience') ?? '').slice(0, 200),
       formats: String(form.get('formats') ?? 'mcq,true_false,multi,scenario').split(',').filter((f) => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(f)),
       length: (['short', 'standard', 'long'].includes(String(form.get('length'))) ? form.get('length') : 'standard') as 'standard',
