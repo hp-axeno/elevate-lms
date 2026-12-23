@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Archive, ArchiveRestore, Download, Eye, History, Save, Sparkles } from 'lucide-react';
+import { Archive, ArchiveRestore, Download, Eye, History, Save, Sparkles, Trash2 } from 'lucide-react';
 import type { ModuleContent } from '@/lib/types';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Field, Menu, Spinner, StatusPill, Tabs, toast, useConfirm, Select, type MenuItem } from '@/components/ui';
@@ -22,7 +22,7 @@ type Version = { id: string; version_no: number; change_note: string; is_locked:
 export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, templates, roles, badges, me, hasExplainer, overview, aiReport }: {
   aiReport?: { jobId: string; report: GuardrailReport } | null; hasExplainer?: boolean; overview?: ExplainerDef | null;
   module: Record<string, any>; versions: Version[]; draft: Version; catalogues: { id: string; code: string | null; title: string }[]; mapped: string[];
-  templates: { id: string; name: string }[]; roles: { key: string; name: string }[]; badges: { id: string; name: string; icon: string; color: string }[]; me: { id: string; orgId: string; canPublish: boolean; canArchive: boolean; canAi: boolean };
+  templates: { id: string; name: string }[]; roles: { key: string; name: string }[]; badges: { id: string; name: string; icon: string; color: string }[]; me: { id: string; orgId: string; canPublish: boolean; canArchive: boolean; canAi: boolean; canDiscard?: boolean };
 }) {
   const router = useRouter(); const sb = supabaseBrowser(); const { confirm, node } = useConfirm();
   const [tab, setTab] = useState<'content' | 'quiz' | 'overview' | 'settings' | 'gamification' | 'versions'>('content');
@@ -89,11 +89,22 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
     const { error } = await sb.from('modules').update({ status: m.status === 'archived' ? 'draft' : 'archived' }).eq('id', m.id);
     if (error) toast.error(error.message); else router.refresh();
   }
+  async function discard() {
+    if (!(await confirm('Discard this draft? The course and its versions are deleted for good. This cannot be undone.', true))) return;
+    try {
+      const r = await fetch('/api/ai/discard', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ moduleId: m.id }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast.error(j.error ?? 'The draft could not be discarded.');
+      toast.success('Draft discarded');
+      router.push('/studio/ai');
+    } catch (e) { toast.error((e as Error).message || 'Could not reach the server. Check your connection and try again.'); }
+  }
   const moreItems: MenuItem[] = [
     { key: 'preview', label: 'Preview as learner', icon: <Eye className="h-4 w-4" />, href: `/learn/courses/${m.slug ?? m.id}?preview=1`, newTab: true },
     { key: 'scorm12', label: 'Download SCORM 1.2', icon: <Download className="h-4 w-4" />, href: `/api/scorm/${m.id}?standard=1.2` },
     { key: 'scorm2004', label: 'Download SCORM 2004', icon: <Download className="h-4 w-4" />, href: `/api/scorm/${m.id}?standard=2004` },
     ...(hasExplainer ? [{ key: 'ex12', label: 'Quick overview SCORM 1.2', icon: <Download className="h-4 w-4" />, href: `/api/scorm/explainer/${m.id}?standard=1.2` }, { key: 'ex2004', label: 'Quick overview SCORM 2004', icon: <Download className="h-4 w-4" />, href: `/api/scorm/explainer/${m.id}?standard=2004` }] : []),
+    ...(me.canDiscard ? [{ key: 'discard', label: 'Discard draft…', icon: <Trash2 className="h-4 w-4" />, danger: true, dividerBefore: true, onClick: discard }] : []),
     ...(me.canArchive ? [{ key: 'archive', label: m.status === 'archived' ? 'Restore from archive' : 'Archive…', icon: m.status === 'archived' ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />, danger: m.status !== 'archived', dividerBefore: true, onClick: archive }] : []),
   ];
   const set = (k: string, v: unknown) => { setM((x: Record<string, unknown>) => ({ ...x, [k]: v })); setDirty(true); };

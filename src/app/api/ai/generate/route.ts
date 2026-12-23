@@ -6,7 +6,8 @@ import { scanAuthorPrompt } from '@/lib/ai/guardrails';
 import { summarisePii } from '@/lib/ai/pii';
 import { breachMessageForAuthor } from '@/lib/ai/breach';
 import { cleanTone, isCourseType } from '@/lib/ai/course-types';
-import { ACCEPTED, MAX_BYTES, detectKind } from '@/lib/ai/extract';
+import { detectKind } from '@/lib/ai/extract';
+import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
 
 export const runtime = 'nodejs';
@@ -16,12 +17,17 @@ export async function POST(req: Request) {
   try {
     const s = await assertPerm('ai.generate');
     const form = await req.formData();
-    const file = form.get('file');
-    if (!(file instanceof File)) throw new Error('Attach a file');
-    if (file.size > MAX_BYTES) throw new Error('File is larger than 25 MB');
-    if (!ACCEPTED.some((ext) => file.name.toLowerCase().endsWith(ext))) throw new Error(`Unsupported file type. Use ${ACCEPTED.join(', ')}`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    detectKind(file.name, bytes); // validates magic bytes (NF-15)
+    // One or several documents (the form sends "files"; a single "file" from older clients still works).
+    const files = [...form.getAll('files'), ...form.getAll('file')].filter((f): f is File => f instanceof File);
+    const problem = checkUploads(files);
+    if (problem) throw new HttpError(400, problem);
+    const uploads: { file: File; bytes: Uint8Array }[] = [];
+    for (const file of files) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      try { detectKind(file.name, bytes); } // validates magic bytes (NF-15)
+      catch (e) { throw new HttpError(400, `${file.name}: ${(e as Error).message}`); }
+      uploads.push({ file, bytes });
+    }
     // The brand's AI rules. The author's own instructions are checked here, before anything is stored or sent to an AI.
     const guard = supabaseAdmin();
     const { settings } = await loadAiSettings(guard, s.profile.org_id);
@@ -54,14 +60,22 @@ export async function POST(req: Request) {
       catalogueIds: String(form.get('catalogues') ?? '').split(',').filter(Boolean),
     };
     const sb = await supabaseServer();
-    // keep the original source as a versioned asset when Storage is available
-    let storagePath = `inline://${file.name}`;
-    const path = `${s.profile.org_id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
-    const up = await sb.storage.from('sources').upload(path, bytes, { contentType: file.type || 'application/octet-stream' }).catch(() => ({ error: true }));
-    if (!('error' in up) || !up.error) storagePath = `sources/${path}`;
-    const { data: asset } = await sb.from('assets').insert({ org_id: s.profile.org_id, name: file.name, kind: 'document', created_by: s.userId }).select('id').single();
-    if (asset) await sb.from('asset_versions').insert({ asset_id: asset.id, org_id: s.profile.org_id, version_no: 1, storage_path: storagePath, mime_type: file.type || 'application/octet-stream', size_bytes: file.size, created_by: s.userId });
-    const { data: job, error } = await sb.from('ai_jobs').insert({ org_id: s.profile.org_id, kind: 'doc_to_course', status: 'queued', progress: 0, source_asset_id: asset?.id ?? null, source_name: file.name, options: opts, created_by: s.userId }).select('id').single();
+    // keep each original source as a versioned asset when Storage is available
+    let firstAssetId: string | null = null;
+    for (const { file, bytes } of uploads) {
+      let storagePath = `inline://${file.name}`;
+      const path = `${s.profile.org_id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+      const up = await sb.storage.from('sources').upload(path, bytes, { contentType: file.type || 'application/octet-stream' }).catch(() => ({ error: true }));
+      if (!('error' in up) || !up.error) storagePath = `sources/${path}`;
+      const { data: asset } = await sb.from('assets').insert({ org_id: s.profile.org_id, name: file.name, kind: 'document', created_by: s.userId }).select('id').single();
+      if (asset) {
+        firstAssetId ??= asset.id as string;
+        const { error: ve } = await sb.from('asset_versions').insert({ asset_id: asset.id, org_id: s.profile.org_id, version_no: 1, storage_path: storagePath, mime_type: file.type || 'application/octet-stream', size_bytes: file.size, created_by: s.userId });
+        if (ve) console.error('[ai] could not record the source file version:', ve.message);
+      }
+    }
+    const label = sourceLabel(uploads.map((u) => u.file.name));
+    const { data: job, error } = await sb.from('ai_jobs').insert({ org_id: s.profile.org_id, kind: 'doc_to_course', status: 'queued', progress: 0, source_asset_id: firstAssetId, source_name: label, options: opts, created_by: s.userId }).select('id').single();
     if (error) throw error;
     if (instructions) {
       // Kept for audit until the job or course is deleted; only admins can read it back.
@@ -72,7 +86,7 @@ export async function POST(req: Request) {
         throw new HttpError(503, 'Your instructions could not be saved for audit, so nothing was generated. Please try again.');
       }
     }
-    after(() => runDocToCourse(job.id, { name: file.name, bytes }, { ...opts, authorPrompt: instructions || undefined, overridePii }));
+    after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: instructions || undefined, overridePii }));
     return Response.json({ jobId: job.id, warnings }, { status: 202 });
   } catch (e) { return jsonError(e); }
 }

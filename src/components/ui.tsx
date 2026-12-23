@@ -388,7 +388,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
   return (
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
       className="inline-flex max-w-full items-center gap-2 text-sm text-left disabled:opacity-50">
-      <span className={cn('relative inline-block h-5 w-9 rounded-full transition', checked ? 'bg-accent' : 'bg-ink/20')}>
+      <span className={cn('relative inline-block h-5 w-9 shrink-0 rounded-full transition', checked ? 'bg-accent' : 'bg-ink/20')}>
         <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all', checked ? 'left-[18px]' : 'left-0.5')} />
       </span>
       {label}

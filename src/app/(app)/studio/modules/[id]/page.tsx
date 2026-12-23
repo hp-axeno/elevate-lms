@@ -1,3 +1,4 @@
+import { discardVerdict } from '@/lib/ai/discard';
 import { notFound } from 'next/navigation';
 import { requirePerm } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -26,5 +27,5 @@ export default async function EditModule({ params }: { params: Promise<{ id: str
   const report = (aiErr ? null : (aiJob?.guardrail_report as GuardrailReport | null)) ?? null;
   const draft = (versions ?? []).find((v) => v.id === m.draft_version_id) ?? versions?.[0];
   return <ModuleEditor aiReport={report && aiJob ? { jobId: aiJob.id, report } : null} hasExplainer={!!exRow} overview={exRow ? (ExplainerSchema.safeParse(exRow.definition).data ?? null) : null} module={m} versions={(versions ?? []) as never} draft={draft as never} catalogues={cats ?? []} mapped={(mapped ?? []).map((x) => x.catalogue_id)}
-    templates={templates ?? []} roles={roles ?? []} badges={badges ?? []} me={{ id: s.userId, orgId: s.profile.org_id, canPublish: s.perms.has('content.publish'), canArchive: s.perms.has('content.archive'), canAi: s.perms.has('ai.generate') }} />;
+    templates={templates ?? []} roles={roles ?? []} badges={badges ?? []} me={{ id: s.userId, orgId: s.profile.org_id, canPublish: s.perms.has('content.publish'), canArchive: s.perms.has('content.archive'), canAi: s.perms.has('ai.generate'), canDiscard: discardVerdict(m, { userId: s.userId, orgId: s.profile.org_id, perms: s.perms }).ok }} />;
 }

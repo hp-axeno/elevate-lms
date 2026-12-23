@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseAdmin } from '../supabase/server';
 import { extract } from './extract';
+import { mergeDocs, sourceLabel, type NamedDoc } from './merge';
 import { generateCourse, type GenOptions } from './generate';
 import { resolveProvider } from './provider';
 import { buildSystem, hasPersonalData, scanCourse, type GuardrailReport } from './guardrails';
@@ -11,7 +12,7 @@ import { buildOverviewFromCourse } from '../explainer/from-course';
 import { saveOverview } from '../explainer/save';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
-export async function runDocToCourse(jobId: string, file: { name: string; bytes: Uint8Array }, opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean }) {
+export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean }) {
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
@@ -26,7 +27,14 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
   if (!job) return;
   try {
     await step('extracting', 10);
-    const doc = await extract(file.name, file.bytes);
+    const label = sourceLabel(files.map((f) => f.name));
+    // Each file is read on its own, so a problem names the file; then they are combined into one source.
+    const docs: NamedDoc[] = [];
+    for (const f of files) {
+      try { docs.push({ name: f.name, doc: await extract(f.name, f.bytes) }); }
+      catch (e) { throw new Error(files.length > 1 ? `${f.name}: ${(e as Error).message}` : (e as Error).message); }
+    }
+    const doc = mergeDocs(docs);
     timings.extract_ms = Date.now() - t0;
     const { settings, version } = await loadAiSettings(db, job.org_id);
     // Personal data in the uploaded document stops the job before any AI call. The message names the kind and the place, never the value.
@@ -40,7 +48,7 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
       return;
     }
     if (docPii.length) {
-      const { error: le } = await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_pii_override', p_entity_type: 'ai_jobs', p_entity_id: jobId, p_summary: `An admin generated a course from ${file.name} despite possible personal data (${[...new Set(docPii.map((f) => f.kind))].join(', ')})` });
+      const { error: le } = await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_pii_override', p_entity_type: 'ai_jobs', p_entity_id: jobId, p_summary: `An admin generated a course from ${label} despite possible personal data (${[...new Set(docPii.map((f) => f.kind))].join(', ')})` });
       // An override must leave a record; if it cannot be logged, nothing is generated.
       if (le) throw new Error('The admin override could not be logged, so nothing was generated.');
     }
@@ -65,7 +73,7 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
     }).select('id').single();
     if (error) throw error;
     const { data: v, error: e2 } = await db.from('module_versions').insert({ org_id: job.org_id, module_id: mod.id, version_no: 1, content: course.content,
-      change_note: `Generated from ${file.name} by ${course.provider === 'offline' ? 'the built-in generator' : course.provider}`, created_by: job.created_by }).select('id').single();
+      change_note: `Generated from ${label} by ${course.provider === 'offline' ? 'the built-in generator' : course.provider}`, created_by: job.created_by }).select('id').single();
     if (e2) throw e2;
     await db.from('modules').update({ draft_version_id: v.id }).eq('id', mod.id);
     // The quick overview (animated, voiced) is built from the course scenes. It is a bonus: a course too thin for one, or a failure here, never fails the job.
@@ -75,7 +83,7 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
     timings.total_ms = Date.now() - t0;
     await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, finished_at: new Date().toISOString() }).eq('id', jobId);
     await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
-    await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${file.name} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
+    await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
   } catch (e) {
     await db.from('ai_jobs').update({ status: 'error', error: (e as Error).message.slice(0, 500), timings, finished_at: new Date().toISOString() }).eq('id', jobId);
   }
