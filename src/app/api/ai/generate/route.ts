@@ -1,6 +1,10 @@
 import { after } from 'next/server';
-import { assertPerm, jsonError } from '@/lib/session';
-import { supabaseServer } from '@/lib/supabase/server';
+import { assertPerm, HttpError, jsonError } from '@/lib/session';
+import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+import { loadAiSettings, recordBreach } from '@/lib/ai/guardrail-server';
+import { scanAuthorPrompt } from '@/lib/ai/guardrails';
+import { summarisePii } from '@/lib/ai/pii';
+import { breachMessageForAuthor } from '@/lib/ai/breach';
 import { ACCEPTED, MAX_BYTES, detectKind } from '@/lib/ai/extract';
 import { runDocToCourse } from '@/lib/ai/job';
 
@@ -17,6 +21,25 @@ export async function POST(req: Request) {
     if (!ACCEPTED.some((ext) => file.name.toLowerCase().endsWith(ext))) throw new Error(`Unsupported file type. Use ${ACCEPTED.join(', ')}`);
     const bytes = new Uint8Array(await file.arrayBuffer());
     detectKind(file.name, bytes); // validates magic bytes (NF-15)
+    // The brand's AI rules. The author's own instructions are checked here, before anything is stored or sent to an AI.
+    const guard = supabaseAdmin();
+    const { settings } = await loadAiSettings(guard, s.profile.org_id);
+    const instructions = String(form.get('instructions') ?? '').trim();
+    const overridePii = String(form.get('overridePii') ?? '') === 'true' && s.perms.has('ai.guardrails.manage');
+    const warnings: string[] = [];
+    if (instructions) {
+      if (!settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow custom instructions for the AI. Remove them and try again.');
+      if (instructions.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your instructions are ${instructions.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
+      const { pii, rules } = scanAuthorPrompt(instructions, settings);
+      if (pii.length && !overridePii) {
+        const count = await recordBreach(guard, { orgId: s.profile.org_id, userId: s.userId, kind: 'personal_data', detail: { kinds: [...new Set(pii.map((f) => f.kind))], where: ['instructions'] }, what: 'personal data in the instructions' });
+        throw new HttpError(422, `${summarisePii(pii)} ${breachMessageForAuthor(count, 'These instructions were stopped')}`);
+      }
+      if (rules.length) {
+        const count = await recordBreach(guard, { orgId: s.profile.org_id, userId: s.userId, kind: 'author_prompt_rule', detail: { rules: [...new Set(rules.map((r) => r.rule))] }, what: 'the instructions ask for content the AI rules forbid' });
+        warnings.push(breachMessageForAuthor(count, 'Your instructions ask for something your organisation\'s AI rules forbid (the AI will not do it)'));
+      }
+    }
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
@@ -38,7 +61,16 @@ export async function POST(req: Request) {
     if (asset) await sb.from('asset_versions').insert({ asset_id: asset.id, org_id: s.profile.org_id, version_no: 1, storage_path: storagePath, mime_type: file.type || 'application/octet-stream', size_bytes: file.size, created_by: s.userId });
     const { data: job, error } = await sb.from('ai_jobs').insert({ org_id: s.profile.org_id, kind: 'doc_to_course', status: 'queued', progress: 0, source_asset_id: asset?.id ?? null, source_name: file.name, options: opts, created_by: s.userId }).select('id').single();
     if (error) throw error;
-    after(() => runDocToCourse(job.id, { name: file.name, bytes }, opts));
-    return Response.json({ jobId: job.id }, { status: 202 });
+    if (instructions) {
+      // Kept for audit until the job or course is deleted; only admins can read it back.
+      const { error: pe } = await guard.from('ai_job_prompts').insert({ job_id: job.id, org_id: s.profile.org_id, author_id: s.userId, prompt: instructions });
+      if (pe) {
+        console.error('[ai] could not store the author prompt:', pe.message);
+        await guard.from('ai_jobs').update({ status: 'error', error: 'Your instructions could not be saved, so nothing was generated.', finished_at: new Date().toISOString() }).eq('id', job.id);
+        throw new HttpError(503, 'Your instructions could not be saved for audit, so nothing was generated. Please try again.');
+      }
+    }
+    after(() => runDocToCourse(job.id, { name: file.name, bytes }, { ...opts, authorPrompt: instructions || undefined, overridePii }));
+    return Response.json({ jobId: job.id, warnings }, { status: 202 });
   } catch (e) { return jsonError(e); }
 }
