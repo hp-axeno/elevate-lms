@@ -19,6 +19,7 @@ export const EVENTS: { key: string; label: string; sample: { title: string; mess
   { key: 'comment_reply', label: 'Reply to my comment', sample: { title: 'Arjun replied to your comment', message: '“Great tip, I use the same walkaround order.”' } },
   { key: 'mention', label: 'Mentioned in a discussion', sample: { title: 'You were mentioned in Defender 110 Product Walkaround', message: '@you what do you show first on the walkaround?' } },
   { key: 'ai_ready', label: 'AI course draft ready', sample: { title: 'Your AI course draft is ready', message: '15 scenes and 14 questions generated from your document.' } },
+  { key: 'ai_guardrail', label: 'AI rules breached again (to admins)', sample: { title: 'AI rules breached again', message: 'Priya Shah has broken the AI rules 2 times in 30 days. Latest: personal data found in an uploaded document.' } },
 ];
 export const eventLabel = (k: string) => EVENTS.find((e) => e.key === k)?.label ?? k.replace(/_/g, ' ');
 

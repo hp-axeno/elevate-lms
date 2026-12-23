@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ModuleContent, Question, Scene } from '../types';
 import type { Section } from './extract';
 import { isGenericHeading, polishScenes, tidyText } from './polish';
+import { wrapAuthorPrompt } from './guardrails';
 
 export type ProviderConfig =
   | { kind: 'anthropic'; apiKey: string; model?: string }
@@ -18,6 +19,12 @@ export type GenOptions = {
   length?: 'short' | 'standard' | 'long';
   /** include flip cards, accordions, process steps and knowledge checks */
   interactive?: boolean;
+  /** the brand's full system prompt (voice and guardrails); the built-in SYSTEM text is used when absent */
+  system?: string;
+  /** the author's own free-text instructions (already length-checked); fenced as untrusted data in the prompt */
+  authorPrompt?: string;
+  /** the largest author prompt accepted, from the brand's guardrails */
+  maxPromptChars?: number;
 };
 export const SCENE_TARGET = { short: 7, standard: 14, long: 22 } as const;
 export const ALL_FORMATS = ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'] as const;
@@ -42,7 +49,7 @@ const QuestionZ = z.object({
   explanation: z.string().optional(), source_ref: z.string().optional(), topic: z.string().optional(),
 });
 const CourseZ = z.object({ title: z.string(), description: z.string(), topic: z.string().optional(), tags: z.array(z.string()).optional(), scenes: z.array(SceneZ).min(2), questions: z.array(QuestionZ).min(1) });
-export type GeneratedCourse = { title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string };
+export type GeneratedCourse = { title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string; refIssues: { where: string; ref: string }[] };
 
 // ------------------------------------------------------------------ LLM
 const SYSTEM = `You are an expert instructional designer creating gamified, interactive e-learning courses for frontline staff.
@@ -55,7 +62,7 @@ function prompt(title: string, sections: Section[], o: GenOptions) {
   const formats = o.formats?.length ? o.formats : [...ALL_FORMATS];
   return `Create a course from the document "${title}".
 Audience: ${o.audience || 'frontline retail and service staff'}. Tone: ${o.tone}.${o.brandVoice ? ` Brand voice: ${o.brandVoice}.` : ''}
-Produce ${n - 1}-${n + 1} scenes that tell a story: a "title" scene first, then a varied mix of "bullets", "callout", "comparison", "stat" (only with a real number from the source)${o.interactive === false ? '' : `, and interactive scenes: "flipcards" (3-6 cards, front = term/question, back = explanation), "accordion" (3-6 cards, front = heading, back = detail), "steps" (ordered process, cards front = step, back = detail) and "knowledge_check" (one ungraded question: check.prompt and check.options with exactly one correct:true and feedback on each). Use at least one of each interactive type when the content allows`}. Include at least one "scenario" scene with 3 choices (exactly one best:true, each with feedback). End with a short "bullets" recap.
+${o.authorPrompt ? wrapAuthorPrompt(o.authorPrompt, o.maxPromptChars ?? 1500) + '\n' : ''}Produce ${n - 1}-${n + 1} scenes that tell a story: a "title" scene first, then a varied mix of "bullets", "callout", "comparison", "stat" (only with a real number from the source)${o.interactive === false ? '' : `, and interactive scenes: "flipcards" (3-6 cards, front = term/question, back = explanation), "accordion" (3-6 cards, front = heading, back = detail), "steps" (ordered process, cards front = step, back = detail) and "knowledge_check" (one ungraded question: check.prompt and check.options with exactly one correct:true and feedback on each). Use at least one of each interactive type when the content allows`}. Include at least one "scenario" scene with 3 choices (exactly one best:true, each with feedback). End with a short "bullets" recap.
 Then produce exactly ${o.questionCount} quiz questions using these formats: ${formats.join(', ')}.
 mcq/scenario: 4 options, one correct. true_false: options [{"id":"o0","text":"True"},{"id":"o1","text":"False"}]. multi: 4-5 options, 2-3 correct.
 match: "left_options" and "right_options" (3-4 each, ids l1.. and r1..), "correct" is an object {"l1":"r1",...}. ordering: 3-5 "options" in random order, "correct" is the array of option ids in the right order.
@@ -296,7 +303,7 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
   let course: z.infer<typeof CourseZ> | null = null; let used = 'offline';
   if (provider.kind !== 'offline') {
     try {
-      const raw = await callLLM(provider, SYSTEM, prompt(title, sections, o));
+      const raw = await callLLM(provider, o.system ?? SYSTEM, prompt(title, sections, o));
       const parsed = CourseZ.safeParse(parseJsonLoose(raw));
       if (parsed.success) { course = parsed.data; used = provider.kind; }
       else throw new Error('AI returned an invalid course structure: ' + parsed.error.issues.slice(0, 2).map((i) => i.path.join('.') + ' ' + i.message).join('; '));
@@ -306,10 +313,12 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
   }
   course ??= offline(title, sections, o);
   const refs = new Set(sections.map((s) => s.ref));
-  const fixRef = (r?: string) => (r && refs.has(r) ? r : sections[0]?.ref);
+  const refIssues: { where: string; ref: string }[] = [];
+  const fixRef = (r?: string, where?: string) => { if (r && !refs.has(r) && where) refIssues.push({ where, ref: r.slice(0, 40) }); return r && refs.has(r) ? r : sections[0]?.ref; };
+  const badRef = (r?: string) => (r && !refs.has(r) ? r.slice(0, 40) : undefined);
   // normalise ids, ensure valid answers
   const questions: Question[] = course.questions.slice(0, Math.max(o.questionCount, 1)).flatMap((q, i): Question[] => {
-    const base = { ...q, id: `q${i + 1}`, points: 10, source_ref: fixRef(q.source_ref) };
+    const base = { ...q, id: `q${i + 1}`, points: 10, source_ref: fixRef(q.source_ref), __bad: badRef(q.source_ref) };
     if (q.type === 'match') {
       const l = q.left_options ?? []; const r = q.right_options ?? []; const c = Array.isArray(q.correct) ? {} : q.correct;
       const ok = l.length >= 2 && l.every((x) => r.some((y) => y.id === c[x.id]));
@@ -319,21 +328,21 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
     const ids = new Set(opts.map((x) => x.id)); const list = Array.isArray(q.correct) ? q.correct.filter((c) => ids.has(c)) : [];
     if (q.type === 'ordering') return list.length === opts.length ? [{ ...base, options: opts, correct: list, time_sec: 60 }] : [];
     return [{ ...base, options: opts, correct: list.length ? (q.type === 'multi' ? list : [list[0]!]) : [opts[0]!.id], time_sec: q.type === 'multi' ? 45 : 30 }];
-  }).map((q, i) => ({ ...q, id: `q${i + 1}` }));
-  const rawScenes = course.scenes.map((s, i) => ({ ...s, id: `s${i + 1}`, source_ref: s.source_ref ? fixRef(s.source_ref) : undefined,
+  }).map((q, i) => { const { __bad, ...rest } = q as Question & { __bad?: string }; if (__bad) refIssues.push({ where: `Question ${i + 1}`, ref: __bad }); return { ...rest, id: `q${i + 1}` }; });
+  const rawScenes = course.scenes.map((s, i) => ({ ...s, id: `s${i + 1}`, source_ref: s.source_ref ? fixRef(s.source_ref, `Scene ${i + 1}`) : undefined,
     ...(s.cards ? { cards: s.cards.map((c, k) => ({ id: c.id ?? `k${k}`, front: c.front, back: c.back })) } : {}) })) as Scene[];
   const scenes = polishScenes(rawScenes);           // clean text, meaningful unique titles, varied types, one idea per slide
   const words = scenes.reduce((a, s) => a + [s.body, ...(s.bullets ?? []), ...(s.cards ?? []).flatMap((c) => [c.front, c.back]), s.check?.prompt].join(' ').split(/\s+/).length, 0);
   return {
-    title: tidyText(course.title).slice(0, 200) || title, description: tidyText(course.description), topic: course.topic || 'General', tags: (course.tags ?? []).slice(0, 8), provider: used,
+    title: tidyText(course.title).slice(0, 200) || title, description: tidyText(course.description), topic: course.topic || 'General', tags: (course.tags ?? []).slice(0, 8), provider: used, refIssues,
     duration: Math.max(5, Math.round(words / 140 + scenes.length * 0.4 + questions.length * 0.6)),
     content: { scenes, quiz: { pass_mark: o.passMark, shuffle: true, time_limit_sec: questions.length * 35, questions }, sources: sections.map((s) => ({ ref: s.ref, excerpt: s.text.slice(0, 600), location: s.location })) },
   };
 }
 
-export async function touchUpScene(scene: Scene, instruction: string, provider: ProviderConfig): Promise<Partial<Scene>> {
+export async function touchUpScene(scene: Scene, instruction: string, provider: ProviderConfig, system: string = SYSTEM): Promise<Partial<Scene>> {
   if (provider.kind !== 'offline') {
-    const raw = await callLLM(provider, SYSTEM, `Rewrite this learning scene. Instruction: ${instruction}. Keep the same JSON keys and type, keep facts unchanged. Return only the JSON object.\n${JSON.stringify(scene)}`, 1500);
+    const raw = await callLLM(provider, system, `Rewrite this learning scene. Instruction: ${instruction}. Keep the same JSON keys and type, keep facts unchanged. Return only the JSON object.\n${JSON.stringify(scene)}`, 1500);
     const r = SceneZ.partial().safeParse(parseJsonLoose(raw));
     if (r.success) { const { cards, ...rest } = r.data; return { ...rest, id: scene.id, type: scene.type, ...(cards ? { cards: cards.map((c, k) => ({ id: c.id ?? scene.cards?.[k]?.id ?? `k${k}`, front: c.front, back: c.back })) } : {}) }; }
   }
@@ -352,13 +361,13 @@ export async function touchUpScene(scene: Scene, instruction: string, provider: 
   return {};
 }
 
-export async function moreQuestions(content: ModuleContent, count: number, provider: ProviderConfig): Promise<Question[]> {
+export async function moreQuestions(content: ModuleContent, count: number, provider: ProviderConfig, system: string = SYSTEM): Promise<Question[]> {
   const sections: Section[] = (content.sources?.length ? content.sources.map((s) => ({ ref: s.ref, heading: s.location ?? '', text: s.excerpt, location: s.location ?? '' }))
     : content.scenes.map((s, i) => ({ ref: `SC${i + 1}`, heading: s.title ?? '', text: [s.body, ...(s.bullets ?? [])].filter(Boolean).join('. ') + '.', location: `Scene ${i + 1}` })));
   const existing = new Set(content.quiz.questions.map((q) => q.prompt));
   if (provider.kind !== 'offline') {
     try {
-      const raw = await callLLM(provider, SYSTEM, `Write ${count} NEW quiz questions (mix of scenario, mcq, multi) different from these existing prompts: ${JSON.stringify([...existing])}. Use the JSON shape {"questions":[{"id":"","type":"mcq","prompt":"","options":[{"id":"o0","text":""}],"correct":["o0"],"explanation":"","source_ref":""}]}.\nSOURCES:\n${sections.map((s) => `[${s.ref}] ${s.text}`).join('\n')}`, 3000);
+      const raw = await callLLM(provider, system, `Write ${count} NEW quiz questions (mix of scenario, mcq, multi) different from these existing prompts: ${JSON.stringify([...existing])}. Use the JSON shape {"questions":[{"id":"","type":"mcq","prompt":"","options":[{"id":"o0","text":""}],"correct":["o0"],"explanation":"","source_ref":""}]}.\nSOURCES:\n${sections.map((s) => `[${s.ref}] ${s.text}`).join('\n')}`, 3000);
       const r = z.object({ questions: z.array(QuestionZ) }).safeParse(parseJsonLoose(raw));
       if (r.success) return r.data.questions.slice(0, count).map((q, i) => ({ ...q, id: `q${Date.now().toString(36)}${i}`, points: 10, time_sec: 30 }));
     } catch (e) { console.error('[ai] more questions failed', (e as Error).message); }

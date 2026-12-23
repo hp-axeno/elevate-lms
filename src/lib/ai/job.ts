@@ -3,15 +3,24 @@ import { supabaseAdmin } from '../supabase/server';
 import { extract } from './extract';
 import { generateCourse, type GenOptions } from './generate';
 import { resolveProvider } from './provider';
+import { buildSystem, hasPersonalData, scanCourse, type GuardrailReport } from './guardrails';
+import { loadAiSettings, recordBreach } from './guardrail-server';
+import { scanPiiIn, summarisePii } from './pii';
+import { breachMessageForAuthor } from './breach';
 import { buildOverviewFromCourse } from '../explainer/from-course';
 import { saveOverview } from '../explainer/save';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
-export async function runDocToCourse(jobId: string, file: { name: string; bytes: Uint8Array }, opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number }) {
+export async function runDocToCourse(jobId: string, file: { name: string; bytes: Uint8Array }, opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean }) {
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
     await db.from('ai_jobs').update({ status, progress, timings, ...extra }).eq('id', jobId);
+  };
+  // Saved on their own so that a job never gets stuck if the report columns are not there yet (migration 0014 not applied).
+  const saveReport = async (version: number, report: GuardrailReport) => {
+    const { error } = await db.from('ai_jobs').update({ guardrails_version: version, guardrail_report: report }).eq('id', jobId);
+    if (error) console.error('[ai] could not save the guardrail report:', error.message);
   };
   const { data: job } = await db.from('ai_jobs').select('*').eq('id', jobId).single();
   if (!job) return;
@@ -19,12 +28,36 @@ export async function runDocToCourse(jobId: string, file: { name: string; bytes:
     await step('extracting', 10);
     const doc = await extract(file.name, file.bytes);
     timings.extract_ms = Date.now() - t0;
+    const { settings, version } = await loadAiSettings(db, job.org_id);
+    // Personal data in the uploaded document stops the job before any AI call. The message names the kind and the place, never the value.
+    const docPii = scanPiiIn([{ where: 'the document title', text: doc.title }, ...doc.sections.map((s) => ({ where: s.location || s.ref, text: s.text }))], settings.guardrails.allowedContacts);
+    if (docPii.length && !opts.overridePii) {
+      const count = await recordBreach(db, { orgId: job.org_id, userId: job.created_by, jobId, kind: 'personal_data', detail: { kinds: [...new Set(docPii.map((f) => f.kind))], where: [...new Set(docPii.map((f) => f.where))].slice(0, 10) }, what: 'personal data found in an uploaded document' });
+      const report: GuardrailReport = { version, truncated: false, findings: docPii.slice(0, 60).map((f) => ({ rule: 'personal_data', where: f.where, detail: `Possible personal data (line ${f.line}).` })) };
+      const { error: be } = await db.from('ai_jobs').update({ status: 'error', error: `${summarisePii(docPii)} ${breachMessageForAuthor(count, 'This document was stopped')}`.slice(0, 500), timings, finished_at: new Date().toISOString() }).eq('id', jobId);
+      if (be) console.error('[ai] could not mark the blocked job:', be.message);
+      await saveReport(version, report);
+      return;
+    }
+    if (docPii.length) {
+      const { error: le } = await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_pii_override', p_entity_type: 'ai_jobs', p_entity_id: jobId, p_summary: `An admin generated a course from ${file.name} despite possible personal data (${[...new Set(docPii.map((f) => f.kind))].join(', ')})` });
+      // An override must leave a record; if it cannot be logged, nothing is generated.
+      if (le) throw new Error('The admin override could not be logged, so nothing was generated.');
+    }
     await step('generating', 35, { options: { ...job.options, sections: doc.sections.length, chars: doc.chars, kind: doc.kind } });
     const provider = await resolveProvider(job.org_id);
+    // The brand's wording rules; the older single "customer" term in branding still applies.
     const { data: brand } = await db.from('org_branding').select('terminology').eq('org_id', job.org_id).maybeSingle();
-    const course = await generateCourse(doc.title, doc.sections, { ...opts, brandVoice: 'confident, warm, forward-looking' + (brand?.terminology?.customer ? `; say "${brand.terminology.customer}" not "customer"` : '') }, provider);
+    const customer = brand?.terminology?.customer as string | undefined;
+    const withTerm = customer && !settings.brandVoice.preferredWording.some((w) => w.avoid.toLowerCase() === 'customer')
+      ? { ...settings, brandVoice: { ...settings.brandVoice, preferredWording: [...settings.brandVoice.preferredWording, { avoid: 'customer', use: customer }] } } : settings;
+    const course = await generateCourse(doc.title, doc.sections, { ...opts, audience: opts.audience || settings.brandVoice.audience || undefined, system: buildSystem(withTerm), maxPromptChars: settings.guardrails.maxPromptChars }, provider);
+    const report = scanCourse(course.content, withTerm, doc.sections.map((s) => s.text).join('\n'), { version, refIssues: course.refIssues });
+    // Safety net: personal data in what the AI wrote stops the job before anything is saved.
+    if (hasPersonalData(report)) throw new Error('The generated course contained possible personal data, so nothing was saved. Try again, or ask an admin to review the source document.');
     timings.generate_ms = Date.now() - t0 - timings.extract_ms;
     await step('packaging', 80, { provider: course.provider });
+    await saveReport(version, report);
     const { data: mod, error } = await db.from('modules').insert({
       org_id: job.org_id, title: course.title, description: course.description, topic: course.topic, tags: course.tags, duration_min: course.duration,
       module_type: 'ai_generated', source: 'ai', status: 'draft', author_id: job.created_by, pass_mark: opts.passMark, max_attempts: 3,
