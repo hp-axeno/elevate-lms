@@ -6,6 +6,7 @@ import type { ModuleContent, Question, Scene } from '../types';
 import type { Section } from './extract';
 import { isGenericHeading, polishScenes, tidyText } from './polish';
 import { wrapAuthorPrompt } from './guardrails';
+import { notesPrompt, type AiNote } from './instruction-report';
 import { courseTypeHint } from './course-types';
 
 export type ProviderConfig =
@@ -52,8 +53,10 @@ const QuestionZ = z.object({
   correct: z.union([z.array(z.string()).min(1), z.record(z.string())]),
   explanation: z.string().optional(), source_ref: z.string().optional(), topic: z.string().optional(),
 });
-const CourseZ = z.object({ title: z.string(), description: z.string(), topic: z.string().optional(), tags: z.array(z.string()).optional(), scenes: z.array(SceneZ).min(2), questions: z.array(QuestionZ).min(1) });
-export type GeneratedCourse = { title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string; refIssues: { where: string; ref: string }[] };
+const CourseZ = z.object({ title: z.string(), description: z.string(), topic: z.string().optional(), tags: z.array(z.string()).optional(), scenes: z.array(SceneZ).min(2), questions: z.array(QuestionZ).min(1),
+  // The AI's own report on the author's instructions. Optional and forgiving: anything malformed is dropped so it can never break a course.
+  instruction_notes: z.array(z.object({ instruction: z.string(), status: z.enum(['applied', 'partly', 'not_done']), how: z.string() })).optional().catch(undefined) });
+export type GeneratedCourse = { instructionNotes?: AiNote[]; title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string; refIssues: { where: string; ref: string }[] };
 
 // ------------------------------------------------------------------ LLM
 const SYSTEM = `You are an expert instructional designer creating gamified, interactive e-learning courses for frontline staff.
@@ -71,7 +74,8 @@ Then produce exactly ${o.questionCount} quiz questions using these formats: ${fo
 mcq/scenario: 4 options, one correct. true_false: options [{"id":"o0","text":"True"},{"id":"o1","text":"False"}]. multi: 4-5 options, 2-3 correct.
 match: "left_options" and "right_options" (3-4 each, ids l1.. and r1..), "correct" is an object {"l1":"r1",...}. ordering: 3-5 "options" in random order, "correct" is the array of option ids in the right order.
 Every question needs a one-sentence explanation and a source_ref. Distractors must be plausible.
-JSON shape: {"title":"","description":"","topic":"","tags":[""],"scenes":[{"id":"s1","type":"title","title":"","body":"","source_ref":"S1","animation":"zoom"},{"id":"s2","type":"flipcards","title":"","cards":[{"front":"","back":""}],"source_ref":"S2"}],"questions":[{"id":"q1","type":"mcq","prompt":"","options":[{"id":"o0","text":""}],"correct":["o0"],"explanation":"","source_ref":"S1","topic":""}]}
+${notesPrompt(!!o.authorPrompt)}
+JSON shape: {"title":"","description":"","topic":"","tags":[""],${o.authorPrompt ? '"instruction_notes":[{"instruction":"","status":"applied","how":""}],' : ''}"scenes":[{"id":"s1","type":"title","title":"","body":"","source_ref":"S1","animation":"zoom"},{"id":"s2","type":"flipcards","title":"","cards":[{"front":"","back":""}],"source_ref":"S2"}],"questions":[{"id":"q1","type":"mcq","prompt":"","options":[{"id":"o0","text":""}],"correct":["o0"],"explanation":"","source_ref":"S1","topic":""}]}
 
 SOURCE SECTIONS:
 ${src}`;
@@ -346,6 +350,7 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
   const scenes = markCaseDecisions(polishScenes(rawScenes));           // clean text, meaningful unique titles, varied types, one idea per slide
   const words = scenes.reduce((a, s) => a + [s.body, ...(s.bullets ?? []), ...(s.cards ?? []).flatMap((c) => [c.front, c.back]), s.check?.prompt].join(' ').split(/\s+/).length, 0);
   return {
+    instructionNotes: course.instruction_notes,
     title: tidyText(course.title).slice(0, 200) || title, description: tidyText(course.description), topic: course.topic || 'General', tags: (course.tags ?? []).slice(0, 8), provider: used, refIssues,
     duration: Math.max(5, Math.round(words / 140 + scenes.length * 0.4 + questions.length * 0.6)),
     content: { scenes, quiz: { pass_mark: o.passMark, shuffle: true, time_limit_sec: questions.length * 35, questions }, sources: sections.map((s) => ({ ref: s.ref, excerpt: s.text.slice(0, 600), location: s.location })) },

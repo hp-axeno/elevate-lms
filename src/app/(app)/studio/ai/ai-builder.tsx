@@ -4,13 +4,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, ChevronDown, FileText, FileUp, Loader2, Minus, Plus, ShieldCheck, Sparkles, Timer, Trash2, X, XCircle } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { InstructionReportCard } from '@/components/instruction-report';
+import { readReport } from '@/lib/ai/instruction-report';
 import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from '@/components/ui';
 import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
 import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
 import { cn, relTime } from '@/lib/utils';
 
-type Job = { id: string; status: string; progress: number; source_name: string; provider: string | null; timings: { total_ms?: number }; result_module_id: string | null; error: string | null; created_at: string };
+type Job = { id: string; status: string; progress: number; source_name: string; provider: string | null; timings: { total_ms?: number }; result_module_id: string | null; error: string | null; created_at: string; options?: unknown };
 const STEPS = [['queued', 'Queued'], ['extracting', 'Reading the document'], ['generating', 'Writing scenes & quiz'], ['packaging', 'Applying gamification & branding'], ['done', 'Draft ready']] as const;
 
 export type AiRules = { lines: string[]; promptsAllowed: boolean; maxPromptChars: number; canOverride: boolean };
@@ -44,7 +46,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
   const [courseType, setCourseType] = useState('general'); const [instructions, setInstructions] = useState(''); const [customTone, setCustomTone] = useState(false);
   const [override, setOverride] = useState(false); const [blocked, setBlocked] = useState<string | null>(null); const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]); const [drag, setDrag] = useState(false);
-  const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, caseStudy: true, bonusXp: 50 });
+  const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, caseStudy: true, buildOverview: true, bonusXp: 50 });
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
   const outline = estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
@@ -81,7 +83,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
     if (!files.length) return;
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
-    fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('bonusXp', String(opts.bonusXp));
+    fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('buildOverview', String(opts.buildOverview)); fd.append('bonusXp', String(opts.bonusXp));
     fd.append('courseType', courseType); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
@@ -112,6 +114,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
                 <div className="flex flex-wrap gap-2 justify-end"><button type="button" className="btn-ghost text-danger" onClick={() => discardDraft(job.result_module_id!)}><Trash2 className="h-4 w-4" />Discard draft</button>
                   <Link href={`/studio/modules/${job.result_module_id}`} className="btn-primary">Review draft</Link></div></div>
             )}
+            {job?.status === 'done' && readReport(job.options) && <InstructionReportCard report={readReport(job.options)!} />}
 
             <Section n={1} title={files.length > 1 ? `Documents (${files.length})` : 'Document'} hint={`(up to ${MAX_FILES})`}>
               {files.length > 0 && (
@@ -150,6 +153,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
                         {TONE_PRESETS.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}<option value="__custom">Write my own…</option></Select>}
                 </Field>
                 <div className="sm:col-span-2"><Switch checked={opts.caseStudy} onChange={(v) => setOpts({ ...opts, caseStudy: v })} label="Include a case study" /><p className="text-xs text-muted mt-1 pl-11">A short illustrative case with decisions, built only from your documents. Short courses get a compact one.</p></div>
+                <div className="sm:col-span-2"><Switch checked={opts.buildOverview} onChange={(v) => setOpts({ ...opts, buildOverview: v })} label="Also build a Quick overview" /><p className="text-xs text-muted mt-1 pl-11">A short animated, read-aloud summary built from the course scenes. It needs at least 4 suitable scenes, and the report after generating tells you if it could not be built.</p></div>
                 <Field label="Audience (optional)" className="sm:col-span-2"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
               </div>
             </Section>

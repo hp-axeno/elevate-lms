@@ -8,11 +8,13 @@ import { buildSystem, hasPersonalData, scanCourse, type GuardrailReport } from '
 import { loadAiSettings, recordBreach } from './guardrail-server';
 import { scanPiiIn, summarisePii } from './pii';
 import { breachMessageForAuthor } from './breach';
-import { buildOverviewFromCourse } from '../explainer/from-course';
+import { buildOverviewFromCourse, suitableSceneCount, MIN_CONTENT_SCENES } from '../explainer/from-course';
+import { buildReport, checkRequests, detectRequests, settingsUsed, type OverviewFacts } from './instruction-report';
+import { isCaseStudyScene } from './case-study';
 import { saveOverview } from '../explainer/save';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
-export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean }) {
+export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[] }) {
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
@@ -52,7 +54,8 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
       // An override must leave a record; if it cannot be logged, nothing is generated.
       if (le) throw new Error('The admin override could not be logged, so nothing was generated.');
     }
-    await step('generating', 35, { options: { ...job.options, sections: doc.sections.length, chars: doc.chars, kind: doc.kind } });
+    const jobOptions = { ...job.options, sections: doc.sections.length, chars: doc.chars, kind: doc.kind };
+    await step('generating', 35, { options: jobOptions });
     const provider = await resolveProvider(job.org_id);
     // The brand's wording rules; the older single "customer" term in branding still applies.
     const { data: brand } = await db.from('org_branding').select('terminology').eq('org_id', job.org_id).maybeSingle();
@@ -77,11 +80,27 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     if (e2) throw e2;
     await db.from('modules').update({ draft_version_id: v.id }).eq('id', mod.id);
     // The quick overview (animated, voiced) is built from the course scenes. It is a bonus: a course too thin for one, or a failure here, never fails the job.
-    try { const ov = buildOverviewFromCourse(course.title, course.content); if (ov) await saveOverview(db, { moduleId: mod.id, orgId: job.org_id, def: ov }); }
-    catch (e) { console.error('[ai] quick overview skipped:', (e as Error).message); }
+    // Whatever happens is written into the instruction report, so the author is told whether it was built and, if not, why.
+    const reqs = opts.authorPrompt ? detectRequests(opts.authorPrompt) : [];
+    const overview: OverviewFacts = { requested: reqs.some((r) => r.topic === 'overview'), built: false };
+    if (opts.buildOverview === false && !overview.requested) overview.reason = 'The "Also build a Quick overview" switch was off. You can build one from the Overview tab.';
+    else {
+      try {
+        const ov = buildOverviewFromCourse(course.title, course.content);
+        if (ov) { await saveOverview(db, { moduleId: mod.id, orgId: job.org_id, def: ov }); overview.built = true; overview.scenes = ov.scenes.length; }
+        else {
+          const n = suitableSceneCount(course.content);
+          overview.reason = n < MIN_CONTENT_SCENES ? `Only ${n} of the course's scenes are suitable for a Quick overview, and it needs ${MIN_CONTENT_SCENES}. You can add more scenes and build one from the Overview tab.`
+            : 'The course text did not fit on screen after shortening, so no Quick overview was built. You can try again from the Overview tab.';
+        }
+      } catch (e) { console.error('[ai] quick overview skipped:', (e as Error).message); overview.reason = 'The Quick overview could not be saved. You can try again from the Overview tab.'; }
+    }
+    const facts = { overview, caseStudyIncluded: course.content.scenes.some(isCaseStudyScene), questionsMade: course.content.quiz.questions.length, questionsSetting: opts.questionCount, scenesMade: course.content.scenes.length };
+    const instructionReport = buildReport({ settings: settingsUsed({ ...opts, buildOverview: overview.built || opts.buildOverview !== false }, files.length, !!opts.authorPrompt, opts.blockedRules?.length ?? 0),
+      checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview });
     if (opts.catalogueIds?.length) await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
     timings.total_ms = Date.now() - t0;
-    await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, finished_at: new Date().toISOString() }).eq('id', jobId);
+    await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, options: { ...jobOptions, instruction_report: instructionReport }, finished_at: new Date().toISOString() }).eq('id', jobId);
     await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
     await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
   } catch (e) {

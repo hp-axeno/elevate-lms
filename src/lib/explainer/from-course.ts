@@ -82,6 +82,11 @@ function gatherLone(scenes: Scene[]): Scene[] {
   return lone.length >= 2 ? [...rest, { id: 'lone', type: 'bullets', title: 'Worth remembering', bullets: lone.slice(0, 4) }] : scenes;
 }
 
+/** How many scenes of a course can be turned into overview screens (a quick overview needs MIN_CONTENT_SCENES). */
+export function suitableSceneCount(content: Pick<ModuleContent, 'scenes'>): number {
+  return gatherLone(content.scenes).filter((sc, i) => !SKIP.has(sc.type) && convert(sc, i + 1)).length;
+}
+
 export function buildOverviewFromCourse(courseTitle: string, content: Pick<ModuleContent, 'scenes'>): ExplainerDef | null {
   const src = gatherLone(content.scenes);
   const cands = src.map((sc, i) => ({ sc, n: i + 1, lvl: 0 })).filter(({ sc, n }) => !SKIP.has(sc.type) && convert(sc, n));

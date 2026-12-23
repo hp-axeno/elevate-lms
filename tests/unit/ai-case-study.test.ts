@@ -80,7 +80,7 @@ describe('the live outline', () => {
 describe('the form and route', () => {
   const builder = readFileSync('src/app/(app)/studio/ai/ai-builder.tsx', 'utf8'); const route = readFileSync('src/app/api/ai/generate/route.ts', 'utf8');
   it('has a switch that is on by default, and sends it', () => {
-    expect(builder).toMatch(/label="Include a case study"/); expect(builder).toMatch(/caseStudy: true, bonusXp/); expect(builder).toMatch(/fd\.append\('caseStudy'/);
+    expect(builder).toMatch(/label="Include a case study"/); expect(builder).toMatch(/caseStudy: true, buildOverview: true, bonusXp/); expect(builder).toMatch(/fd\.append\('caseStudy'/);
   });
   it('the server turns it on unless it is explicitly off', () => { expect(route).toMatch(/caseStudy: String\(form\.get\('caseStudy'\) \?\? 'true'\) !== 'false'/); });
 });
