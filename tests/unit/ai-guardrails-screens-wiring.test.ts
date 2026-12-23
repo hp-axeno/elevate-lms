@@ -69,6 +69,13 @@ describe('the generation form layout', () => {
   it('uses the shared components, not a native single select', () => { expect(builder).toMatch(/<Tabs<LengthKey>/); expect(builder).not.toMatch(/<select(?![^>]*multiple)/); });
 });
 
+describe('recent generations', () => {
+  it('only lists the last 7 days, newest first', () => {
+    expect(studioPage).toMatch(/7 \* 24 \* 60 \* 60 \* 1000/); expect(studioPage).toMatch(/\.gte\('created_at', since\)\.order\('created_at', \{ ascending: false \}\)/);
+    expect(builder).toMatch(/Nothing generated in the last 7 days/);
+  });
+});
+
 describe('wording', () => {
   it('none of the new screens uses the banned word', () => {
     for (const f of [builder, panel, adminForm, studioPage]) expect(f.replace(/explainer-host/g, '')).not.toMatch(/explainer/i);

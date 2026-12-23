@@ -232,12 +232,12 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
             <p className="text-xs text-muted mt-3">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>
           </div>
         )}
-        <aside className="card h-fit"><p className="p-4 eyebrow border-b border-line">Recent generations</p>
+        <aside className="card h-fit"><p className="p-4 eyebrow border-b border-line">Recent generations <span className="normal-case text-muted">· last 7 days</span></p>
           <ul className="divide-y divide-line">{jobs.map((j) => (
             <li key={j.id} className="p-4 text-sm"><div className="flex justify-between gap-2"><span className="truncate font-medium">{j.source_name}</span><StatusPill status={j.status === 'done' ? 'completed' : j.status} /></div>
               <p className="text-xs text-muted mt-1">{relTime(j.created_at)}{j.timings?.total_ms ? ` · ${(j.timings.total_ms / 1000).toFixed(1)}s` : ''}{j.provider ? ` · ${j.provider}` : ''}</p>
               {j.result_module_id && <Link className="text-xs text-accent" href={`/studio/modules/${j.result_module_id}`}>Open draft →</Link>}{j.error && <p className="text-xs text-danger mt-1">{j.error}</p>}</li>))}
-            {jobs.length === 0 && <li className="p-4 text-sm text-muted">No jobs yet.</li>}</ul></aside>
+            {jobs.length === 0 && <li className="p-4 text-sm text-muted">Nothing generated in the last 7 days.</li>}</ul></aside>
       </div>
       {confirmNode}
     </div>
