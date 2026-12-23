@@ -57,6 +57,18 @@ describe('the prompt log', () => {
   it('says who can see the prompts and how long they are kept', () => { expect(adminForm).toMatch(/Kept until the course or job is deleted/); expect(adminForm).toMatch(/Only admins with this permission/); });
 });
 
+describe('the generation form layout', () => {
+  it('has the five numbered sections and the live outline beside them', () => {
+    for (const n of [1, 2, 3, 4, 5]) expect(builder).toMatch(new RegExp(`<Section n=\\{${n}\\}`));
+    expect(builder).toMatch(/estimateOutline\(/); expect(builder).toMatch(/aria-label="Estimated course outline"/);
+  });
+  it('keeps every option the old form had', () => {
+    for (const k of ['questionCount', 'passMark', 'audience', 'bonusXp', 'interactive', 'formats', 'catalogues', 'length']) expect(builder).toMatch(new RegExp(`opts\\.${k}`));
+  });
+  it('explains why Generate is off instead of leaving it greyed out', () => { expect(builder).toMatch(/Add a document to continue/); expect(builder).toMatch(/Choose at least one question format/); });
+  it('uses the shared components, not a native single select', () => { expect(builder).toMatch(/<Tabs<LengthKey>/); expect(builder).not.toMatch(/<select(?![^>]*multiple)/); });
+});
+
 describe('wording', () => {
   it('none of the new screens uses the banned word', () => {
     for (const f of [builder, panel, adminForm, studioPage]) expect(f.replace(/explainer-host/g, '')).not.toMatch(/explainer/i);
