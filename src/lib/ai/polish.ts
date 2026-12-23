@@ -4,6 +4,7 @@
 //  • variety: at most two scenes of the same type in a row
 //  • one idea per slide: ≤ 5 bullets of ≤ 12 words, body ≤ 60 words
 import type { Scene } from '../types';
+import { isCaseStudyScene } from './case-study';
 
 const GENERIC_HEADING = /^(description|details|page\s*[|:.\-–—/]?\s*\d+(?:\s*(?:of|\/)\s*\d+)?|section\s*[|:.\-–—/]?\s*\d+|part\s*[|:.\-–—/]?\s*\d+|untitled|contents|table of contents|slide\s*\d+)$/i;
 export const isGenericHeading = (h?: string | null) => !h || !h.trim() || GENERIC_HEADING.test(h.trim());
@@ -104,10 +105,11 @@ function varyTypes(list: Scene[]): Scene[] {
   const out = [...list]; const rot: ('accordion' | 'flipcards' | 'steps')[] = ['accordion', 'flipcards', 'accordion']; let r = 0;
   for (let i = 2; i < out.length; i++) {
     if (out[i]!.type !== out[i - 1]!.type || out[i]!.type !== out[i - 2]!.type) continue;
+    if (isCaseStudyScene(out[i]!)) continue;                                                 // a case study keeps its order
     const s = out[i]!;
     if (s.type === 'bullets' && (s.bullets?.length ?? 0) >= 2) { out[i] = convertBullets(s, looksSequential(s) ? 'steps' : rot[r++ % rot.length]!); continue; }
     if (s.type === 'text' && s.body && words(s.body) <= 45) { out[i] = { ...s, type: 'callout' }; continue; }
-    const j = out.findIndex((x, k) => k > i && x.type !== s.type && k <= i + 3);                 // otherwise swap with a nearby different scene
+    const j = out.findIndex((x, k) => k > i && x.type !== s.type && k <= i + 3 && !isCaseStudyScene(x));                 // otherwise swap with a nearby different scene
     if (j > 0) [out[i], out[j]] = [out[j]!, out[i]!];
   }
   return out;

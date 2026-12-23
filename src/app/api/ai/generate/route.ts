@@ -56,6 +56,7 @@ export async function POST(req: Request) {
       formats: String(form.get('formats') ?? 'mcq,true_false,multi,scenario').split(',').filter((f) => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(f)),
       length: (['short', 'standard', 'long'].includes(String(form.get('length'))) ? form.get('length') : 'standard') as 'standard',
       interactive: String(form.get('interactive') ?? 'true') !== 'false',
+      caseStudy: String(form.get('caseStudy') ?? 'true') !== 'false',
       bonusXp: Math.min(Math.max(Number(form.get('bonusXp') ?? 50), 0), 1000),
       catalogueIds: String(form.get('catalogues') ?? '').split(',').filter(Boolean),
     };

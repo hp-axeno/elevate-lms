@@ -44,10 +44,10 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
   const [courseType, setCourseType] = useState('general'); const [instructions, setInstructions] = useState(''); const [customTone, setCustomTone] = useState(false);
   const [override, setOverride] = useState(false); const [blocked, setBlocked] = useState<string | null>(null); const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]); const [drag, setDrag] = useState(false);
-  const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, bonusXp: 50 });
+  const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, caseStudy: true, bonusXp: 50 });
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
-  const outline = estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, bonusXp: opts.bonusXp });
+  const outline = estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
 
   useEffect(() => {
     if (!job || ['done', 'error'].includes(job.status)) return;
@@ -81,7 +81,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
     if (!files.length) return;
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
-    fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('bonusXp', String(opts.bonusXp));
+    fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('bonusXp', String(opts.bonusXp));
     fd.append('courseType', courseType); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
@@ -149,6 +149,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
                     : <Select className="input" value={opts.tone} onChange={(e) => { if (e.target.value === '__custom') { setCustomTone(true); setOpts({ ...opts, tone: '' }); } else setOpts({ ...opts, tone: e.target.value }); }}>
                         {TONE_PRESETS.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}<option value="__custom">Write my own…</option></Select>}
                 </Field>
+                <div className="sm:col-span-2"><Switch checked={opts.caseStudy} onChange={(v) => setOpts({ ...opts, caseStudy: v })} label="Include a case study" /><p className="text-xs text-muted mt-1 pl-11">A short illustrative case with decisions, built only from your documents. Short courses get a compact one.</p></div>
                 <Field label="Audience (optional)" className="sm:col-span-2"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
               </div>
             </Section>
