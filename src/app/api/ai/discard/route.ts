@@ -20,8 +20,9 @@ export async function POST(req: Request) {
     const { error: le } = await db.rpc('log_event_as', { p_actor: s.userId, p_org: s.profile.org_id, p_action: 'ai_draft_discard', p_entity_type: 'modules', p_entity_id: moduleId, p_summary: `Discarded the AI draft "${String(m!.title).slice(0, 120)}"` });
     if (le) throw new HttpError(503, 'The discard could not be recorded, so nothing was deleted. Please try again.');
     // Scoped to this one draft, so even a race with a publish cannot delete a live course.
-    const { error: de } = await db.from('modules').delete().eq('id', moduleId).eq('org_id', s.profile.org_id).eq('status', 'draft').is('published_version_id', null);
+    const { data: gone, error: de } = await db.from('modules').delete().eq('id', moduleId).eq('org_id', s.profile.org_id).eq('status', 'draft').is('published_version_id', null).select('id');
     if (de) throw new HttpError(503, 'The draft could not be deleted. Please try again.');
+    if (!gone?.length) throw new HttpError(409, 'This course is no longer a draft, so it was not deleted. Refresh the page.');
     return Response.json({ ok: true });
   } catch (e) { return jsonError(e); }
 }

@@ -27,7 +27,7 @@ describe('the discard route and button', () => {
   const editor = readFileSync('src/app/(app)/studio/modules/[id]/editor.tsx', 'utf8');
   it('checks the rules on the server, records the discard first, and scopes the delete', () => {
     expect(route).toMatch(/discardVerdict\(/); expect(route.indexOf('log_event_as')).toBeLessThan(route.indexOf(".delete()"));
-    expect(route).toMatch(/\.eq\('status', 'draft'\)\.is\('published_version_id', null\)/); expect(route.match(/HttpError\(503/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(route).toMatch(/\.eq\('status', 'draft'\)\.is\('published_version_id', null\)/); expect(route.match(/HttpError\(503/g)!.length).toBeGreaterThanOrEqual(3); expect(route).toMatch(/HttpError\(409/);
   });
   it('asks before deleting, in the builder and in the draft menu, and survives a network failure', () => {
     for (const src of [builder, editor]) { expect(src).toMatch(/Discard this draft\?/); expect(src).toMatch(/catch \(e\)/); expect(src).toMatch(/\/api\/ai\/discard/); }
