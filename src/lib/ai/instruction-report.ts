@@ -4,7 +4,7 @@
 //   • ai: the AI's own notes about the rest. They are labelled as "reported by the AI" because they cannot be verified, and any note about a topic the code already checked is dropped.
 
 export type InstructionStatus = 'applied' | 'partly' | 'not_done' | 'not_possible' | 'blocked';
-export type InstructionNote = { instruction: string; status: InstructionStatus; how: string; source: 'ai' | 'checked' };
+export type InstructionNote = { title?: string; instruction: string; status: InstructionStatus; how: string; source: 'ai' | 'checked' };
 export type SettingUsed = { label: string; value: string };
 export type OverviewFacts = { requested: boolean; built: boolean; scenes?: number; reason?: string };
 export type InstructionReport = { version: 1; settings: SettingUsed[]; notes: InstructionNote[]; overview: OverviewFacts };
@@ -52,9 +52,12 @@ export type Facts = {
   scenesMade: number;
 };
 
+/** The short name shown for each kind of request, so the quote of what the author wrote only has to be shown once. */
+export const TITLES: Record<Topic, string> = { overview: 'Animated Quick overview', video: 'Video file', case_study: 'Case study', questions: 'Quiz questions', scenes: 'Course length', images: 'Images' };
+
 /** Checks each detected request against what really happened. */
 export function checkRequests(reqs: Request[], f: Facts): InstructionNote[] {
-  const note = (r: Request, status: InstructionStatus, how: string): InstructionNote => ({ instruction: r.instruction, status, how, source: 'checked' });
+  const note = (r: Request, status: InstructionStatus, how: string): InstructionNote => ({ title: TITLES[r.topic], instruction: r.instruction, status, how, source: 'checked' });
   return reqs.map((r): InstructionNote => {
     switch (r.topic) {
       case 'overview':
@@ -92,7 +95,7 @@ export function mergeNotes(checked: InstructionNote[], ai: AiNote[] | undefined,
     for (const t of topicsOf(`${n.instruction}. ${n.how}`)) if (coveredTopics.has(t)) return false;
     return true;
   }).slice(0, 8).map((n): InstructionNote => ({ instruction: clip(n.instruction, 140), status: n.status, how: clip(n.how, 220), source: 'ai' }));
-  const blockedNotes = blocked.map((label): InstructionNote => ({ instruction: label, status: 'blocked', how: 'Your organisation\'s AI rules do not allow this, so the AI was told to leave it out.', source: 'checked' }));
+  const blockedNotes = blocked.map((label): InstructionNote => ({ title: label, instruction: label, status: 'blocked', how: 'Your organisation\'s AI rules do not allow this, so the AI was told to leave it out.', source: 'checked' }));
   return [...blockedNotes, ...checked, ...kept];
 }
 

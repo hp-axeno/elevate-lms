@@ -81,9 +81,17 @@ describe('wiring', () => {
   });
   it('shows the report on the Draft ready card and on the draft page', () => {
     expect(read('src/app/(app)/studio/ai/ai-builder.tsx')).toContain('InstructionReportCard');
-    expect(read('src/app/(app)/studio/modules/[id]/editor.tsx')).toContain('InstructionReportCard');
+    expect(read('src/app/(app)/studio/modules/[id]/editor.tsx')).toContain('DraftChecks');
   });
   it('never uses the old word in the visible report', () => {
     expect(read('src/components/instruction-report.tsx')).not.toMatch(/explainer/i);
+  });
+});
+
+describe('titles and grouping', () => {
+  it('gives each checked note a short title so the quote is shown once', () => {
+    const notes = checkRequests(detectRequests('course should have explainer videos in b/w'), facts());
+    expect(notes.map((n) => n.title).sort()).toEqual(['Animated Quick overview', 'Video file']);
+    expect(new Set(notes.map((n) => n.instruction)).size).toBe(1);
   });
 });

@@ -15,8 +15,7 @@ import { QuizEditor } from './quiz-editor';
 import { OverviewTab } from './overview-tab';
 import type { ExplainerDef } from '@/lib/explainer/types';
 import type { GuardrailReport } from '@/lib/ai/guardrails';
-import { GuardrailPanel } from './guardrail-panel';
-import { InstructionReportCard } from '@/components/instruction-report';
+import { DraftChecks } from './guardrail-panel';
 import type { InstructionReport } from '@/lib/ai/instruction-report';
 
 type Version = { id: string; version_no: number; change_note: string; is_locked: boolean; created_at: string; content: ModuleContent };
@@ -133,8 +132,6 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
       {inReview && <div className="card p-4 mb-4 border-warning/40 bg-warning/5"><p className="text-sm">This version is in review and locked while reviewers work on it. Withdraw it to make changes.</p></div>}
       {issues.length > 0 && <div className="card p-3 mb-4 text-sm text-warning border-warning/30">{issues.length} item{issues.length > 1 ? 's' : ''} to fix before submitting: {issues.slice(0, 3).join(' · ')}</div>}
       <Tabs tabs={[{ id: 'content', label: `Scenes (${content.scenes.length})` }, { id: 'quiz', label: `Quiz (${content.quiz.questions.length})` }, ...(content.scorm ? [] : [{ id: 'overview' as const, label: 'Quick overview' }]), { id: 'settings', label: 'Settings' }, { id: 'gamification', label: 'Gamification' }, { id: 'versions', label: `Versions (${versions.length})` }]} value={tab} onChange={setTab} variant="segmented" className="mb-5" />
-      {tab === 'content' && aiReport?.instructionReport && <InstructionReportCard report={aiReport.instructionReport} />}
-      {tab === 'content' && aiReport?.report && aiReport.report.findings.length > 0 && <GuardrailPanel jobId={aiReport.jobId} report={aiReport.report} />}
       <fieldset disabled={inReview} className="contents">
         {tab === 'content' && (content.scorm ? <ScormTab content={content} onChange={update} moduleId={m.id} /> : <SceneEditor content={content} onChange={update} sources={content.sources} />)}
         {tab === 'overview' && <OverviewTab moduleId={m.id} overview={overview ?? null} dirty={dirty} locked={inReview} />}
@@ -179,6 +176,7 @@ export function ModuleEditor({ module: m0, versions, draft, catalogues, mapped, 
           </div>
         )}
       </fieldset>
+      {tab === 'content' && aiReport && <DraftChecks jobId={aiReport.jobId} report={aiReport.report} instructionReport={aiReport.instructionReport ?? null} />}
       {tab === 'versions' && (
         <div className="card divide-y divide-line">
           {versions.map((v) => (

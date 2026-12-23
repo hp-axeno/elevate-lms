@@ -33,7 +33,8 @@ describe('the generation form', () => {
 
 describe('the guardrail report panel', () => {
   it('only appears on the content tab for a draft that has findings', () => {
-    expect(read('src/app/(app)/studio/modules/[id]/editor.tsx')).toMatch(/tab === 'content' && aiReport\?\.report && aiReport\.report\.findings\.length > 0/);
+    expect(read('src/app/(app)/studio/modules/[id]/editor.tsx')).toMatch(/tab === 'content' && aiReport && <DraftChecks/);
+    expect(panel).toMatch(/hasFindings = !!report && report\.findings\.length > 0/);
   });
   it('handles a failed confirm, resets its busy state, and says nothing blocks submitting', () => {
     expect(panel).toMatch(/catch \(e\)/); expect(panel).toMatch(/finally \{ setBusy\(null\)/); expect(panel).toMatch(/Nothing here stops you submitting/);
