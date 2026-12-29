@@ -43,7 +43,7 @@ function Stepper({ label, value, min, max, step = 1, suffix = '', onChange }: { 
   );
 }
 
-export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null; rules: AiRules }) {
+export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTemplates = [] }: { customTemplates?: CourseTemplate[]; jobs: Job[]; catalogues: { id: string; code: string | null; title: string }[]; provider: string | null; rules: AiRules }) {
   const router = useRouter(); const { confirm, node: confirmNode } = useConfirm();
   const [courseType, setCourseType] = useState('general'); const [instructions, setInstructions] = useState(''); const [customTone, setCustomTone] = useState(false);
   const [override, setOverride] = useState(false); const [blocked, setBlocked] = useState<string | null>(null); const input = useRef<HTMLInputElement>(null);
@@ -52,7 +52,8 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
   const [templateKey, setTemplateKey] = useState('standard');
-  const template: CourseTemplate = getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = !!template.slots;
+  const allTemplates = [...BUILTIN_TEMPLATES, ...customTemplates];
+  const template: CourseTemplate = allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = !!template.slots;
   const outline = withSlots ? templateOutline(template, { questionCount: opts.questionCount, bonusXp: opts.bonusXp, caseStudy: opts.caseStudy, caseScenes: caseStudySceneCount(template.defaults.length) })
     : estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
   /** Picking a template fills the form with that template's defaults; the author can still change every one of them. */
@@ -128,13 +129,13 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
 
             <Section n={1} title="Template" hint="(how the course is laid out)">
               <div role="radiogroup" aria-label="Course template" className="grid sm:grid-cols-2 gap-3">
-                {BUILTIN_TEMPLATES.map((t) => {
+                {allTemplates.map((t) => {
                   const on = t.key === templateKey;
                   return (
                     <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => chooseTemplate(t)}
                       className={cn('text-left rounded-brand border p-3 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', on ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/50')}>
                       <span className="flex items-baseline justify-between gap-2"><span className="font-medium">{t.name}</span><span className="text-xs text-muted shrink-0">{t.slots ? `${t.slots.length} scenes` : 'flexible'}</span></span>
-                      <span className="block text-xs text-muted mt-0.5">{t.bestFor}</span>
+                      <span className="block text-xs text-muted mt-0.5">{t.bestFor}{t.key.startsWith('custom:') && ' · Your organisation'}</span>
                       <span className="block text-sm mt-2">{t.description}</span>
                       {t.slots && <span className="mt-2 flex flex-wrap gap-1" aria-label="Scenes in this template">{t.slots.map((sl, i) => <span key={i} className="chip border border-line text-[11px]">{SLOT_LABEL[sl.type]}</span>)}</span>}
                     </button>

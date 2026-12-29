@@ -165,11 +165,11 @@ describe('the report and the outline', () => {
 describe('wiring', () => {
   it('the route reads the template, uses its length, and hands the key to the job', () => {
     const r = read('src/app/api/ai/generate/route.ts');
-    expect(r).toMatch(/resolveTemplate\(form\.get\('template'\)\)/); expect(r).toMatch(/templateKey: template\.key/); expect(r).toMatch(/template\.slots \? template\.defaults\.length/);
+    expect(r).toMatch(/resolveOrgTemplate\(guard, s\.profile\.org_id, form\.get\('template'\)\)/); expect(r).toMatch(/templateKey: template\.key/); expect(r).toMatch(/template\.slots \? template\.defaults\.length/);
   });
   it('the job runner resolves the key, passes the template to the generator and stores the slot report', () => {
     const j = read('src/lib/ai/job.ts');
-    expect(j).toMatch(/resolveTemplate\(opts\.templateKey\)/); expect(j).toMatch(/\{ \.\.\.opts, template,/); expect(j).toMatch(/template: course\.slotReport/);
+    expect(j).toMatch(/resolveOrgTemplate\(db, job\.org_id, opts\.templateKey\)/); expect(j).toMatch(/\{ \.\.\.opts, template,/); expect(j).toMatch(/template: course\.slotReport/);
   });
   it('the generator prompt uses the slots, and polish keeps the structure for templates', () => {
     const g = read('src/lib/ai/generate.ts');

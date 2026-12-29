@@ -12,7 +12,7 @@ import { buildOverviewFromCourse, suitableSceneCount, MIN_CONTENT_SCENES } from 
 import { buildReport, checkRequests, detectRequests, settingsUsed, type OverviewFacts } from './instruction-report';
 import { isCaseStudyScene } from './case-study';
 import { saveOverview } from '../explainer/save';
-import { resolveTemplate } from './templates';
+import { resolveOrgTemplate } from './template-server';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
 export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[]; templateKey?: string }) {
@@ -65,7 +65,7 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     const customer = brand?.terminology?.customer as string | undefined;
     const withTerm = customer && !settings.brandVoice.preferredWording.some((w) => w.avoid.toLowerCase() === 'customer')
       ? { ...settings, brandVoice: { ...settings.brandVoice, preferredWording: [...settings.brandVoice.preferredWording, { avoid: 'customer', use: customer }] } } : settings;
-    const template = resolveTemplate(opts.templateKey);
+    const template = await resolveOrgTemplate(db, job.org_id, opts.templateKey);
     const course = await generateCourse(doc.title, doc.sections, { ...opts, template, audience: opts.audience || settings.brandVoice.audience || undefined, system: buildSystem(withTerm), maxPromptChars: settings.guardrails.maxPromptChars }, provider);
     const report = scanCourse(course.content, withTerm, doc.sections.map((s) => s.text).join('\n'), { version, refIssues: course.refIssues });
     // Safety net: personal data in what the AI wrote stops the job before anything is saved.
