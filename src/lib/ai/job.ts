@@ -12,9 +12,10 @@ import { buildOverviewFromCourse, suitableSceneCount, MIN_CONTENT_SCENES } from 
 import { buildReport, checkRequests, detectRequests, settingsUsed, type OverviewFacts } from './instruction-report';
 import { isCaseStudyScene } from './case-study';
 import { saveOverview } from '../explainer/save';
+import { resolveTemplate } from './templates';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
-export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[] }) {
+export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[]; templateKey?: string }) {
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
@@ -64,7 +65,8 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     const customer = brand?.terminology?.customer as string | undefined;
     const withTerm = customer && !settings.brandVoice.preferredWording.some((w) => w.avoid.toLowerCase() === 'customer')
       ? { ...settings, brandVoice: { ...settings.brandVoice, preferredWording: [...settings.brandVoice.preferredWording, { avoid: 'customer', use: customer }] } } : settings;
-    const course = await generateCourse(doc.title, doc.sections, { ...opts, audience: opts.audience || settings.brandVoice.audience || undefined, system: buildSystem(withTerm), maxPromptChars: settings.guardrails.maxPromptChars }, provider);
+    const template = resolveTemplate(opts.templateKey);
+    const course = await generateCourse(doc.title, doc.sections, { ...opts, template, audience: opts.audience || settings.brandVoice.audience || undefined, system: buildSystem(withTerm), maxPromptChars: settings.guardrails.maxPromptChars }, provider);
     const report = scanCourse(course.content, withTerm, doc.sections.map((s) => s.text).join('\n'), { version, refIssues: course.refIssues });
     // Safety net: personal data in what the AI wrote stops the job before anything is saved.
     if (hasPersonalData(report)) throw new Error('The generated course contained possible personal data, so nothing was saved. Try again, or ask an admin to review the source document.');
@@ -99,8 +101,8 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
       } catch (e) { console.error('[ai] quick overview skipped:', (e as Error).message); overview.reason = 'The Quick overview could not be saved. You can try again from the Overview tab.'; }
     }
     const facts = { overview, caseStudyIncluded: course.content.scenes.some(isCaseStudyScene), questionsMade: course.content.quiz.questions.length, questionsSetting: opts.questionCount, scenesMade: course.content.scenes.length };
-    const instructionReport = buildReport({ settings: settingsUsed({ ...opts, buildOverview: overview.built || opts.buildOverview !== false }, files.length, !!opts.authorPrompt, opts.blockedRules?.length ?? 0),
-      checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview });
+    const instructionReport = buildReport({ settings: settingsUsed({ ...opts, template: template.slots ? template.name : undefined, buildOverview: overview.built || opts.buildOverview !== false }, files.length, !!opts.authorPrompt, opts.blockedRules?.length ?? 0),
+      checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview, template: course.slotReport });
     if (opts.catalogueIds?.length) {
       const { error: ce } = await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
       if (ce) throw new Error(`The course was saved as a draft but could not be added to the catalogue: ${ce.message}`);

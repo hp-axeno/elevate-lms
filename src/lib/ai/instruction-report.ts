@@ -3,11 +3,14 @@
 //   • checked: facts the code can verify itself (was a Quick overview built, is there a case study, how many questions). These always win.
 //   • ai: the AI's own notes about the rest. They are labelled as "reported by the AI" because they cannot be verified, and any note about a topic the code already checked is dropped.
 
+import type { SlotReport } from './templates';
+
 export type InstructionStatus = 'applied' | 'partly' | 'not_done' | 'not_possible' | 'blocked';
 export type InstructionNote = { title?: string; instruction: string; status: InstructionStatus; how: string; source: 'ai' | 'checked' };
 export type SettingUsed = { label: string; value: string };
 export type OverviewFacts = { requested: boolean; built: boolean; scenes?: number; reason?: string };
-export type InstructionReport = { version: 1; settings: SettingUsed[]; notes: InstructionNote[]; overview: OverviewFacts };
+/** When the course followed a template: which slots were built, checked by the code. Absent for the Standard course and for older reports. */
+export type InstructionReport = { version: 1; settings: SettingUsed[]; notes: InstructionNote[]; overview: OverviewFacts; template?: SlotReport };
 
 export const STATUS_LABEL: Record<InstructionStatus, string> = {
   applied: 'Done', partly: 'Partly done', not_done: 'Not done', not_possible: 'Not possible here', blocked: 'Blocked by organisation rules',
@@ -100,10 +103,11 @@ export function mergeNotes(checked: InstructionNote[], ai: AiNote[] | undefined,
 }
 
 /** Every setting that shaped the course, in plain words. */
-export function settingsUsed(o: { courseType?: string; tone: string; length?: string; questionCount: number; passMark: number; caseStudy?: boolean; interactive?: boolean; buildOverview?: boolean }, docCount: number, hasInstructions: boolean, blockedCount: number): SettingUsed[] {
+export function settingsUsed(o: { template?: string; courseType?: string; tone: string; length?: string; questionCount: number; passMark: number; caseStudy?: boolean; interactive?: boolean; buildOverview?: boolean }, docCount: number, hasInstructions: boolean, blockedCount: number): SettingUsed[] {
   const on = (b: boolean | undefined) => (b === false ? 'Off' : 'On');
   const list: SettingUsed[] = [
     { label: 'Documents', value: String(docCount) },
+    ...(o.template ? [{ label: 'Template', value: o.template }] : []),
     { label: 'Course type', value: (o.courseType || 'general').replace(/_/g, ' ') },
     { label: 'Tone', value: o.tone },
     { label: 'Length', value: o.length ?? 'standard' },
@@ -124,8 +128,8 @@ export function notesPrompt(hasInstructions: boolean): string {
     : '';
 }
 
-export function buildReport(args: { settings: SettingUsed[]; checked: InstructionNote[]; ai?: AiNote[]; blocked?: string[]; overview: OverviewFacts }): InstructionReport {
-  return { version: 1, settings: args.settings, notes: mergeNotes(args.checked, args.ai, args.blocked), overview: args.overview };
+export function buildReport(args: { settings: SettingUsed[]; checked: InstructionNote[]; ai?: AiNote[]; blocked?: string[]; overview: OverviewFacts; template?: SlotReport | null }): InstructionReport {
+  return { version: 1, settings: args.settings, notes: mergeNotes(args.checked, args.ai, args.blocked), overview: args.overview, ...(args.template ? { template: args.template } : {}) };
 }
 
 /** Reads a stored report back from ai_jobs.options; anything malformed is treated as "no report". */

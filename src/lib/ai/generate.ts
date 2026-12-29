@@ -1,6 +1,6 @@
 // Course generation: an LLM provider when configured (Admin > Connectors), otherwise a
 // deterministic offline generator so the platform always works (and generation never fails).
-import { buildOfflineCaseStudy, caseStudyPlan, caseStudyPrompt, caseStudySceneCount, markCaseDecisions } from './case-study';
+import { buildOfflineCaseStudy, caseStudyPlan, caseStudyPrompt, caseStudySceneCount, isCaseStudyScene, markCaseDecisions } from './case-study';
 import { z } from 'zod';
 import type { ModuleContent, Question, Scene } from '../types';
 import type { Section } from './extract';
@@ -8,6 +8,7 @@ import { isGenericHeading, polishScenes, tidyText } from './polish';
 import { wrapAuthorPrompt } from './guardrails';
 import { notesPrompt, type AiNote } from './instruction-report';
 import { courseTypeHint } from './course-types';
+import { matchSlots, slotPrompt, type CourseTemplate, type Slot, type SlotReport } from './templates';
 
 export type ProviderConfig =
   | { kind: 'anthropic'; apiKey: string; model?: string }
@@ -26,6 +27,8 @@ export type GenOptions = {
   caseStudy?: boolean;
   /** the brand's full system prompt (voice and guardrails); the built-in SYSTEM text is used when absent */
   system?: string;
+  /** the course template to follow; the Standard course (no slots) keeps the original recipe */
+  template?: CourseTemplate;
   /** the author's own free-text instructions (already length-checked); fenced as untrusted data in the prompt */
   authorPrompt?: string;
   /** the largest author prompt accepted, from the brand's guardrails */
@@ -56,12 +59,17 @@ const QuestionZ = z.object({
 const CourseZ = z.object({ title: z.string(), description: z.string(), topic: z.string().optional(), tags: z.array(z.string()).optional(), scenes: z.array(SceneZ).min(2), questions: z.array(QuestionZ).min(1),
   // The AI's own report on the author's instructions. Optional and forgiving: anything malformed is dropped so it can never break a course.
   instruction_notes: z.array(z.object({ instruction: z.string(), status: z.enum(['applied', 'partly', 'not_done']), how: z.string() })).optional().catch(undefined) });
-export type GeneratedCourse = { instructionNotes?: AiNote[]; title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string; refIssues: { where: string; ref: string }[] };
+export type GeneratedCourse = { instructionNotes?: AiNote[]; slotReport?: SlotReport | null; title: string; description: string; topic: string; tags: string[]; duration: number; content: ModuleContent; provider: string; refIssues: { where: string; ref: string }[] };
 
 // ------------------------------------------------------------------ LLM
 const SYSTEM = `You are an expert instructional designer creating gamified, interactive e-learning courses for frontline staff.
 Return ONLY valid JSON. Ground every fact in the provided source sections and set "source_ref" to the section ref you used.
 Never invent figures, prices, dates or policies that are not in the sources. Write in clear UK English.`;
+
+/** The original, open-ended scene recipe, used by the Standard course (no template). */
+function standardScenes(n: number, interactive?: boolean): string {
+  return `Produce ${n - 1}-${n + 1} scenes that tell a story: a "title" scene first, then a varied mix of "bullets", "callout", "comparison", "stat" (only with a real number from the source)${interactive === false ? '' : `, and interactive scenes: "flipcards" (3-6 cards, front = term/question, back = explanation), "accordion" (3-6 cards, front = heading, back = detail), "steps" (ordered process, cards front = step, back = detail) and "knowledge_check" (one ungraded question: check.prompt and check.options with exactly one correct:true and feedback on each). Use at least one of each interactive type when the content allows`}. Include at least one "scenario" scene with 3 choices (exactly one best:true, each with feedback). End with a short "bullets" recap.`;
+}
 
 function prompt(title: string, sections: Section[], o: GenOptions) {
   const src = sections.slice(0, 60).map((s) => `[${s.ref}] (${s.location}) ${s.heading}\n${s.text.slice(0, 1500)}`).join('\n\n');
@@ -69,7 +77,7 @@ function prompt(title: string, sections: Section[], o: GenOptions) {
   const formats = o.formats?.length ? o.formats : [...ALL_FORMATS];
   return `Create a course from the document "${title}".
 Audience: ${o.audience || 'frontline retail and service staff'}. Tone: ${o.tone}.${o.brandVoice ? ` Brand voice: ${o.brandVoice}.` : ''}${courseTypeHint(o.courseType) ? `\nCourse type: ${courseTypeHint(o.courseType)}` : ''}
-${o.authorPrompt ? wrapAuthorPrompt(o.authorPrompt, o.maxPromptChars ?? 1500) + '\n' : ''}Produce ${n - 1}-${n + 1} scenes that tell a story: a "title" scene first, then a varied mix of "bullets", "callout", "comparison", "stat" (only with a real number from the source)${o.interactive === false ? '' : `, and interactive scenes: "flipcards" (3-6 cards, front = term/question, back = explanation), "accordion" (3-6 cards, front = heading, back = detail), "steps" (ordered process, cards front = step, back = detail) and "knowledge_check" (one ungraded question: check.prompt and check.options with exactly one correct:true and feedback on each). Use at least one of each interactive type when the content allows`}. Include at least one "scenario" scene with 3 choices (exactly one best:true, each with feedback). End with a short "bullets" recap.${o.caseStudy ? `\n${caseStudyPrompt(o.length ?? 'standard')}` : ''}
+${o.authorPrompt ? wrapAuthorPrompt(o.authorPrompt, o.maxPromptChars ?? 1500) + '\n' : ''}${o.template?.slots ? slotPrompt(o.template, !!o.caseStudy) : standardScenes(n, o.interactive)}${o.caseStudy ? `\n${caseStudyPrompt(o.length ?? 'standard')}` : ''}
 Then produce exactly ${o.questionCount} quiz questions using these formats: ${formats.join(', ')}.
 mcq/scenario: 4 options, one correct. true_false: options [{"id":"o0","text":"True"},{"id":"o1","text":"False"}]. multi: 4-5 options, 2-3 correct.
 match: "left_options" and "right_options" (3-4 each, ids l1.. and r1..), "correct" is an object {"l1":"r1",...}. ordering: 3-5 "options" in random order, "correct" is the array of option ids in the right order.
@@ -259,6 +267,45 @@ function offline(title: string, sections: Section[], o: GenOptions): z.infer<typ
   return { title, description: short(ranked[0]?.t ?? `Key learning from ${title}.`, 240), topic: sections[0]?.heading?.slice(0, 40) || 'General', tags: terms.slice(0, 5), scenes, questions: offlineQuestions(title, sections, o, ranked, terms, freq, defs, sequences, rnd) };
 }
 
+/**
+ * Builds the course for a template when no AI engine is configured: the usual scenes are made first, then one is picked for each slot, in order.
+ * A callout, text or key-points slot that the usual scenes cannot fill is made from sentences of the source that are not used yet.
+ * A slot that still cannot be filled (a step-by-step scene needs a numbered list in the source) is left out, and the report says so.
+ */
+function arrangeSlots(pool: OScene[], slots: Slot[], sections: Section[], withCase: boolean): OScene[] {
+  const caseScenes = pool.filter((s) => isCaseStudyScene(s));
+  const rest = pool.filter((s) => !isCaseStudyScene(s));
+  const used = new Set<OScene>();
+  const seen = new Set(pool.flatMap((s) => [s.body, ...(s.bullets ?? []), ...(s.cards ?? []).map((c) => c.back)]).filter((x): x is string => !!x));
+  const spare = sections.flatMap((x) => sentencesOf(x.text).map((t) => ({ t: t.replace(/\s*\([^)]*\)/g, ''), ref: x.ref, heading: x.heading }))).filter((x) => !seen.has(x.t));
+  let next = 0; let cmp = 0;
+  const pick = (slot: Slot): OScene | undefined => {
+    const hit = slot.role === 'opening' ? rest.find((s) => s.type === 'title')
+      : slot.role === 'recap' ? rest.find((s) => s.type === slot.type && s.title === 'Recap') ?? rest.find((s) => s.type === slot.type && !used.has(s) && s.title !== 'Recap')
+      : rest.find((s) => s.type === slot.type && !used.has(s) && s.title !== 'Recap');
+    if (hit && !used.has(hit)) return hit;
+    if (slot.type === 'callout' || slot.type === 'text') { const x = spare[next++]; return x && { id: '', type: slot.type, title: x.heading || 'Remember', body: short(x.t, 220), source_ref: x.ref, animation: 'rise' }; }
+    if (slot.type === 'comparison') {
+      const two = sections.filter((x) => sentencesOf(x.text).length >= 2).slice(cmp, cmp + 2); cmp += 1;
+      return two.length === 2 ? { id: '', type: 'comparison', title: `${two[0]!.heading || 'Part A'} and ${two[1]!.heading || 'Part B'}`, source_ref: two[0]!.ref, animation: 'slide',
+        columns: two.map((x, i) => ({ heading: x.heading || `Part ${i ? 'B' : 'A'}`, points: sentencesOf(x.text).slice(0, 3).map((t) => short(t, 110)) })) } : undefined;
+    }
+    if (slot.type === 'bullets') { const xs = spare.slice(next, next + 3); next += xs.length; return xs.length >= 2 ? { id: '', type: 'bullets', title: xs[0]!.heading || 'Key points', bullets: xs.map((x) => short(x.t, 170)), source_ref: xs[0]!.ref, animation: 'rise' } : undefined; }
+    return undefined;
+  };
+  const out: OScene[] = [];
+  for (const slot of slots) { const sc = pick(slot); if (sc) { used.add(sc); out.push(sc); } }
+  if (withCase && caseScenes.length && out.length > 1) out.splice(out.length - 1, 0, ...caseScenes);
+  return out;
+}
+/** The built-in generator, following the template when there is one. Templates draw from a longer pool of scenes so each slot has something to choose from. */
+function offlineFor(title: string, sections: Section[], o: GenOptions): z.infer<typeof CourseZ> {
+  const slots = o.template?.slots;
+  if (!slots) return offline(title, sections, o);
+  const pool = offline(title, sections, { ...o, length: 'long', interactive: true });
+  return { ...pool, scenes: arrangeSlots(pool.scenes, slots, sections, !!o.caseStudy) };
+}
+
 function offlineQuestions(title: string, sections: Section[], o: GenOptions, ranked: { t: string; ref: string; heading: string }[], terms: string[], freq: Map<string, number>,
   defs: { term: string; def: string; ref: string }[], sequences: { heading: string; ref: string; items: string[] }[], rnd: () => number): OQ[] {
   const shuffle = <T,>(l: T[]) => [...l].sort(() => rnd() - 0.5);
@@ -327,7 +374,7 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
       console.error('[ai] provider failed, falling back to offline generator:', (e as Error).message);
     }
   }
-  course ??= offline(title, sections, o);
+  course ??= offlineFor(title, sections, o);
   const refs = new Set(sections.map((s) => s.ref));
   const refIssues: { where: string; ref: string }[] = [];
   const fixRef = (r?: string, where?: string) => { if (r && !refs.has(r) && where) refIssues.push({ where, ref: r.slice(0, 40) }); return r && refs.has(r) ? r : sections[0]?.ref; };
@@ -347,10 +394,10 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
   }).map((q, i) => { const { __bad, ...rest } = q as Question & { __bad?: string }; if (__bad) refIssues.push({ where: `Question ${i + 1}`, ref: __bad }); return { ...rest, id: `q${i + 1}` }; });
   const rawScenes = course.scenes.map((s, i) => ({ ...s, id: `s${i + 1}`, source_ref: s.source_ref ? fixRef(s.source_ref, `Scene ${i + 1}`) : undefined,
     ...(s.cards ? { cards: s.cards.map((c, k) => ({ id: c.id ?? `k${k}`, front: c.front, back: c.back })) } : {}) })) as Scene[];
-  const scenes = markCaseDecisions(polishScenes(rawScenes));           // clean text, meaningful unique titles, varied types, one idea per slide
+  const scenes = markCaseDecisions(polishScenes(rawScenes, { keepStructure: !!o.template?.slots }));           // clean text, meaningful unique titles, varied types, one idea per slide
   const words = scenes.reduce((a, s) => a + [s.body, ...(s.bullets ?? []), ...(s.cards ?? []).flatMap((c) => [c.front, c.back]), s.check?.prompt].join(' ').split(/\s+/).length, 0);
   return {
-    instructionNotes: course.instruction_notes,
+    instructionNotes: course.instruction_notes, slotReport: o.template ? matchSlots(o.template, scenes) : null,
     title: tidyText(course.title).slice(0, 200) || title, description: tidyText(course.description), topic: course.topic || 'General', tags: (course.tags ?? []).slice(0, 8), provider: used, refIssues,
     duration: Math.max(5, Math.round(words / 140 + scenes.length * 0.4 + questions.length * 0.6)),
     content: { scenes, quiz: { pass_mark: o.passMark, shuffle: true, time_limit_sec: questions.length * 35, questions }, sources: sections.map((s) => ({ ref: s.ref, excerpt: s.text.slice(0, 600), location: s.location })) },

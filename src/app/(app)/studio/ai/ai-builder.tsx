@@ -9,6 +9,8 @@ import { readReport } from '@/lib/ai/instruction-report';
 import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from '@/components/ui';
 import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
+import { BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
+import { caseStudySceneCount } from '@/lib/ai/case-study';
 import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
 import { cn, relTime } from '@/lib/utils';
 
@@ -49,7 +51,15 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
   const [opts, setOpts] = useState({ questionCount: 12, passMark: 70, tone: 'professional', audience: '', formats: ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'], catalogues: [] as string[], length: 'standard', interactive: true, caseStudy: true, buildOverview: true, bonusXp: 50 });
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
-  const outline = estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
+  const [templateKey, setTemplateKey] = useState('standard');
+  const template: CourseTemplate = getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = !!template.slots;
+  const outline = withSlots ? templateOutline(template, { questionCount: opts.questionCount, bonusXp: opts.bonusXp, caseStudy: opts.caseStudy, caseScenes: caseStudySceneCount(template.defaults.length) })
+    : estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
+  /** Picking a template fills the form with that template's defaults; the author can still change every one of them. */
+  function chooseTemplate(t: CourseTemplate) {
+    setTemplateKey(t.key); setCourseType(t.defaults.courseType);
+    setOpts((o) => ({ ...o, length: t.defaults.length, questionCount: t.defaults.questionCount, interactive: t.defaults.interactive, caseStudy: t.defaults.caseStudy, buildOverview: t.defaults.buildOverview, formats: t.defaults.formats ?? ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'] }));
+  }
 
   useEffect(() => {
     if (!job || ['done', 'error'].includes(job.status)) return;
@@ -84,7 +94,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('buildOverview', String(opts.buildOverview)); fd.append('bonusXp', String(opts.bonusXp));
-    fd.append('courseType', courseType); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    fd.append('courseType', courseType); fd.append('template', templateKey); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
     setJob({ id: '', status: 'queued', progress: 2, source_name: sourceLabel(files.map((f) => f.name)), provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
@@ -116,7 +126,25 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
             )}
             {job?.status === 'done' && readReport(job.options) && <InstructionReportCard report={readReport(job.options)!} />}
 
-            <Section n={1} title={files.length > 1 ? `Documents (${files.length})` : 'Document'} hint={`(up to ${MAX_FILES})`}>
+            <Section n={1} title="Template" hint="(how the course is laid out)">
+              <div role="radiogroup" aria-label="Course template" className="grid sm:grid-cols-2 gap-3">
+                {BUILTIN_TEMPLATES.map((t) => {
+                  const on = t.key === templateKey;
+                  return (
+                    <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => chooseTemplate(t)}
+                      className={cn('text-left rounded-brand border p-3 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', on ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/50')}>
+                      <span className="flex items-baseline justify-between gap-2"><span className="font-medium">{t.name}</span><span className="text-xs text-muted shrink-0">{t.slots ? `${t.slots.length} scenes` : 'flexible'}</span></span>
+                      <span className="block text-xs text-muted mt-0.5">{t.bestFor}</span>
+                      <span className="block text-sm mt-2">{t.description}</span>
+                      {t.slots && <span className="mt-2 flex flex-wrap gap-1" aria-label="Scenes in this template">{t.slots.map((sl, i) => <span key={i} className="chip border border-line text-[11px]">{SLOT_LABEL[sl.type]}</span>)}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted mt-2">{withSlots ? 'The template decides which scenes the course has, and the report afterwards shows which were built. Length and interactive scenes follow the template.' : 'The standard course picks a varied mix of scenes for you.'}</p>
+            </Section>
+
+            <Section n={2} title={files.length > 1 ? `Documents (${files.length})` : 'Document'} hint={`(up to ${MAX_FILES})`}>
               {files.length > 0 && (
                 <ul className="space-y-2" aria-label="Chosen documents">{files.map((f) => (
                   <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-brand border border-accent bg-card p-3">
@@ -143,7 +171,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
               )}
             </Section>
 
-            <Section n={2} title="Shape">
+            <Section n={3} title="Shape">
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Course type"><Select className="input" value={courseType} onChange={(e) => setCourseType(e.target.value)}>{COURSE_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</Select></Field>
                 <Field label="Tone" hint={customTone ? `Describe it in a few words (up to ${TONE_MAX} characters).` : undefined}>
@@ -158,14 +186,15 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
               </div>
             </Section>
 
-            <Section n={3} title="Length">
+            <Section n={4} title="Length">
+              {withSlots ? <p className="text-sm text-muted">Set by the template: {template.slots!.length} scenes{opts.caseStudy ? ' plus the case study' : ''}.</p> : <>
               <Tabs<LengthKey> variant="segmented" className="w-full [&>button]:flex-1" value={opts.length as LengthKey}
                 tabs={LENGTHS.map((l) => ({ id: l.key, label: `${l.label} · ${l.minutes} min` }))}
                 onChange={(k) => setOpts({ ...opts, length: k, questionCount: LENGTHS.find((l) => l.key === k)!.questions })} />
-              <p className="text-xs text-muted mt-2">About {LENGTHS.find((l) => l.key === opts.length)?.scenes} scenes. Picking a length also suggests a quiz size, which you can change below.</p>
+              <p className="text-xs text-muted mt-2">About {LENGTHS.find((l) => l.key === opts.length)?.scenes} scenes. Picking a length also suggests a quiz size, which you can change below.</p></>}
             </Section>
 
-            <Section n={4} title="Quiz">
+            <Section n={5} title="Quiz">
               <div className="flex flex-wrap items-end gap-6">
                 <Stepper label="Questions" value={opts.questionCount} min={3} max={30} onChange={(v) => setOpts({ ...opts, questionCount: v })} />
                 <Stepper label="Pass mark" value={opts.passMark} min={0} max={100} step={5} suffix="%" onChange={(v) => setOpts({ ...opts, passMark: v })} />
@@ -176,13 +205,13 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules }: { jobs
                 <summary className="text-sm text-accent cursor-pointer list-none flex items-center gap-1"><ChevronDown className="h-4 w-4 transition group-open:rotate-180" />More options</summary>
                 <div className="mt-3 grid sm:grid-cols-2 gap-4 items-end">
                   <Field label="Completion bonus XP"><input type="number" min={0} max={1000} className="input" value={opts.bonusXp} onChange={(e) => setOpts({ ...opts, bonusXp: +e.target.value })} /></Field>
-                  <div className="pb-1"><Switch checked={opts.interactive} onChange={(v) => setOpts({ ...opts, interactive: v })} label="Interactive scenes" /><p className="text-xs text-muted mt-1 pl-11">Flip cards, steps and knowledge checks.</p></div>
+                  {!withSlots && <div className="pb-1"><Switch checked={opts.interactive} onChange={(v) => setOpts({ ...opts, interactive: v })} label="Interactive scenes" /><p className="text-xs text-muted mt-1 pl-11">Flip cards, steps and knowledge checks.</p></div>}
                 </div>
               </details>
             </Section>
 
             {rules.promptsAllowed && (
-              <Section n={5} title="Your instructions" hint="(optional)">
+              <Section n={6} title="Your instructions" hint="(optional)">
                 <textarea className="input" rows={5} aria-label="Your instructions" maxLength={rules.maxPromptChars} placeholder="e.g. Focus on the refund steps. Use short scenarios from a showroom." value={instructions} onChange={(e) => setInstructions(e.target.value)} />
                 <p className="flex justify-between gap-3 text-xs text-muted mt-1.5"><span>Tell the AI what to focus on or how to shape the course. Organisation rules always win.</span><span className="tabular-nums shrink-0">{instructions.length} / {rules.maxPromptChars}</span></p>
               </Section>
