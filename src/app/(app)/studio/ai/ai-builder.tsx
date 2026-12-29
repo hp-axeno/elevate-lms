@@ -9,7 +9,8 @@ import { readReport } from '@/lib/ai/instruction-report';
 import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from '@/components/ui';
 import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
-import { BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
+import { OutlineBox } from './outline-box';
+import { FREE_KEY, freeTemplate, parseOutline, BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
 import { caseStudySceneCount } from '@/lib/ai/case-study';
 import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
 import { cn, relTime } from '@/lib/utils';
@@ -52,8 +53,10 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
   const [templateKey, setTemplateKey] = useState('standard');
+  const [outlineText, setOutlineText] = useState(''); const [outlineOk, setOutlineOk] = useState(false);
+  const isFree = templateKey === FREE_KEY;
   const allTemplates = [...BUILTIN_TEMPLATES, ...customTemplates];
-  const template: CourseTemplate = allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = !!template.slots;
+  const template: CourseTemplate = isFree ? freeTemplate(parseOutline(outlineText).slots) : allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = isFree || !!template.slots;
   const outline = withSlots ? templateOutline(template, { questionCount: opts.questionCount, bonusXp: opts.bonusXp, caseStudy: opts.caseStudy, caseScenes: caseStudySceneCount(template.defaults.length) })
     : estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
   /** Picking a template fills the form with that template's defaults; the author can still change every one of them. */
@@ -95,7 +98,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('buildOverview', String(opts.buildOverview)); fd.append('bonusXp', String(opts.bonusXp));
-    fd.append('courseType', courseType); fd.append('template', templateKey); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    fd.append('courseType', courseType); fd.append('template', templateKey); if (isFree) fd.append('customOutline', outlineText); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
     setJob({ id: '', status: 'queued', progress: 2, source_name: sourceLabel(files.map((f) => f.name)), provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
@@ -141,7 +144,14 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
                     </button>
                   );
                 })}
+                <button type="button" role="radio" aria-checked={isFree} onClick={() => chooseTemplate(freeTemplate([]))}
+                  className={cn('text-left rounded-brand border p-3 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', isFree ? 'border-accent bg-accent/5' : 'border-line border-dashed hover:border-accent/50')}>
+                  <span className="flex items-baseline justify-between gap-2"><span className="font-medium">Your own outline</span><span className="text-xs text-muted shrink-0">you decide</span></span>
+                  <span className="block text-xs text-muted mt-0.5">Any plan you have</span>
+                  <span className="block text-sm mt-2">Write the scenes yourself, one per line. The course follows your outline and the report checks each line.</span>
+                </button>
               </div>
+              {isFree && <OutlineBox text={outlineText} onText={(t) => { setOutlineText(t); setOutlineOk(false); }} confirmed={outlineOk} onConfirm={setOutlineOk} />}
               <p className="text-xs text-muted mt-2">{withSlots ? 'The template decides which scenes the course has, and the report afterwards shows which were built. Length and interactive scenes follow the template.' : 'The standard course picks a varied mix of scenes for you.'}</p>
             </Section>
 
@@ -261,7 +271,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
               )}
             </div>
 
-            <button className="btn-accent h-12 w-full mt-4" disabled={!files.length || !opts.formats.length} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
+            <button className="btn-accent h-12 w-full mt-4" disabled={!files.length || !opts.formats.length || (isFree && !outlineOk)} onClick={go}><Sparkles className="h-4 w-4" />Generate course</button>
             {!files.length && <p className="text-xs text-muted mt-2 text-center">Add a document to continue.</p>}
             {files.length > 0 && !opts.formats.length && <p className="text-xs text-danger mt-2 text-center" role="alert">Choose at least one question format.</p>}
             <p className="text-xs text-muted mt-3">AI engine: {provider ?? 'built-in offline generator (configure Anthropic, Gemini or OpenAI in Admin › Connectors for richer output)'}</p>

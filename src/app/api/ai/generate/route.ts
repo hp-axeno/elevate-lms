@@ -11,6 +11,7 @@ import { detectKind } from '@/lib/ai/extract';
 import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
 import { resolveOrgTemplate } from '@/lib/ai/template-server';
+import { FREE_KEY, freeTemplate, parseOutline } from '@/lib/ai/templates';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -34,13 +35,20 @@ export async function POST(req: Request) {
     const guard = supabaseAdmin();
     const { settings } = await loadAiSettings(guard, s.profile.org_id);
     const instructions = String(form.get('instructions') ?? '').trim();
+    // "Your own outline": the author's typed scenes. Checked here, once, and the same text goes through the same AI rules as the instructions.
+    const isFree = String(form.get('template') ?? '') === FREE_KEY;
+    const outlineText = isFree ? String(form.get('customOutline') ?? '').slice(0, 8000) : '';
+    const outline = isFree ? parseOutline(outlineText) : null;
+    if (outline && !outline.ok) throw new HttpError(400, outline.errors[0] ?? 'The outline is not valid.');
+    if (outline && !settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow your own wording for the AI, so you cannot write your own outline. Pick a template instead.');
+    const scanned = [instructions, outlineText].filter(Boolean).join('\n');
     const overridePii = String(form.get('overridePii') ?? '') === 'true' && s.perms.has('ai.guardrails.manage');
     const warnings: string[] = [];
     let blockedRules: string[] = [];
-    if (instructions) {
-      if (!settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow custom instructions for the AI. Remove them and try again.');
-      if (instructions.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your instructions are ${instructions.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
-      const { pii, rules } = scanAuthorPrompt(instructions, settings);
+    if (scanned) {
+      if (instructions && !settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow custom instructions for the AI. Remove them and try again.');
+      if (scanned.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your instructions and outline are ${scanned.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
+      const { pii, rules } = scanAuthorPrompt(scanned, settings);
       if (pii.length && !overridePii) {
         const count = await recordBreach(guard, { orgId: s.profile.org_id, userId: s.userId, kind: 'personal_data', detail: { kinds: [...new Set(pii.map((f) => f.kind))], where: ['instructions'] }, what: 'personal data in the instructions' });
         throw new HttpError(422, `${summarisePii(pii)} ${breachMessageForAuthor(count, 'These instructions were stopped')}`);
@@ -52,13 +60,14 @@ export async function POST(req: Request) {
       }
     }
     // The template the author picked. An unknown key means the Standard course; an organisation's own template is looked up for this organisation only; the template's own defaults are applied by the form, not here.
-    const template = await resolveOrgTemplate(guard, s.profile.org_id, form.get('template'));
+    const template = outline ? freeTemplate(outline.slots) : await resolveOrgTemplate(guard, s.profile.org_id, form.get('template'));
     const asked = new Set(detectRequests(instructions).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
       tone: cleanTone(form.get('tone')),
       templateKey: template.key,
+      ...(outline ? { customSlots: outline.slots } : {}),
       courseType: isCourseType(form.get('courseType')) ? String(form.get('courseType')) : 'general',
       audience: String(form.get('audience') ?? '').slice(0, 200),
       formats: String(form.get('formats') ?? 'mcq,true_false,multi,scenario').split(',').filter((f) => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(f)),
@@ -89,13 +98,15 @@ export async function POST(req: Request) {
     const label = sourceLabel(uploads.map((u) => u.file.name));
     const { data: job, error } = await sb.from('ai_jobs').insert({ org_id: s.profile.org_id, kind: 'doc_to_course', status: 'queued', progress: 0, source_asset_id: firstAssetId, source_name: label, options: opts, created_by: s.userId }).select('id').single();
     if (error) throw error;
-    if (instructions) {
+    if (scanned) {
+      // The outline is the author's own wording too, so it is kept with the instructions.
+      const keep = [instructions, outlineText && `Outline:\n${outlineText}`].filter(Boolean).join('\n\n').slice(0, 4000);
       // Kept for audit until the job or course is deleted; only admins can read it back.
-      const { error: pe } = await guard.from('ai_job_prompts').insert({ job_id: job.id, org_id: s.profile.org_id, author_id: s.userId, prompt: instructions });
+      const { error: pe } = await guard.from('ai_job_prompts').insert({ job_id: job.id, org_id: s.profile.org_id, author_id: s.userId, prompt: keep });
       if (pe) {
         console.error('[ai] could not store the author prompt:', pe.message);
-        await guard.from('ai_jobs').update({ status: 'error', error: 'Your instructions could not be saved, so nothing was generated.', finished_at: new Date().toISOString() }).eq('id', job.id);
-        throw new HttpError(503, 'Your instructions could not be saved for audit, so nothing was generated. Please try again.');
+        await guard.from('ai_jobs').update({ status: 'error', error: 'Your instructions or outline could not be saved, so nothing was generated.', finished_at: new Date().toISOString() }).eq('id', job.id);
+        throw new HttpError(503, 'Your instructions or outline could not be saved for audit, so nothing was generated. Please try again.');
       }
     }
     after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: instructions || undefined, overridePii, blockedRules }));
