@@ -4,17 +4,17 @@ import { XMLParser } from 'fast-xml-parser';
 export type ScoEntry = { identifier: string; title: string; href: string; parameters?: string; mastery?: number | null };
 export type ParsedManifest = { version: '1.2' | '2004'; edition: string; title: string; scos: ScoEntry[]; launch: string; mastery: number | null };
 
-type Node = Record<string, unknown>;
-const arr = <T,>(v: T | T[] | undefined | null): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
+export type Node = Record<string, unknown>;
+export const arr = <T,>(v: T | T[] | undefined | null): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
 /** Strip any namespace prefix: "imscp:item" → "item". */
 const local = (k: string) => k.slice(k.lastIndexOf(':') + 1);
-function child(n: Node | undefined, name: string): unknown {
+export function child(n: Node | undefined, name: string): unknown {
   if (!n) return undefined;
   for (const k of Object.keys(n)) if (local(k) === name) return n[k];
   return undefined;
 }
-const text = (v: unknown): string => (v == null ? '' : typeof v === 'object' ? String((v as Node)['#text'] ?? '') : String(v)).trim();
-const attr = (n: Node | undefined, name: string): string => {
+export const text = (v: unknown): string => (v == null ? '' : typeof v === 'object' ? String((v as Node)['#text'] ?? '') : String(v)).trim();
+export const attr = (n: Node | undefined, name: string): string => {
   if (!n) return '';
   for (const k of Object.keys(n)) if (k.startsWith('@_') && local(k.slice(2)).toLowerCase() === name.toLowerCase()) return String(n[k]);
   return '';
@@ -29,6 +29,12 @@ export function joinPath(...parts: string[]): string {
   return out.join('/') + query;
 }
 
+/** SCORM 2004 when the schema version or the namespaces say so; otherwise 1.2. */
+export function detectVersion(manifest: Node, schemaversion: string): '1.2' | '2004' {
+  const nsBlob = Object.entries(manifest).filter(([k]) => k.startsWith('@_')).map(([, v]) => String(v)).join(' ');
+  return /2004|CAM 1\.3/i.test(schemaversion) || /adlcp_v1p3|imsss|adlseq/i.test(nsBlob) ? '2004' : '1.2';
+}
+
 export function parseManifest(xml: string): ParsedManifest {
   const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', removeNSPrefix: false, parseTagValue: false, trimValues: true });
   const doc = p.parse(xml) as Node;
@@ -36,9 +42,8 @@ export function parseManifest(xml: string): ParsedManifest {
   if (!manifest) throw new Error('imsmanifest.xml has no <manifest> element');
   const meta = child(manifest, 'metadata') as Node | undefined;
   const schemaversion = text(child(meta, 'schemaversion'));
-  const nsBlob = Object.entries(manifest).filter(([k]) => k.startsWith('@_')).map(([, v]) => String(v)).join(' ');
-  const is2004 = /2004|CAM 1\.3/i.test(schemaversion) || /adlcp_v1p3|imsss|adlseq/i.test(nsBlob);
-  const version: '1.2' | '2004' = is2004 ? '2004' : '1.2';
+  const version = detectVersion(manifest, schemaversion);
+  const is2004 = version === '2004';
 
   const resourcesNode = child(manifest, 'resources') as Node | undefined;
   const baseRes = attr(resourcesNode, 'base');
