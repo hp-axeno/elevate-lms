@@ -18,7 +18,9 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
-    await db.from('ai_jobs').update({ status, progress, timings, ...extra }).eq('id', jobId);
+    // Progress is only for the screen the author is watching, so a failed update is logged and never stops the job.
+    const { error } = await db.from('ai_jobs').update({ status, progress, timings, ...extra }).eq('id', jobId);
+    if (error) console.error('[ai] could not save job progress:', error.message);
   };
   // Saved on their own so that a job never gets stuck if the report columns are not there yet (migration 0014 not applied).
   const saveReport = async (version: number, report: GuardrailReport) => {
@@ -78,7 +80,8 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     const { data: v, error: e2 } = await db.from('module_versions').insert({ org_id: job.org_id, module_id: mod.id, version_no: 1, content: course.content,
       change_note: `Generated from ${label} by ${course.provider === 'offline' ? 'the built-in generator' : course.provider}`, created_by: job.created_by }).select('id').single();
     if (e2) throw e2;
-    await db.from('modules').update({ draft_version_id: v.id }).eq('id', mod.id);
+    const { error: lke } = await db.from('modules').update({ draft_version_id: v.id }).eq('id', mod.id);
+    if (lke) throw new Error(`The course was created but its draft could not be linked: ${lke.message}`);
     // The quick overview (animated, voiced) is built from the course scenes. It is a bonus: a course too thin for one, or a failure here, never fails the job.
     // Whatever happens is written into the instruction report, so the author is told whether it was built and, if not, why.
     const reqs = opts.authorPrompt ? detectRequests(opts.authorPrompt) : [];
@@ -98,7 +101,10 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     const facts = { overview, caseStudyIncluded: course.content.scenes.some(isCaseStudyScene), questionsMade: course.content.quiz.questions.length, questionsSetting: opts.questionCount, scenesMade: course.content.scenes.length };
     const instructionReport = buildReport({ settings: settingsUsed({ ...opts, buildOverview: overview.built || opts.buildOverview !== false }, files.length, !!opts.authorPrompt, opts.blockedRules?.length ?? 0),
       checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview });
-    if (opts.catalogueIds?.length) await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
+    if (opts.catalogueIds?.length) {
+      const { error: ce } = await db.from('catalogue_modules').insert(opts.catalogueIds.map((c) => ({ catalogue_id: c, module_id: mod.id, position: 999 })));
+      if (ce) throw new Error(`The course was saved as a draft but could not be added to the catalogue: ${ce.message}`);
+    }
     timings.total_ms = Date.now() - t0;
     // The job is marked done first and the instruction report is saved on its own, so a problem saving the report can never leave the job stuck.
     const { error: de } = await db.from('ai_jobs').update({ status: 'done', progress: 100, result_module_id: mod.id, timings, finished_at: new Date().toISOString() }).eq('id', jobId);
@@ -108,6 +114,7 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
     await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
   } catch (e) {
-    await db.from('ai_jobs').update({ status: 'error', error: (e as Error).message.slice(0, 500), timings, finished_at: new Date().toISOString() }).eq('id', jobId);
+    const { error: ee } = await db.from('ai_jobs').update({ status: 'error', error: (e as Error).message.slice(0, 500), timings, finished_at: new Date().toISOString() }).eq('id', jobId);
+    if (ee) console.error('[ai] could not record the job error:', ee.message, '| original error:', (e as Error).message);
   }
 }
