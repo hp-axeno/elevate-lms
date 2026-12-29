@@ -143,9 +143,14 @@ function retitle(list: Scene[]): Scene[] {
   });
 }
 
-export function polishScenes(scenes: Scene[]): Scene[] {
+/** With keepStructure (a course built from a template) the order and the scene types are never changed: text is tidied, long lists are cut to 5 points, titles are made unique. */
+export function polishScenes(scenes: Scene[], opts: { keepStructure?: boolean } = {}): Scene[] {
   seq = 0;
   const tidy = scenes.map(tidyScene);
+  if (opts.keepStructure) {
+    const fixed = tidy.map((s) => (s.type === 'bullets' && s.bullets ? { ...s, bullets: s.bullets.slice(0, 5).map((b) => limitWords(b, 12)) } : s.body && ['text', 'callout', 'title', 'quote'].includes(s.type) ? { ...s, body: limitBody(s.body, s.type === 'title' ? 40 : 60) } : s));
+    return retitle(fixed).map((s, i) => ({ ...s, id: `s${i + 1}` }));
+  }
   const varied = varyTypes(tidy);
   const slim = oneIdea(varied);
   const titled = retitle(varyTypes(slim));
