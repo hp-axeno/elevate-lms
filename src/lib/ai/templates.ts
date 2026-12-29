@@ -3,6 +3,7 @@
 // "Standard course" has no slots: it is the original recipe, so nothing changes for anyone who does not pick a template.
 import type { SceneType } from '../types';
 import { isCaseStudyScene } from './case-study';
+import { isCourseType } from './course-types';
 import type { Outline, OutlineItem } from './outline';
 
 export const SLOT_TYPES = ['title', 'text', 'bullets', 'callout', 'stat', 'scenario', 'comparison', 'flipcards', 'accordion', 'steps', 'timeline', 'knowledge_check'] as const satisfies readonly SceneType[];
@@ -171,3 +172,49 @@ export function templateOutline(t: CourseTemplate, o: { questionCount: number; b
   if (o.bonusXp > 0) items.push({ label: `Completion + ${Math.min(o.bonusXp, 1000)} XP`, scenes: 0, minutes: 0 });
   return { items, scenes: items.reduce((a, i) => a + i.scenes, 0), minutes: items.reduce((a, i) => a + i.minutes, 0) };
 }
+
+// ---------------------------------------------------------------- an organisation's own templates (saved by admins, stored in course_templates)
+export const MAX_CUSTOM_TEMPLATES = 30;
+export const CUSTOM_PREFIX = 'custom:';
+export const TEMPLATE_LIMITS = { name: 80, bestFor: 80, description: 400, guidance: 600 } as const;
+
+/** What an admin sends when saving. Everything is checked again on the server, and again by the database. */
+export type TemplateInput = { name: string; bestFor: string; description: string; guidance: string; slots: Slot[]; defaults: TemplateDefaults; published: boolean };
+
+const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max) : '');
+
+/** Cleans and checks an admin's template. Returns the clean value, or the problems in plain words. Built-in names cannot be reused. */
+export function cleanTemplateInput(raw: unknown): { ok: true; value: TemplateInput } | { ok: false; errors: string[] } {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const errors: string[] = [];
+  const name = clip(r.name, TEMPLATE_LIMITS.name);
+  if (!name) errors.push('Give the template a name.');
+  else if (BUILTIN_TEMPLATES.some((t) => t.name.toLowerCase() === name.toLowerCase())) errors.push('That name is used by a built-in template. Choose a different name.');
+  errors.push(...validateSlots(r.slots));
+  if (errors.length) return { ok: false, errors };
+  const slots = (r.slots as Slot[]).map((s) => ({ type: s.type, purpose: s.purpose.trim(), required: s.required, ...(s.role === 'opening' || s.role === 'recap' ? { role: s.role } : {}) }));
+  const d = (r.defaults && typeof r.defaults === 'object' ? r.defaults : {}) as Record<string, unknown>;
+  const len = ['short', 'standard', 'long'].includes(String(d.length)) ? (d.length as TemplateDefaults['length']) : 'standard';
+  const formats = Array.isArray(d.formats) ? d.formats.filter((f): f is string => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(String(f))) : [];
+  const defaults: TemplateDefaults = {
+    length: len, questionCount: Math.min(Math.max(Math.round(Number(d.questionCount) || 10), 3), 30),
+    courseType: isCourseType(d.courseType) ? d.courseType : 'general',
+    interactive: d.interactive !== false, caseStudy: d.caseStudy === true, buildOverview: d.buildOverview !== false, ...(formats.length ? { formats } : {}),
+  };
+  return { ok: true, value: { name, bestFor: clip(r.bestFor, TEMPLATE_LIMITS.bestFor), description: clip(r.description, TEMPLATE_LIMITS.description), guidance: clip(r.guidance, TEMPLATE_LIMITS.guidance), slots, defaults, published: r.published === true } };
+}
+
+/** A saved row from the database, as a template the builder and the generator can use. A damaged row gives undefined instead of a broken template. */
+export function rowToTemplate(row: { id: string; name: string; best_for?: string | null; description?: string | null; guidance?: string | null; slots: unknown; defaults?: unknown } | null | undefined): CourseTemplate | undefined {
+  if (!row || typeof row.id !== 'string' || validateSlots(row.slots).length) return undefined;
+  const c = cleanTemplateInput({ name: 'x', slots: row.slots, defaults: row.defaults });
+  if (!c.ok) return undefined;
+  return { key: `${CUSTOM_PREFIX}${row.id}`, name: clip(row.name, TEMPLATE_LIMITS.name) || 'Custom template', bestFor: clip(row.best_for, TEMPLATE_LIMITS.bestFor) || 'Your organisation', description: clip(row.description, TEMPLATE_LIMITS.description), guidance: clip(row.guidance, TEMPLATE_LIMITS.guidance), slots: c.value.slots, defaults: c.value.defaults };
+}
+
+/** The id inside a "custom:<id>" key, or null for anything else (including built-in keys). */
+export const customTemplateId = (key: unknown): string | null => {
+  if (typeof key !== 'string' || !key.startsWith(CUSTOM_PREFIX)) return null;
+  const id = key.slice(CUSTOM_PREFIX.length);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+};

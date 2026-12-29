@@ -2,6 +2,7 @@ import { requirePerm } from '@/lib/session';
 import { parseAiSettings } from '@/lib/ai/guardrail-config';
 import { summariseRules } from '@/lib/ai/guardrails';
 import { supabaseServer } from '@/lib/supabase/server';
+import { loadPublishedTemplates } from '@/lib/ai/template-server';
 import { PageHeader } from '@/components/ui';
 import { AiBuilder } from './ai-builder';
 
@@ -16,12 +17,13 @@ export default async function AiPage() {
     sb.from('connectors').select('type,name').in('type', ['anthropic', 'openai', 'gemini', 'azure_openai']).eq('is_enabled', true),
     sb.from('org_ai_settings').select('brand_voice,guardrails').eq('org_id', s.profile.org_id).maybeSingle(),
   ]);
+  const customTemplates = await loadPublishedTemplates(sb, s.profile.org_id);
   if (rulesErr) console.error('[studio/ai] could not read the AI rules:', rulesErr.message);
   const settings = parseAiSettings(rulesErr ? null : rulesRow);
   return (
     <div>
       <PageHeader eyebrow="Create with AI" title="Document to course" subtitle="Upload a PDF, Word, PowerPoint or text file. You get an animated, gamified module with a quiz in minutes; every fact links back to its source for review." />
-      <AiBuilder jobs={(jobs ?? []) as never} catalogues={cats ?? []} provider={conn?.[0]?.name ?? null}
+      <AiBuilder customTemplates={customTemplates} jobs={(jobs ?? []) as never} catalogues={cats ?? []} provider={conn?.[0]?.name ?? null}
         rules={{ lines: summariseRules(settings), promptsAllowed: settings.guardrails.authorPromptsAllowed, maxPromptChars: settings.guardrails.maxPromptChars, canOverride: s.perms.has('ai.guardrails.manage') }} />
     </div>
   );

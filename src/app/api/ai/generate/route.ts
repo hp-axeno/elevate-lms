@@ -10,7 +10,7 @@ import { cleanTone, isCourseType } from '@/lib/ai/course-types';
 import { detectKind } from '@/lib/ai/extract';
 import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
-import { resolveTemplate } from '@/lib/ai/templates';
+import { resolveOrgTemplate } from '@/lib/ai/template-server';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -51,8 +51,8 @@ export async function POST(req: Request) {
         warnings.push(breachMessageForAuthor(count, 'Your instructions ask for something your organisation\'s AI rules forbid (the AI will not do it)'));
       }
     }
-    // The template the author picked. An unknown key means the Standard course; the template's own defaults are applied by the form, not here.
-    const template = resolveTemplate(form.get('template'));
+    // The template the author picked. An unknown key means the Standard course; an organisation's own template is looked up for this organisation only; the template's own defaults are applied by the form, not here.
+    const template = await resolveOrgTemplate(guard, s.profile.org_id, form.get('template'));
     const asked = new Set(detectRequests(instructions).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
