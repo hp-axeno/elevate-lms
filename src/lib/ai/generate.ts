@@ -113,7 +113,7 @@ export function geminiText(j: any): string {
   throw new Error(`Gemini returned no text${block ? ` (blocked: ${block})` : fin ? ` (finish reason: ${fin})` : ''}`);
 }
 
-async function callLLM(p: ProviderConfig, system: string, user: string, maxTokens = 6000): Promise<string> {
+export async function callLLM(p: ProviderConfig, system: string, user: string, maxTokens = 6000): Promise<string> {
   const ctrl = AbortSignal.timeout(120_000);
   if (p.kind === 'anthropic') {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctrl,

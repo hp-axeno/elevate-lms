@@ -98,12 +98,12 @@ describe('wiring', () => {
     expect(route).toMatch(/parseOutline\(outlineText\)/); expect(route).toMatch(/if \(outline && !outline\.ok\) throw new HttpError\(400/); expect(route).toMatch(/\.slice\(0, 8000\)/); expect(route).toMatch(/customSlots: outline\.slots/);
   });
   it('the typed outline goes through the same AI rules as the instructions, and is kept for audit', () => {
-    expect(route).toMatch(/const scanned = \[instructions, outlineText\]/); expect(route).toMatch(/scanAuthorPrompt\(scanned, settings\)/); expect(route).toMatch(/scanned\.length > settings\.guardrails\.maxPromptChars/);
+    expect(route).toMatch(/const scanned = \[instructions, outlineText, planRequest\]/); expect(route).toMatch(/scanAuthorPrompt\(scanned, settings\)/); expect(route).toMatch(/text\.length > settings\.guardrails\.maxPromptChars/);
     expect(route).toMatch(/if \(outline && !settings\.guardrails\.authorPromptsAllowed\) throw new HttpError\(403/); expect(route).toMatch(/Outline:\\n\$\{outlineText\}/); expect(route).toMatch(/slice\(0, 4000\)/);
   });
   it('the job checks the outline again and stops rather than quietly changing the layout', () => { expect(job).toMatch(/opts\.templateKey === FREE_KEY && validateSlots\(opts\.customSlots\)\.length\) throw/); expect(job).toMatch(/freeTemplate\(opts\.customSlots!\)/); });
   it('the builder sends the outline, and Generate waits for the confirmation', () => {
-    expect(builder).toMatch(/if \(isFree\) fd\.append\('customOutline', outlineText\)/); expect(builder).toMatch(/\(isFree && !outlineOk\)/); expect(builder).toMatch(/setOutlineOk\(false\)/); expect(builder).toMatch(/<OutlineBox /);
+    expect(builder).toMatch(/if \(isFree\) \{ fd\.append\('customOutline', outlineText\)/); expect(builder).toMatch(/\(isFree && !outlineOk\)/); expect(builder).toMatch(/setOutlineOk\(false\)/); expect(builder).toMatch(/<OutlineBox /);
   });
   it('the box explains the shape, shows each line, offers the example, and only confirms a fully understood outline', () => {
     expect(box).toMatch(/Use the example/); expect(box).toMatch(/How to write it/); expect(box).toMatch(/Scene types you can use/); expect(box).toMatch(/Did you mean/); expect(box).toMatch(/Or pick one:/); expect(box).toMatch(/OUTLINE_WORDS\.map\(\(w\) => <button/); expect(box).toMatch(/keepText \? `\$\{word\}: \$\{l\.trim\(\)\}`/); expect(box).toMatch(/disabled=\{!parsed\.ok \|\| confirmed\}/); expect(box).toMatch(/role="alert"/);

@@ -12,6 +12,7 @@ import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
 import { resolveOrgTemplate } from '@/lib/ai/template-server';
 import { FREE_KEY, freeTemplate, parseOutline } from '@/lib/ai/templates';
+import { MAX_REQUEST_CHARS } from '@/lib/ai/plan';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -41,13 +42,18 @@ export async function POST(req: Request) {
     const outline = isFree ? parseOutline(outlineText) : null;
     if (outline && !outline.ok) throw new HttpError(400, outline.errors[0] ?? 'The outline is not valid.');
     if (outline && !settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow your own wording for the AI, so you cannot write your own outline. Pick a template instead.');
-    const scanned = [instructions, outlineText].filter(Boolean).join('\n');
+    // The words the plan was made from, when the outline came from "Create my course plan". Scanned and kept for audit like the other author wording.
+    const planRequest = isFree ? String(form.get('planRequest') ?? '').trim().slice(0, MAX_REQUEST_CHARS) : '';
+    const scanned = [instructions, outlineText, planRequest].filter(Boolean).join('\n');
     const overridePii = String(form.get('overridePii') ?? '') === 'true' && s.perms.has('ai.guardrails.manage');
     const warnings: string[] = [];
     let blockedRules: string[] = [];
     if (scanned) {
       if (instructions && !settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow custom instructions for the AI. Remove them and try again.');
-      if (scanned.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your instructions and outline are ${scanned.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
+      // each piece has its own limit: the outline is already bounded by its own rules (at most 30 lines of 200 characters)
+      for (const [what, text] of [['instructions', instructions], ['description', planRequest]] as const) {
+        if (text.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your ${what} are ${text.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
+      }
       const { pii, rules } = scanAuthorPrompt(scanned, settings);
       if (pii.length && !overridePii) {
         const count = await recordBreach(guard, { orgId: s.profile.org_id, userId: s.userId, kind: 'personal_data', detail: { kinds: [...new Set(pii.map((f) => f.kind))], where: ['instructions'] }, what: 'personal data in the instructions' });
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
     }
     // The template the author picked. An unknown key means the Standard course; an organisation's own template is looked up for this organisation only; the template's own defaults are applied by the form, not here.
     const template = outline ? freeTemplate(outline.slots) : await resolveOrgTemplate(guard, s.profile.org_id, form.get('template'));
-    const asked = new Set(detectRequests(instructions).map((r) => r.topic));
+    const asked = new Set(detectRequests([instructions, planRequest].filter(Boolean).join('\n')).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
@@ -100,7 +106,7 @@ export async function POST(req: Request) {
     if (error) throw error;
     if (scanned) {
       // The outline is the author's own wording too, so it is kept with the instructions.
-      const keep = [instructions, outlineText && `Outline:\n${outlineText}`].filter(Boolean).join('\n\n').slice(0, 4000);
+      const keep = [planRequest && `Request:\n${planRequest}`, outlineText && `Outline:\n${outlineText}`, instructions].filter(Boolean).join('\n\n').slice(0, 4000);
       // Kept for audit until the job or course is deleted; only admins can read it back.
       const { error: pe } = await guard.from('ai_job_prompts').insert({ job_id: job.id, org_id: s.profile.org_id, author_id: s.userId, prompt: keep });
       if (pe) {
@@ -109,7 +115,7 @@ export async function POST(req: Request) {
         throw new HttpError(503, 'Your instructions or outline could not be saved for audit, so nothing was generated. Please try again.');
       }
     }
-    after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: instructions || undefined, overridePii, blockedRules }));
+    after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: [instructions, planRequest].filter(Boolean).join('\n') || undefined, overridePii, blockedRules }));
     return Response.json({ jobId: job.id, warnings }, { status: 202 });
   } catch (e) { return jsonError(e); }
 }

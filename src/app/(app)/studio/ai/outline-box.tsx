@@ -1,13 +1,37 @@
 'use client';
-import { CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, AlertTriangle, Lightbulb, Sparkles } from 'lucide-react';
 import { OUTLINE_EXAMPLE, OUTLINE_WORDS, SLOT_LABEL, MAX_SLOTS, parseOutline } from '@/lib/ai/templates';
+import { MAX_REQUEST_CHARS, MIN_REQUEST_CHARS, type Plan } from '@/lib/ai/plan';
+import { Spinner, toast } from '@/components/ui';
+
+export type PlanResponse = Plan & { notes: string[]; warnings: string[] };
+/** Two ready-made descriptions, so an author can see how much to say and change the details. */
+const PLAN_EXAMPLES = [
+  'Create a 5-chapter course from this document for new sales staff. Friendly tone. Start with why it matters, include two realistic scenarios, and finish with a 6-question quiz.',
+  'A short refresher on this policy for all staff: the key rules, one scenario, and a quick check. Keep it brief.',
+];
 
 /**
  * "Your own outline": one scene per line. Shows how each line was understood, suggests a fix for a typo, and only lets the author confirm
  * once every line is understood. Any edit after confirming asks for the confirmation again.
  */
-export function OutlineBox({ text, onText, confirmed, onConfirm }: { text: string; onText: (t: string) => void; confirmed: boolean; onConfirm: (v: boolean) => void }) {
+export function OutlineBox({ text, onText, confirmed, onConfirm, files, request, onRequest, onPlan }: { text: string; onText: (t: string) => void; confirmed: boolean; onConfirm: (v: boolean) => void;
+  files: File[]; request: string; onRequest: (t: string) => void; onPlan: (p: PlanResponse) => void }) {
   const parsed = parseOutline(text);
+  const [busy, setBusy] = useState(false); const [plan, setPlan] = useState<PlanResponse | null>(null); const [problem, setProblem] = useState<string | null>(null);
+  const canPlan = !busy && request.trim().length >= MIN_REQUEST_CHARS && files.length > 0;
+  /** Sends the description (and the documents, which the server reads itself) and shows the plan it gets back for review. Nothing is generated here. */
+  async function makePlan() {
+    setBusy(true); setProblem(null);
+    try {
+      const fd = new FormData(); fd.append('request', request.trim()); for (const f of files) fd.append('files', f);
+      const r = await fetch('/api/ai/plan', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({} as { error?: string }));
+      if (!r.ok) { const m = (j as { error?: string }).error || 'The plan could not be made. Please try again.'; setProblem(m); toast.error(m); return; }
+      const p = j as PlanResponse; setPlan(p); onPlan(p);
+    } catch { const m = 'Could not reach the server. Check your connection and try again.'; setProblem(m); toast.error(m); }
+    finally { setBusy(false); }
+  }
   /** Replaces the scene word on line n. With a colon only the word before it changes. Without one, a suggestion replaces the whole (typo) line, and a pick keeps the author's text as the description. */
   const fixLine = (n: number, word: string, keepText: boolean) => {
     const lines = text.split(/\r?\n/); let seen = 0;
@@ -15,9 +39,33 @@ export function OutlineBox({ text, onText, confirmed, onConfirm }: { text: strin
     onText(out.join('\n'));
   };
   return (
-    <div className="mt-4 rounded-brand border border-line p-4 space-y-3" aria-label="Your own outline">
-      <div className="flex items-start justify-between gap-3">
-        <label htmlFor="outline-text" className="label mb-0">Your outline <span className="text-muted font-normal">(one scene per line, up to {MAX_SLOTS})</span></label>
+    <div className="mt-4 rounded-brand border border-line p-4 space-y-3" aria-label="Describe your own course">
+      <div className="space-y-2">
+        <label htmlFor="plan-request" className="label mb-0">Describe the course you want</label>
+        <p className="text-xs text-muted">Say it in your own words: how many chapters, who it is for, the tone, what to include (scenarios, a quiz) and how to end. Then add your document above and create the plan.</p>
+        <textarea id="plan-request" className="input" rows={4} maxLength={MAX_REQUEST_CHARS} value={request} onChange={(e) => onRequest(e.target.value)} placeholder={PLAN_EXAMPLES[0]} />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">Try an example:</span>
+          {PLAN_EXAMPLES.map((ex, i) => <button key={i} type="button" className="chip border border-line text-[11px] text-ink hover:border-accent hover:text-accent" onClick={() => onRequest(ex)}>Example {i + 1}</button>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn-primary" disabled={!canPlan} onClick={makePlan}>{busy ? <Spinner /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}Create my course plan</button>
+          {!files.length && <span className="text-xs text-muted">Add a document first, so the plan can use it.</span>}
+          {files.length > 0 && request.trim().length < MIN_REQUEST_CHARS && <span className="text-xs text-muted">Describe the course in a sentence or two.</span>}
+        </div>
+        {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
+        {plan && (
+          <div className="rounded-brand bg-surface p-3 text-sm space-y-1.5" role="status" aria-label="About your plan">
+            <p className="font-medium">Your plan is below. Check it, change any line, then confirm.</p>
+            {plan.notes.map((n) => <p key={n} className="text-warning">{n}</p>)}
+            {plan.warnings.map((n) => <p key={n} className="text-warning">{n}</p>)}
+            {plan.cannot.length > 0 && <div><p className="font-medium">Not possible yet:</p><ul className="list-disc pl-5">{plan.cannot.map((c) => <li key={c}>{c}</li>)}</ul></div>}
+            {Object.keys(plan.settings).length > 0 && <p className="text-muted">Also set from your words (change them in the settings below): {[plan.settings.questionCount && `${plan.settings.questionCount} quiz questions`, plan.settings.tone && `${plan.settings.tone} tone`, plan.settings.audience && `audience: ${plan.settings.audience}`, plan.settings.courseType && `type: ${plan.settings.courseType.replace('_', ' ')}`].filter(Boolean).join(' · ')}.</p>}
+          </div>
+        )}
+      </div>
+      <div className="border-t border-line pt-3 flex items-start justify-between gap-3">
+        <label htmlFor="outline-text" className="label mb-0">Your plan <span className="text-muted font-normal">(one scene per line, up to {MAX_SLOTS}; edit freely or write your own)</span></label>
         <button type="button" className="btn-outline text-xs" onClick={() => onText(OUTLINE_EXAMPLE)}>Use the example</button>
       </div>
       <textarea id="outline-text" className="input font-mono text-sm" rows={9} spellCheck={false} maxLength={8000} value={text} onChange={(e) => onText(e.target.value)}

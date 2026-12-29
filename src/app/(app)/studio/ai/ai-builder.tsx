@@ -9,7 +9,7 @@ import { readReport } from '@/lib/ai/instruction-report';
 import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from '@/components/ui';
 import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
-import { OutlineBox } from './outline-box';
+import { OutlineBox, type PlanResponse } from './outline-box';
 import { FREE_KEY, freeTemplate, parseOutline, BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
 import { caseStudySceneCount } from '@/lib/ai/case-study';
 import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
@@ -54,6 +54,15 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
   const [templateKey, setTemplateKey] = useState('standard');
   const [outlineText, setOutlineText] = useState(''); const [outlineOk, setOutlineOk] = useState(false);
+  const [planText, setPlanText] = useState(''); const [plannedFrom, setPlannedFrom] = useState('');   // what the author typed, and what the current plan was made from
+  /** A plan from "Create my course plan": its lines fill the outline (still to be confirmed) and the settings it picked up are applied to the form. */
+  function applyPlan(p: PlanResponse) {
+    setOutlineText(p.lines.join('\n')); setOutlineOk(false); setPlannedFrom(planText.trim());
+    const st = p.settings;
+    if (st.courseType) setCourseType(st.courseType);
+    if (st.tone) { const preset = (TONE_PRESETS as readonly string[]).includes(st.tone); setCustomTone(!preset); }
+    setOpts((o) => ({ ...o, ...(st.questionCount ? { questionCount: st.questionCount } : {}), ...(st.tone ? { tone: st.tone } : {}), ...(st.audience ? { audience: st.audience } : {}) }));
+  }
   const isFree = templateKey === FREE_KEY;
   const allTemplates = [...BUILTIN_TEMPLATES, ...customTemplates];
   const template: CourseTemplate = isFree ? freeTemplate(parseOutline(outlineText).slots) : allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = isFree || !!template.slots;
@@ -98,7 +107,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('buildOverview', String(opts.buildOverview)); fd.append('bonusXp', String(opts.bonusXp));
-    fd.append('courseType', courseType); fd.append('template', templateKey); if (isFree) fd.append('customOutline', outlineText); if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    fd.append('courseType', courseType); fd.append('template', templateKey); if (isFree) { fd.append('customOutline', outlineText); if (plannedFrom) fd.append('planRequest', plannedFrom); } if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
     setJob({ id: '', status: 'queued', progress: 2, source_name: sourceLabel(files.map((f) => f.name)), provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
@@ -146,12 +155,12 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
                 })}
                 <button type="button" role="radio" aria-checked={isFree} onClick={() => chooseTemplate(freeTemplate([]))}
                   className={cn('text-left rounded-brand border p-3 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', isFree ? 'border-accent bg-accent/5' : 'border-line border-dashed hover:border-accent/50')}>
-                  <span className="flex items-baseline justify-between gap-2"><span className="font-medium">Your own outline</span><span className="text-xs text-muted shrink-0">you decide</span></span>
+                  <span className="flex items-baseline justify-between gap-2"><span className="font-medium">Describe your own course</span><span className="text-xs text-muted shrink-0">you decide</span></span>
                   <span className="block text-xs text-muted mt-0.5">Any plan you have</span>
-                  <span className="block text-sm mt-2">Write the scenes yourself, one per line. The course follows your outline and the report checks each line.</span>
+                  <span className="block text-sm mt-2">Say what you want in your own words, or write the scenes yourself. You review the plan, then the course follows it and the report checks each line.</span>
                 </button>
               </div>
-              {isFree && <OutlineBox text={outlineText} onText={(t) => { setOutlineText(t); setOutlineOk(false); }} confirmed={outlineOk} onConfirm={setOutlineOk} />}
+              {isFree && <OutlineBox text={outlineText} onText={(t) => { setOutlineText(t); setOutlineOk(false); }} confirmed={outlineOk} onConfirm={setOutlineOk} files={files} request={planText} onRequest={setPlanText} onPlan={applyPlan} />}
               <p className="text-xs text-muted mt-2">{withSlots ? 'The template decides which scenes the course has, and the report afterwards shows which were built. Length and interactive scenes follow the template.' : 'The standard course picks a varied mix of scenes for you.'}</p>
             </Section>
 
