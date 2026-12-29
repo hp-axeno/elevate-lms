@@ -10,6 +10,7 @@ import { cleanTone, isCourseType } from '@/lib/ai/course-types';
 import { detectKind } from '@/lib/ai/extract';
 import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
+import { resolveTemplate } from '@/lib/ai/templates';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -50,15 +51,19 @@ export async function POST(req: Request) {
         warnings.push(breachMessageForAuthor(count, 'Your instructions ask for something your organisation\'s AI rules forbid (the AI will not do it)'));
       }
     }
+    // The template the author picked. An unknown key means the Standard course; the template's own defaults are applied by the form, not here.
+    const template = resolveTemplate(form.get('template'));
     const asked = new Set(detectRequests(instructions).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
       tone: cleanTone(form.get('tone')),
+      templateKey: template.key,
       courseType: isCourseType(form.get('courseType')) ? String(form.get('courseType')) : 'general',
       audience: String(form.get('audience') ?? '').slice(0, 200),
       formats: String(form.get('formats') ?? 'mcq,true_false,multi,scenario').split(',').filter((f) => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(f)),
-      length: (['short', 'standard', 'long'].includes(String(form.get('length'))) ? form.get('length') : 'standard') as 'standard',
+      // a template with slots decides how many scenes there are, so its own length is used for the parts that depend on it (the case study size)
+      length: (template.slots ? template.defaults.length : ['short', 'standard', 'long'].includes(String(form.get('length'))) ? form.get('length') : 'standard') as 'standard',
       interactive: String(form.get('interactive') ?? 'true') !== 'false',
       // asking for a case study or an overview in the instructions counts as switching it on
       caseStudy: String(form.get('caseStudy') ?? 'true') !== 'false' || asked.has('case_study'),
