@@ -111,8 +111,11 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
     if (de) throw new Error(`The course was saved, but the job could not be marked as finished: ${de.message}`);
     const { error: re } = await db.from('ai_jobs').update({ options: { ...jobOptions, instruction_report: instructionReport } }).eq('id', jobId);
     if (re) console.error('[ai] could not save the instruction report:', re.message);
-    await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
-    await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
+    // The course is already saved and the job is done, so a failed notice or audit entry is logged and never undoes it.
+    const { error: ne } = await db.rpc('notify', { p_user: job.created_by, p_kind: 'ai_ready', p_title: 'AI course draft ready for review', p_body: `${course.title}: ${course.content.scenes.length} scenes and ${course.content.quiz.questions.length} questions, generated in ${(timings.total_ms / 1000).toFixed(1)}s`, p_link: `/studio/modules/${mod.id}`, p_channels: ['in_app', 'email'], p_mandatory: false });
+    if (ne) console.error('[ai] could not send the draft-ready notice:', ne.message);
+    const { error: ae } = await db.rpc('log_event_as', { p_actor: job.created_by, p_org: job.org_id, p_action: 'ai_generate', p_entity_type: 'modules', p_entity_id: mod.id, p_summary: `Generated "${course.title}" from ${label} (${course.provider}, ${(timings.total_ms / 1000).toFixed(1)}s)` });
+    if (ae) console.error('[ai] could not write the audit entry:', ae.message);
   } catch (e) {
     const { error: ee } = await db.from('ai_jobs').update({ status: 'error', error: (e as Error).message.slice(0, 500), timings, finished_at: new Date().toISOString() }).eq('id', jobId);
     if (ee) console.error('[ai] could not record the job error:', ee.message, '| original error:', (e as Error).message);

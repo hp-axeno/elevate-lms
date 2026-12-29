@@ -20,6 +20,13 @@ describe('every database write in the AI job runner has its error checked', () =
     expect(job).toMatch(/const \{ error: ee \} = await db\.from\('ai_jobs'\)\.update\(\{ status: 'error'/);
     expect(job).toMatch(/if \(ee\) console\.error\('\[ai\] could not record the job error:', ee\.message, '\| original error:'/);
   });
+  it('logs a failed notice or audit entry without undoing a finished course', () => {
+    expect(job).toMatch(/const \{ error: ne \} = await db\.rpc\('notify'/); expect(job).toMatch(/if \(ne\) console\.error\('\[ai\] could not send the draft-ready notice/);
+    expect(job).toMatch(/const \{ error: ae \} = await db\.rpc\('log_event_as', \{ p_actor: job\.created_by, p_org: job\.org_id, p_action: 'ai_generate'/); expect(job).toMatch(/if \(ae\) console\.error\('\[ai\] could not write the audit entry/);
+  });
+  it('leaves no bare awaited rpc call in the runner', () => {
+    expect(job.split('\n').filter((l) => /^\s*await db\.rpc\(/.test(l))).toEqual([]);
+  });
   it('leaves no bare awaited write in the runner', () => {
     const bare = job.split('\n').filter((l) => /^\s*await db\.from\(.*\)\.(update|insert|upsert|delete)\(/.test(l));
     expect(bare).toEqual([]);
