@@ -7,6 +7,9 @@ import { nativeSpeak, nativeStop, nativeVoiceAvailable } from '@/lib/native-spee
 import type { RenderedDef } from '@/lib/explainer/types';
 import { REWARD_BANNER_MS, XP_CHANGED_EVENT, rewardBanner, type RewardBanner } from '@/lib/explainer/reward';
 
+/** Breathing room kept below the player so its bottom edge is not flush with the window. */
+const FIT_BOTTOM_PX = 16;
+
 type Initial = { location: string; suspend: string; status: 'completed' | 'incomplete' | 'unknown' };
 /** Plays the quick overview at the top of a course page. The page acts as the learning system (LMS): it exposes the standard SCORM 2004 API object, the
  *  player inside the iframe finds it exactly as it would in any LMS, and every Commit is sent to the server, which decides progress and the reward. */
@@ -21,10 +24,12 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
   const wrap = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const expandedRef = useRef(false);
+  const refit = useRef<() => void>(() => undefined);   // asks the player to fit the window again (set once the page is ready)
   /** Full screen: the browser's own full screen where it allows it; otherwise (the Android app, some phones) the player simply covers the whole screen. */
   const setFull = useCallback((on: boolean) => {
     expandedRef.current = on; setExpanded(on);
     frame.current?.contentWindow?.postMessage({ explainer: 'fullscreen', on }, '*');
+    if (!on) setTimeout(() => refit.current(), 80);   // the width limit was cleared for full screen; set it again for the page
     try {
       if (on) void wrap.current?.requestFullscreen?.().catch(() => undefined);
       else if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -64,9 +69,24 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
       GetLastError: () => err, GetErrorString: () => '', GetDiagnostic: () => '',
     };
     (window as unknown as { API_1484_11?: unknown }).API_1484_11 = api;
+    // Free height on screen for the player: the window height minus the space above the player on the page (measured, so browser zoom is handled).
+    let lastFit = 0;
+    const sendFit = () => {
+      const f = frame.current;
+      if (expandedRef.current || !f) return;
+      const top = f.getBoundingClientRect().top + window.scrollY;
+      const h = Math.max(240, Math.round(window.innerHeight - top - FIT_BOTTOM_PX));
+      if (h === lastFit) return;
+      lastFit = h; frame.current?.contentWindow?.postMessage({ explainer: 'fit', h }, '*');
+    };
+    refit.current = () => { lastFit = 0; sendFit(); };
+    window.addEventListener('resize', sendFit);
     const onMsg = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      if (e.data?.explainer === 'height' && typeof e.data.h === 'number' && !expandedRef.current) setHeight(Math.min(1400, Math.max(200, e.data.h)));
+      if (e.data?.explainer === 'height' && typeof e.data.h === 'number' && !expandedRef.current) {
+        setHeight(Math.min(1400, Math.max(200, e.data.h)));
+        sendFit();   // the player has loaded, so tell it how much height this screen has
+      }
       if (e.data?.explainer === 'fullscreen' && e.data.toggle) setFull(!expandedRef.current);
       if (e.data?.explainer === 'speak' && typeof e.data.text === 'string') {
         void nativeSpeak(e.data.text, Number(e.data.rate) || 1);
@@ -79,7 +99,7 @@ export function ExplainerHost({ moduleId, def, initial, rewardXp }: { moduleId: 
     const warm = () => { try { frame.current?.contentWindow?.postMessage({ explainer: 'warm' }, '*'); } catch { /* the player warms up on Play instead */ } };
     const warmEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
     warmEvents.forEach((n) => window.addEventListener(n, warm, { once: true, passive: true }));
-    return () => { void nativeStop(); window.removeEventListener('message', onMsg); warmEvents.forEach((n) => window.removeEventListener(n, warm)); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
+    return () => { void nativeStop(); window.removeEventListener('message', onMsg); window.removeEventListener('resize', sendFit); warmEvents.forEach((n) => window.removeEventListener(n, warm)); delete (window as unknown as { API_1484_11?: unknown }).API_1484_11; };
   }, [moduleId, initial.location, initial.suspend, initial.status, rewardXp, setFull]);
   return (
     <section aria-labelledby="explainer-h" className="card overflow-hidden animate-rise">

@@ -1,0 +1,29 @@
+{
+  "slug": "09-flashcards-spaced",
+  "title": "Showroom and workshop terms: flashcards",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "intro": {
+    "heading": "Learn the language",
+    "body": "Twelve terms you will hear every day. For each card, read the term, try to recall the meaning, then reveal the answer and tell the truth about whether you knew it.",
+    "task": "A card you get right comes back later, and a card you miss comes back soon. A card is mastered after 3 correct answers in a row. Finish with 80% or more of your answers marked correct to pass. Your progress is saved.",
+    "start": "Start the first card"
+  },
+  "masteredAfter": 3,
+  "cards": [
+    { "id": "phev", "front": "Plug-in hybrid (PHEV)", "back": "A hybrid with a larger battery that you can charge from a socket, so short trips can be electric only." },
+    { "id": "regen", "front": "Regenerative braking", "back": "Recovers energy when the car slows down and puts it back into the battery." },
+    { "id": "handover", "front": "Handover", "back": "The moment a customer takes delivery of their car, including a walk-round of the controls and set-up." },
+    { "id": "interval", "front": "Service interval", "back": "How often a car should be serviced. The maker sets it, by time or by distance." },
+    { "id": "courtesy", "front": "Courtesy car", "back": "A car lent to a customer while theirs is being repaired, subject to availability and terms." },
+    { "id": "testdrive", "front": "Test drive", "back": "A drive that lets the customer experience the car before they decide." },
+    { "id": "warranty", "front": "Warranty", "back": "The maker’s promise to repair certain faults within its stated terms." },
+    { "id": "partex", "front": "Part exchange", "back": "The customer trades in their current car as part of the payment for the next one." },
+    { "id": "recall", "front": "Recall", "back": "A request from the maker to bring cars back so a safety or compliance issue can be fixed." },
+    { "id": "tread", "front": "Tyre tread", "back": "The grooves that grip the road and clear water. It wears down and must stay above the legal minimum." },
+    { "id": "dc", "front": "DC rapid charging", "back": "High-power charging that suits fast top-ups on longer journeys." },
+    { "id": "pdi", "front": "Pre-delivery inspection (PDI)", "back": "The checks carried out on a new car before it is handed to the customer." }
+  ],
+  "result": { "pass": "Well done. These terms are now yours.", "fail": "Finished, but too many answers were marked as missed. Run the deck again to lift your score.", "retry": "Study the deck again", "hardest": "Cards that gave you the most trouble" }
+}

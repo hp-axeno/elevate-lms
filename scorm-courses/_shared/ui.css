@@ -1,0 +1,44 @@
+/* Shared look for the demo courses. Colours come from tokens.css (generated from the app's brand tokens). */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--c-bg);color:var(--c-text);font:400 17px/1.55 var(--font-body)}
+h1,h2,h3{font-family:var(--font-heading);font-weight:500;line-height:1.2;margin:0 0 .4em}
+h1{font-size:1.6rem}h2{font-size:1.3rem}h3{font-size:1.1rem}
+p{margin:0 0 .8em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--c-primary);color:var(--c-primary-fg);padding:10px 14px;border-radius:var(--radius);z-index:10}
+.skip:focus{top:8px}
+:focus-visible{outline:3px solid var(--c-info);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--c-border);padding:12px 16px;max-width:1040px;margin:0 auto}
+.top h1{font-size:1.05rem;margin:0}
+.step{margin:0;color:var(--c-muted);font-size:.9rem}
+.preview{background:var(--c-surface-alt);border:1px solid var(--c-border);border-radius:var(--radius);padding:8px 12px;font-size:.9rem;margin:12px 0}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:10px 20px;border-radius:var(--radius);border:1px solid var(--c-primary);background:var(--c-primary);color:var(--c-primary-fg);font-weight:600}
+.btn.ghost{background:transparent;color:var(--c-text)}
+.btn:hover{filter:brightness(1.15)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:16px}
+.chip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600}
+.chip.good{color:var(--c-success-text)}.chip.mid{color:var(--c-warning-text)}.chip.bad{color:var(--c-danger)}
+.ring{width:140px;height:140px}.ring-bg{fill:none;stroke:var(--c-border);stroke-width:10}.ring-fg{fill:none;stroke-width:10;stroke-linecap:round}
+.ring.ok .ring-fg{stroke:var(--c-success)}.ring.no .ring-fg{stroke:var(--c-danger)}.ring-t{font:600 28px var(--font-heading);fill:var(--c-text)}
+.meter{height:12px;background:var(--c-surface-alt);border:1px solid var(--c-border);border-radius:999px;overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--c-accent);transition:width .5s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.end{max-width:720px;margin:8px auto}.endtop{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.endtop>div{flex:1 1 240px}.note{color:var(--c-muted);font-size:.9rem;margin-top:12px}
+.intro{max-width:720px;margin:8px auto}
+.q{max-width:720px}.qp{font-weight:700;font-size:1.1rem;margin-bottom:12px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;min-height:52px;padding:12px 14px;background:var(--c-bg);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--radius)}
+.opt:hover:not([disabled]){border-color:var(--c-accent);background:var(--c-surface)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c-primary);color:var(--c-primary-fg);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.opt.right{border:2px solid var(--c-success);background:var(--c-surface)}.opt.wrong{border:2px solid var(--c-danger);background:var(--c-surface)}
+.opt[disabled]{cursor:default}
+.qfb{display:none;margin-top:14px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--c-border);background:var(--c-surface)}
+.qfb.show{display:block}.qfb.ok{border-left:6px solid var(--c-success)}.qfb.no{border-left:6px solid var(--c-danger)}.qfb p{margin:0 0 10px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c-border);border-radius:999px;padding:4px 12px;background:var(--c-surface);font-weight:600;font-size:.9rem}
+/* Short windows (a small laptop, or a zoomed browser): tighter spacing so a screen fits without scrolling. */
+@media (max-height:760px){.wrap{padding:8px 16px}.top{padding:8px 16px}.preview{margin:6px 0;padding:6px 10px;font-size:.85rem}.card{padding:12px}h2{font-size:1.15rem}.btn{min-height:40px;padding:8px 16px}.opt{min-height:44px;padding:8px 12px}}
+@media (max-height:520px){html{font-size:14.5px}.card{padding:10px}.intro{margin:4px auto}h1,h2{margin-bottom:.25em}}

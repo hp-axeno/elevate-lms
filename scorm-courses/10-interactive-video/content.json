@@ -1,0 +1,213 @@
+{
+  "slug": "10-interactive-video",
+  "title": "Interactive video: the vehicle handover",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 7,
+  "intro": {
+    "heading": "Watch, decide, learn",
+    "body": "You will watch a short animated handover. The video stops five times and asks what the advisor should do. If you choose a weaker answer, the video shows that part again before you try once more.",
+    "task": "One point for each question you get right on the first try. You need 4 of 5 to pass. Captions are on and the video has no sound.",
+    "start": "Start the video"
+  },
+  "video": {
+    "mp4": "media/handover.mp4",
+    "webm": "media/handover.webm",
+    "label": "Animated handover scene"
+  },
+  "questions": [
+    {
+      "at": 15.5,
+      "segFrom": 0,
+      "review": [
+        0,
+        15.5
+      ],
+      "prompt": "The customer arrives to collect their car and looks a little nervous. What does the advisor do first?",
+      "options": [
+        "Start the paperwork straight away to save time.",
+        "Welcome them, ask what they most want help with, and agree the plan for the visit.",
+        "Hand over the keys so they can explore alone."
+      ],
+      "correct": 1,
+      "explain": "A warm welcome and a shared plan help a nervous customer feel in control."
+    },
+    {
+      "at": 31.5,
+      "segFrom": 16,
+      "review": [
+        80,
+        88
+      ],
+      "prompt": "The customer frowns at the touch screen and says it looks complicated. What is the best next step?",
+      "options": [
+        "Tell them they will work it out in time.",
+        "Show the three functions they will use most and let them try each one.",
+        "Read the whole manual aloud."
+      ],
+      "correct": 1,
+      "explain": "Showing a few key functions and letting the customer try them builds confidence quickly."
+    },
+    {
+      "at": 47.5,
+      "segFrom": 32,
+      "review": [
+        88,
+        96
+      ],
+      "prompt": "The customer asks how they will charge at home. What does the advisor do?",
+      "options": [
+        "Say it is easy and move on.",
+        "Explain how a home charge works, roughly how long it takes, and where to get help.",
+        "Tell them to ask an electrician."
+      ],
+      "correct": 1,
+      "explain": "Clear, practical information answers the worry and shows where support is."
+    },
+    {
+      "at": 63.5,
+      "segFrom": 48,
+      "review": [
+        96,
+        104
+      ],
+      "prompt": "The customer is about to sign. What should the advisor check first?",
+      "options": [
+        "That the customer has understood and agreed every item on the handover checklist.",
+        "That the customer signs quickly.",
+        "That the checklist can be completed later."
+      ],
+      "correct": 0,
+      "explain": "Sign-off only has meaning if every item has been explained and agreed."
+    },
+    {
+      "at": 79.5,
+      "segFrom": 64,
+      "review": [
+        64,
+        79.5
+      ],
+      "prompt": "The customer is leaving with the car. What is the best final step?",
+      "options": [
+        "Say goodbye and close the file.",
+        "Confirm how to reach you, when you will check in, and thank them.",
+        "Tell them to call the manufacturer with any questions."
+      ],
+      "correct": 1,
+      "explain": "A clear next contact keeps the relationship going after the car has left."
+    }
+  ],
+  "cues": [
+    {
+      "from": 0,
+      "to": 5,
+      "text": "A customer arrives to collect their new electric car."
+    },
+    {
+      "from": 5,
+      "to": 10,
+      "text": "The advisor greets them with a warm welcome."
+    },
+    {
+      "from": 10,
+      "to": 15.5,
+      "text": "The customer looks a little nervous. How should the advisor begin?"
+    },
+    {
+      "from": 16,
+      "to": 21,
+      "text": "Inside the car, the touch screen shows the main functions."
+    },
+    {
+      "from": 21,
+      "to": 26,
+      "text": "The advisor points out the controls the customer will use every day."
+    },
+    {
+      "from": 26,
+      "to": 31.5,
+      "text": "The customer frowns. The screen looks complicated."
+    },
+    {
+      "from": 32,
+      "to": 37,
+      "text": "Next, the car is connected to a charger."
+    },
+    {
+      "from": 37,
+      "to": 42,
+      "text": "The battery level rises while the advisor explains what is happening."
+    },
+    {
+      "from": 42,
+      "to": 47.5,
+      "text": "The customer asks how charging will work at home."
+    },
+    {
+      "from": 48,
+      "to": 53,
+      "text": "Back at the desk, the handover checklist comes out."
+    },
+    {
+      "from": 53,
+      "to": 58,
+      "text": "Each item is checked off, one at a time."
+    },
+    {
+      "from": 58,
+      "to": 63.5,
+      "text": "Two items are left before the customer signs."
+    },
+    {
+      "from": 64,
+      "to": 69,
+      "text": "The keys are handed over."
+    },
+    {
+      "from": 69,
+      "to": 75,
+      "text": "The customer drives away into the afternoon sun."
+    },
+    {
+      "from": 75,
+      "to": 79.5,
+      "text": "The advisor waves goodbye. What is the best final step?"
+    },
+    {
+      "from": 80,
+      "to": 84,
+      "text": "Review: the advisor slows down and shows three main functions."
+    },
+    {
+      "from": 84,
+      "to": 88,
+      "text": "The customer tries each one with the advisor beside them."
+    },
+    {
+      "from": 88,
+      "to": 92,
+      "text": "Review: the advisor explains the home charger step by step."
+    },
+    {
+      "from": 92,
+      "to": 96,
+      "text": "Charging time and where to get help are covered."
+    },
+    {
+      "from": 96,
+      "to": 100,
+      "text": "Review: one checklist item is still open."
+    },
+    {
+      "from": 100,
+      "to": 104,
+      "text": "The advisor goes through it with the customer before they sign."
+    }
+  ],
+  "result": {
+    "fail": "Watch again and look closely at the advisor's choices. You can retry now.",
+    "retry": "Watch again",
+    "review": "Your answers",
+    "pass": "You made good handover decisions. Well done."
+  }
+}

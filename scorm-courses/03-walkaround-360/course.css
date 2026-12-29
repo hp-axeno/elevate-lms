@@ -1,0 +1,17 @@
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.tab{min-height:44px;padding:8px 16px;border:1px solid var(--c-border);background:var(--c-bg);color:var(--c-text);border-radius:var(--radius);font-weight:600}
+.tab.on{background:var(--c-primary);color:var(--c-primary-fg);border-color:var(--c-primary)}.tab .small{font-weight:400;opacity:.85}.small{font-size:.85rem;color:var(--c-muted)}.tab.on .small{color:var(--c-primary-fg)}
+.stage{max-width:760px;margin:0 auto;touch-action:pan-y;user-select:none}
+.car{position:relative;border:1px solid var(--c-border);border-radius:var(--radius);background:linear-gradient(var(--c-surface) 0 80%,var(--c-surface-alt) 80%)}
+.car svg{display:block;width:100%;height:auto}
+.car .gd{fill:var(--c-surface-alt)}.car .gd2{fill:var(--c-surface)}
+.car .bd{fill:var(--c-accent)}.car .gl{fill:#cfd8e0}.car .lt{fill:#fff7c9;stroke:#27455c;stroke-width:3}.car .pn{fill:#1e1e1e}.car .sn{fill:#d9a520}.car .ty{fill:#1e1e1e}
+.car .hn{fill:#e6edf3}.car .pt{fill:#1e1e1e;opacity:.2}.car .ln{stroke:#fff;stroke-width:3}.car .ty2{fill:#1e1e1e}.car .rm{fill:#b9c4cf}
+.car .tl{fill:#b8362b}.car .pl{fill:#fff;stroke:#444;stroke-width:3}
+.car .ds{fill:#2a2f35}.car .dc{fill:#10151a;stroke:#78899a;stroke-width:2}.car .sw{fill:#1e1e1e}.car .sw2{fill:#2a2f35}.car .sc{fill:#10151a;stroke:#78899a;stroke-width:3}.car .ln2{stroke:#78899a;stroke-width:5;stroke-linecap:round}.car .vt{fill:#444}.car .cs{fill:#3a2a20}
+.hs{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #fff;background:var(--c-primary);color:var(--c-primary-fg);font:700 1.2rem var(--font-body);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.hs.seen{background:var(--c-success)}.hs.open{outline:3px solid var(--c-info);outline-offset:3px}
+.turn{display:flex;gap:12px;justify-content:center;margin:12px 0}
+.info{max-width:760px;margin:0 auto 12px;min-height:5.5em}.info h2{font-size:1.1rem}.info p{margin:0}
+.gate{max-width:760px;margin:0 auto;display:grid;gap:6px;justify-items:start}.gate p{margin:0}
+@media (prefers-reduced-motion:no-preference){.hs:not(.seen){animation:pulse 1.8s infinite}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(39,69,92,.55)}70%{box-shadow:0 0 0 14px rgba(39,69,92,0)}100%{box-shadow:0 0 0 0 rgba(39,69,92,0)}}.car{animation:fade .25s ease both}@keyframes fade{from{opacity:.4}to{opacity:1}}}

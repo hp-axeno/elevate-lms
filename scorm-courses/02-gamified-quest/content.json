@@ -1,0 +1,78 @@
+{
+  "slug": "02-gamified-quest",
+  "title": "Product knowledge quest",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "intro": {
+    "heading": "Your quest",
+    "body": "Four levels stand between you and the Product Knowledge badge. Read each level briefing, then answer three questions. Every correct answer earns XP, and a clean sweep earns a bonus.",
+    "task": "Levels unlock one after another. You need 10 of the 12 questions right to pass.",
+    "start": "Begin the quest"
+  },
+  "xpPerCorrect": 10,
+  "xpBonus": 10,
+  "levels": [
+    {
+      "id": "powertrains", "title": "Powertrains", "badge": "Powertrain Pro",
+      "blurb": "What is under the bonnet, and what is not.",
+      "cards": [
+        { "title": "Petrol and diesel", "text": "A combustion engine drives the car. Fuel goes in at a pump." },
+        { "title": "Hybrid (HEV)", "text": "An engine and an electric motor work together. The battery is topped up by the engine and by energy recovered when braking. You never plug it in." },
+        { "title": "Plug-in hybrid (PHEV)", "text": "A bigger battery that you can charge from a socket, so short trips can be electric only. The engine is still there for longer journeys." },
+        { "title": "Battery electric (BEV)", "text": "No combustion engine at all. The car is charged from an external supply and produces no exhaust emissions while driving." }
+      ],
+      "questions": [
+        { "prompt": "Which type can be charged from a socket and also has a petrol engine?", "options": ["Hybrid (HEV)", "Plug-in hybrid (PHEV)", "Battery electric (BEV)", "Petrol only"], "correct": 1, "explain": "A plug-in hybrid has a larger battery you can charge, plus an engine for longer trips." },
+        { "prompt": "What does a battery electric car NOT have?", "options": ["A battery", "An electric motor", "A combustion engine", "Brakes"], "correct": 2, "explain": "A battery electric car has no combustion engine." },
+        { "prompt": "How does a regular hybrid (HEV) mainly recharge its battery?", "options": ["By plugging in overnight", "From the engine and from braking energy", "From the car radio", "It never recharges"], "correct": 1, "explain": "A regular hybrid cannot be plugged in. It uses the engine and recovered braking energy." }
+      ]
+    },
+    {
+      "id": "charging", "title": "Charging basics", "badge": "Charge Champion",
+      "blurb": "How electric cars get their energy.",
+      "cards": [
+        { "title": "At home", "text": "A home charger is usually the slow and convenient option, often used overnight." },
+        { "title": "On the road", "text": "Public chargers vary a lot in speed. Rapid DC chargers are the fastest and suit longer journeys." },
+        { "title": "It slows near full", "text": "A battery charges fastest when it is lower and slows as it fills. This protects the battery." },
+        { "title": "It depends", "text": "Charging time depends on both the charger and the car, so avoid promising one fixed time." }
+      ],
+      "questions": [
+        { "prompt": "Which is usually fastest for topping up on a long journey?", "options": ["A rapid DC charger", "A domestic socket", "Waiting for sunshine", "A slow home charger"], "correct": 0, "explain": "Rapid DC chargers deliver the most power and suit long journeys." },
+        { "prompt": "Why does charging usually slow down as the battery gets close to full?", "options": ["The cable heats up the showroom", "The car reduces power to protect the battery", "The charger is broken", "It does not slow down"], "correct": 1, "explain": "The car lowers the charging power near full to protect the battery." },
+        { "prompt": "A customer asks how long charging takes. What is the best answer?", "options": ["Always 30 minutes", "It depends on the charger and the car. Let me show you for your usual routine.", "Nobody knows", "Longer than you would like"], "correct": 1, "explain": "Time depends on the charger and the car, so an honest, personalised answer builds trust." }
+      ]
+    },
+    {
+      "id": "assist", "title": "Safety assist", "badge": "Safety Scout",
+      "blurb": "Helpful technology, and who is still in charge.",
+      "cards": [
+        { "title": "Emergency braking", "text": "Warns the driver and can brake if it detects a likely collision." },
+        { "title": "Lane keep assist", "text": "Gently steers back if the car drifts out of its lane without the indicator on." },
+        { "title": "Adaptive cruise control", "text": "Keeps a chosen gap to the vehicle ahead, slowing and speeding up with it." },
+        { "title": "You are in charge", "text": "These systems assist. The driver remains responsible at all times." }
+      ],
+      "questions": [
+        { "prompt": "Which feature keeps a set gap to the vehicle in front?", "options": ["Lane keep assist", "Adaptive cruise control", "Tyre pressure monitor", "Parking sensors"], "correct": 1, "explain": "Adaptive cruise control manages the gap to the vehicle ahead." },
+        { "prompt": "What does lane keep assist do?", "options": ["Opens the garage door", "Nudges the steering back if you drift without indicating", "Chooses your route", "Locks the doors"], "correct": 1, "explain": "It gently corrects an unintended drift out of the lane." },
+        { "prompt": "With driver assistance switched on, who is responsible for the car?", "options": ["The car", "The dealer", "The driver", "Nobody"], "correct": 2, "explain": "Assistance systems help, but the driver remains responsible." }
+      ]
+    },
+    {
+      "id": "care", "title": "Ownership care", "badge": "Care Captain",
+      "blurb": "Small habits that keep a car safe and healthy.",
+      "cards": [
+        { "title": "Tyres", "text": "Check tyre pressures regularly, ideally when the tyres are cold." },
+        { "title": "Warning lights", "text": "A red warning generally means stop safely and get advice. An amber one means have it checked soon." },
+        { "title": "Servicing", "text": "Each car has its own service schedule. Regular servicing keeps a record that helps later." },
+        { "title": "Updates", "text": "Modern cars receive software updates, so ask the owner to keep them up to date." }
+      ],
+      "questions": [
+        { "prompt": "When is the best time to check tyre pressures?", "options": ["When the tyres are cold", "After a long fast drive", "Only at service time", "Never"], "correct": 0, "explain": "Tyres warm up while driving, which changes the reading, so check them cold." },
+        { "prompt": "A red warning light comes on while driving. What should the customer generally do?", "options": ["Ignore it", "Stop safely and get advice", "Turn the radio up", "Wait a week"], "correct": 1, "explain": "A red warning generally needs the driver to stop safely and get advice." },
+        { "prompt": "Where do you find the service schedule for a specific car?", "options": ["In a different brand's brochure", "In the car's own handbook or service plan", "On the dashboard clock", "Nowhere"], "correct": 1, "explain": "The handbook or service plan for that car sets out its schedule." }
+      ]
+    }
+  ],
+  "result": { "pass": "Quest complete. You know the products and you are ready to talk with customers.", "fail": "So close. Replay the levels to collect the badges you missed.", "retry": "Replay the quest" }
+}

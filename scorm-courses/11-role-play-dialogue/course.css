@@ -1,0 +1,14 @@
+.chatwrap{max-width:720px}
+.log{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:10px}
+.m{display:flex}.m.you{justify-content:flex-end}
+.b{max-width:85%;padding:10px 14px;border-radius:14px;border:1px solid var(--c-border)}
+.m.them .b{background:var(--c-surface);border-bottom-left-radius:3px}
+.m.you .b{background:var(--c-primary);color:var(--c-primary-fg);border-color:var(--c-primary);border-bottom-right-radius:3px}
+.b p{margin:0}.w{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px!important;opacity:.85}
+.earlier{text-align:center;color:var(--c-muted);font-size:.85rem}
+.typing{display:flex}.dotty{display:inline-flex;gap:5px;padding:12px 16px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px}
+.dotty i{width:8px;height:8px;border-radius:50%;background:var(--c-muted);display:block}
+.act{max-width:720px}.choices{border:0;margin:0;padding:0;display:grid;gap:10px}.choices legend{font-weight:700;margin-bottom:8px;padding:0}
+.coach{border-left:6px solid var(--c-accent)}.coach h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:1.05rem}.small{color:var(--c-muted);font-size:.9rem;font-family:var(--font-body)}
+.rev{padding-left:1.2em;margin:0 0 16px;display:grid;gap:10px}
+@media (prefers-reduced-motion:no-preference){.m.new{animation:pop .3s ease both}@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.dotty i{animation:bl 1s infinite ease-in-out}.dotty i:nth-child(2){animation-delay:.15s}.dotty i:nth-child(3){animation-delay:.3s}@keyframes bl{0%,80%,100%{opacity:.3}40%{opacity:1}}}

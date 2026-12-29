@@ -1,0 +1,188 @@
+{
+  "slug": "08-live-quiz",
+  "title": "Showroom showdown: the timed quiz",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 6,
+  "secondsPerQuestion": 20,
+  "extraTimeFactor": 2,
+  "basePoints": 100,
+  "timeBonusMax": 50,
+  "streakBonus": 25,
+  "streakBonusMax": 100,
+  "intro": {
+    "heading": "Race the clock",
+    "body": "Ten questions, 20 seconds each. Right answers score points. Answer quickly for a time bonus and keep a streak going for extra points. You also have three lifelines, one use each.",
+    "task": "Climb the leaderboard against five rivals. To pass, get at least 8 of 10 correct. The points decide your rank, and the number you get right decides whether you pass.",
+    "extraTime": "I need extra time (doubles the timer)",
+    "start": "Start the quiz"
+  },
+  "lifelines": {
+    "fifty": "50:50",
+    "time": "+10 seconds",
+    "swap": "Swap question"
+  },
+  "rivals": [
+    {
+      "name": "Ava",
+      "final": 1650
+    },
+    {
+      "name": "Jonas",
+      "final": 1480
+    },
+    {
+      "name": "Mei",
+      "final": 1300
+    },
+    {
+      "name": "Samir",
+      "final": 1100
+    },
+    {
+      "name": "Lucia",
+      "final": 850
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Which type of charging is usually fastest for a top-up on a long journey?",
+      "options": [
+        "A domestic socket",
+        "A rapid DC charger",
+        "A slow home charger",
+        "Waiting overnight"
+      ],
+      "correct": 1,
+      "explain": "Rapid DC chargers deliver the most power."
+    },
+    {
+      "prompt": "A red warning light comes on while driving. What should the driver generally do?",
+      "options": [
+        "Ignore it",
+        "Turn the radio up",
+        "Stop safely and get advice",
+        "Wait until the weekend"
+      ],
+      "correct": 2,
+      "explain": "A red warning generally means stop safely and get advice."
+    },
+    {
+      "prompt": "What does anti-lock braking (ABS) help with?",
+      "options": [
+        "Saving fuel",
+        "Keeping the wheels from locking so you can still steer when braking hard",
+        "Opening the boot",
+        "Cooling the cabin"
+      ],
+      "correct": 1,
+      "explain": "ABS stops the wheels locking under hard braking, so the driver can keep steering."
+    },
+    {
+      "prompt": "What does regenerative braking do?",
+      "options": [
+        "Cools the brakes",
+        "Recovers energy when slowing and stores it in the battery",
+        "Locks the doors",
+        "Washes the windscreen"
+      ],
+      "correct": 1,
+      "explain": "It recovers energy while slowing and puts it back into the battery."
+    },
+    {
+      "prompt": "A customer arrives upset. What should you do first?",
+      "options": [
+        "Explain the company policy",
+        "Acknowledge how they feel and listen",
+        "Ask them to come back later",
+        "Hand them a leaflet"
+      ],
+      "correct": 1,
+      "explain": "Acknowledging and listening lowers the temperature and shows you care."
+    },
+    {
+      "prompt": "When is the best time to check tyre pressures?",
+      "options": [
+        "After a long fast drive",
+        "When the tyres are cold",
+        "Never",
+        "Only at night"
+      ],
+      "correct": 1,
+      "explain": "Tyres heat up while driving, which changes the reading, so check them cold."
+    },
+    {
+      "prompt": "What is a pre-delivery inspection (PDI)?",
+      "options": [
+        "A test drive for the customer",
+        "Checks carried out on a new car before it is handed over",
+        "A finance check",
+        "A car wash"
+      ],
+      "correct": 1,
+      "explain": "A PDI is the set of checks done on a new car before delivery."
+    },
+    {
+      "prompt": "What does adaptive cruise control maintain?",
+      "options": [
+        "Cabin temperature",
+        "A set gap to the vehicle ahead",
+        "Tyre pressure",
+        "Music volume"
+      ],
+      "correct": 1,
+      "explain": "It keeps a chosen gap to the vehicle in front."
+    },
+    {
+      "prompt": "What should a handover focus on first?",
+      "options": [
+        "Rarely used features",
+        "The controls the customer will use every day",
+        "The company history",
+        "The price list"
+      ],
+      "correct": 1,
+      "explain": "Start with daily controls, then add extras if the customer is interested."
+    },
+    {
+      "prompt": "Which follow-up promise builds the most trust?",
+      "options": [
+        "I will be in touch soon.",
+        "Call us if you need us.",
+        "I will call you on Thursday afternoon to see how it is going.",
+        "We will see."
+      ],
+      "correct": 2,
+      "explain": "A named action on a named day can be checked."
+    }
+  ],
+  "spares": [
+    {
+      "prompt": "What is a service interval?",
+      "options": [
+        "How often a car should be serviced",
+        "A break between two test drives",
+        "The time a customer waits",
+        "A kind of warranty"
+      ],
+      "correct": 0,
+      "explain": "The maker sets the interval, by time or distance."
+    },
+    {
+      "prompt": "What is a recall?",
+      "options": [
+        "A discount event",
+        "A request to bring cars back so a safety issue can be fixed",
+        "A new model launch",
+        "A test drive"
+      ],
+      "correct": 1,
+      "explain": "The maker asks owners to return cars so a safety or compliance issue can be fixed."
+    }
+  ],
+  "result": {
+    "pass": "Fast and accurate. You made the podium of product knowledge.",
+    "fail": "Not enough correct answers to pass, whatever the points say. Try again.",
+    "retry": "Play again"
+  }
+}

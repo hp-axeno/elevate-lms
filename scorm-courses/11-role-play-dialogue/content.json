@@ -1,0 +1,85 @@
+{
+  "slug": "11-role-play-dialogue",
+  "title": "Role-play: the nervous first-time electric buyer",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 8,
+  "customer": { "name": "Sam", "role": "Customer, thinking of buying an electric car" },
+  "intro": {
+    "heading": "Your role-play",
+    "body": "Sam is interested in an electric car but nervous about charging and range. You are the advisor. Reply to Sam in six turns by choosing what you would say.",
+    "task": "After every reply you get instant coaching. You need at least 10 of 12 points to pass.",
+    "start": "Start the conversation"
+  },
+  "turns": [
+    {
+      "says": { "any": "I love the look of the electric model, but honestly I am nervous. What if I run out of charge somewhere?" },
+      "choices": [
+        { "text": "You will never run out. The range is huge.", "points": 0, "reply": "Never? That sounds too good to be true.", "coach": "Absolute promises damage trust. Nobody can guarantee “never”." },
+        { "text": "That is a really common worry. Tell me about your usual week, and we can see whether it fits.", "points": 2, "reply": "Okay, that is fair. Thank you for asking.", "coach": "You normalised the worry and asked a question before answering. That is exactly right." },
+        { "text": "Don’t worry, it will be fine. Everyone gets used to it.", "points": 1, "reply": "I hope so. I would just like some facts.", "coach": "Reassuring, but it does not answer the worry. Sam wants facts." }
+      ]
+    },
+    {
+      "says": {
+        "good": "Well, most days are short trips, then a longer drive at the weekend.",
+        "ok": "Hmm. Most days are short trips, and a longer drive at the weekend.",
+        "poor": "I have heard promises before. Most days are short trips, and sometimes a longer weekend drive."
+      },
+      "choices": [
+        { "text": "The range is shown on the display, so you will see it.", "points": 1, "reply": "That is something, I suppose.", "coach": "True, but it does not link to Sam’s routine." },
+        { "text": "Weekend drives are fine. You will not need to plan anything.", "points": 0, "reply": "Nothing at all? I am not sure I believe that.", "coach": "Longer journeys usually need a little planning. Saying otherwise sets Sam up to be disappointed." },
+        { "text": "Thanks. For daily trips, charging at home overnight often covers it. For longer drives, we can plan the stops together.", "points": 2, "reply": "That makes it feel manageable.", "coach": "You matched the answer to Sam’s routine and offered to plan together." }
+      ]
+    },
+    {
+      "says": {
+        "good": "That helps. I do not have a driveway though. Is that a problem?",
+        "ok": "Maybe. I do not have a driveway though. Is that a problem?",
+        "poor": "I am still not sure. And I do not have a driveway. Is that a problem?"
+      },
+      "choices": [
+        { "text": "No problem at all, there are chargers everywhere.", "points": 0, "reply": "Everywhere? Near me too?", "coach": "Availability varies a lot by area, so this overpromises." },
+        { "text": "It can make things harder, so let us look at the options: charging near home, at work, or something you could arrange. I would not promise before we check.", "points": 2, "reply": "I appreciate you being honest about that.", "coach": "Honest about the limit, and you offered to look at real options." },
+        { "text": "Lots of people manage without one.", "points": 1, "reply": "But would I?", "coach": "It may be true, but it is generic. Sam asked about Sam’s situation." }
+      ]
+    },
+    {
+      "says": {
+        "good": "Good point. A friend also told me cold weather makes the range drop. Is that true?",
+        "ok": "OK. A friend also told me cold weather makes the range drop. Is that true?",
+        "poor": "Hmm. A friend also told me cold weather makes the range drop. Is that true?"
+      },
+      "choices": [
+        { "text": "A bit, but nothing to worry about.", "points": 1, "reply": "How much is a bit?", "coach": "Partly right but dismissive. Sam wants to understand, not be waved away." },
+        { "text": "Your friend is right that it can. Cold and heating use extra energy, so range can be lower. I can show you how to plan for it.", "points": 2, "reply": "Good to know. I would rather hear it now.", "coach": "You confirmed the facts, explained why, and offered help." },
+        { "text": "No, weather makes no difference.", "points": 0, "reply": "That is not what my friend said.", "coach": "That is not accurate. Being caught out here would cost your credibility." }
+      ]
+    },
+    {
+      "says": {
+        "good": "Fair enough. What about cost? How does charging compare with fuel?",
+        "ok": "Right. What about cost? How does charging compare with fuel?",
+        "poor": "Well. What about cost? How does charging compare with fuel?"
+      },
+      "choices": [
+        { "text": "Charging is free at most places.", "points": 0, "reply": "Free? That seems unlikely.", "coach": "That is not true in general. Never guess about money." },
+        { "text": "It depends on where and when you charge, and home charging is often cheaper than public. Let us estimate it from your actual driving instead of guessing.", "points": 2, "reply": "That sounds sensible.", "coach": "You gave the honest general picture and offered a personal estimate." },
+        { "text": "Much cheaper, always.", "points": 1, "reply": "Always? Even on the road?", "coach": "Often true, but “always” is too strong, especially for public charging." }
+      ]
+    },
+    {
+      "says": {
+        "good": "I think I understand much more now. What would you suggest I do next?",
+        "ok": "I think I understand a bit more. What would you suggest I do next?",
+        "poor": "I still have doubts. What would you suggest I do next?"
+      },
+      "choices": [
+        { "text": "You should buy today, the price might go up.", "points": 0, "reply": "I do not like being pushed.", "coach": "Pressure tactics undo the trust you have built." },
+        { "text": "How about a longer test drive on your usual route? I will write down the charging options we discussed and call you on Thursday.", "points": 2, "reply": "Yes please. That is exactly what I needed.", "coach": "A concrete next step on Sam’s terms, with a named day for follow-up." },
+        { "text": "Come back when you are ready.", "points": 1, "reply": "All right. Perhaps.", "coach": "Polite, but it leaves everything to Sam and makes no commitment." }
+      ]
+    }
+  ],
+  "result": { "pass": "Well done. You listened, stayed honest and gave Sam a clear next step.", "fail": "Not quite there. Read the coaching below, then try the role-play again.", "retry": "Try the role-play again", "reviewHeading": "Coaching summary", "best": "Stronger reply" }
+}

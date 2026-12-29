@@ -1,0 +1,11 @@
+.chat{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:12px;max-width:720px}
+.msg{display:flex;gap:12px;align-items:flex-start}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 1.1rem var(--font-heading)}
+.bb{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:10px 14px}.bb p{margin:0}
+.who{font-weight:700;font-size:.85rem;margin-bottom:2px!important}.who span{font-weight:400;color:var(--c-muted)}
+.msg.nar .bb{background:var(--c-surface-alt);font-style:italic;width:100%}
+.actions{display:flex;gap:12px;flex-wrap:wrap;max-width:720px}
+.choices{border:0;margin:0;padding:0;max-width:720px;display:grid;gap:10px}.choices legend{font-weight:700;margin-bottom:8px;padding:0}
+.lesson{max-width:720px;border-left:6px solid var(--c-accent)}
+.cast{list-style:none;display:flex;flex-wrap:wrap;gap:12px 24px;padding:0;margin:0 0 12px}.cast li{display:flex;gap:10px;align-items:center}.small{color:var(--c-muted);font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){.msg.new{animation:pop .3s ease both}@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}

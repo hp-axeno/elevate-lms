@@ -1,0 +1,77 @@
+{
+  "slug": "12-escape-room",
+  "title": "The case of the missing sign-off",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 9,
+  "intro": {
+    "heading": "You are the inspector",
+    "body": "A customer says their new car was handed over without anyone checking it first, and the dealership cannot find the paperwork. You have been locked in the records area until you work out what happened. Each room hides a puzzle. Solve it to find a number, and unlock the next room.",
+    "task": "Five rooms. Solve a puzzle on your first try, without a hint, for full marks. Retries and hints are allowed but they cost points. You need 8 of 10 points to pass.",
+    "start": "Enter the first room"
+  },
+  "rooms": [
+    {
+      "id": "papers", "type": "match", "title": "The records office", "digit": "4",
+      "scene": "Four documents lie on the desk, but their labels have been mixed up. Each one proves something different about the car.",
+      "prompt": "Match each document to what it proves.",
+      "hint": "The pre-delivery checklist is about the car itself, before it left the dealership.",
+      "options": ["The car was checked before delivery", "The customer was shown the controls", "When maintenance is due", "What the maker will repair"],
+      "items": [
+        { "doc": "Pre-delivery inspection checklist", "correct": 0 },
+        { "doc": "Handover record", "correct": 1 },
+        { "doc": "Service plan", "correct": 2 },
+        { "doc": "Warranty booklet", "correct": 3 }
+      ],
+      "explain": "The checklist proves the car was checked, the handover record shows the customer was briefed, the service plan says when maintenance is due and the warranty says what the maker will repair.",
+      "reveal": "The desk drawer clicks open. Inside is a sticky note with a single number on it: 4."
+    },
+    {
+      "id": "odd", "type": "choice", "title": "The inspection record", "digit": "1",
+      "scene": "A torn page from a pre-delivery inspection record is pinned to the wall. One of its lines does not belong on an inspection checklist.",
+      "prompt": "Which line does not belong?",
+      "options": ["Tyre pressures checked", "Fluid levels checked", "Lights and indicators tested", "Customer’s favourite radio station", "Software and updates checked"],
+      "correct": 3,
+      "hint": "An inspection records the condition and readiness of the car.",
+      "explain": "A pre-delivery inspection records the condition and readiness of the car. Personal preferences belong somewhere else.",
+      "reveal": "Behind the torn page, a number is scratched into the wall: 1."
+    },
+    {
+      "id": "timeline", "type": "choice", "title": "The workshop whiteboard", "digit": "7",
+      "scene": "The whiteboard lists four jobs on the car, but the order has been rubbed out. Three witnesses left clues:\n1. The car was washed after the inspection.\n2. The handover happened last.\n3. The sign-off was written down straight after the inspection, before the wash.",
+      "prompt": "What is the correct order of events?",
+      "options": ["Inspection, wash, sign-off, handover", "Inspection, sign-off, wash, handover", "Sign-off, inspection, wash, handover", "Wash, inspection, sign-off, handover"],
+      "correct": 1,
+      "hint": "Start with the job that came last, then place the sign-off straight after the inspection.",
+      "explain": "Inspection, sign-off, wash, handover. A good record is signed straight after the checks are complete.",
+      "reveal": "The marker pen rolls onto the floor. Underneath it is a number: 7."
+    },
+    {
+      "id": "dates", "type": "choice", "title": "The computer screen", "digit": "9",
+      "scene": "The screen shows the record for this car:\nLine A: Handover completed on the 12th.\nLine B: Pre-delivery inspection completed on the 14th.\nLine C: Sign-off recorded on the 14th.",
+      "prompt": "What is wrong with this record?",
+      "options": ["Nothing, it looks fine", "The inspection and sign-off are dated after the handover, so they cannot have happened before delivery", "The handover was too early in the month", "The sign-off should say the 12th as well"],
+      "correct": 1,
+      "hint": "Compare the dates. Which came first, the handover or the inspection?",
+      "explain": "The inspection and sign-off are dated two days after the handover. They cannot have been done before the customer received the car.",
+      "reveal": "The screen flickers and shows a number: 9."
+    },
+    {
+      "id": "cabinet", "type": "lock", "title": "The locked cabinet", "code": "4179",
+      "scene": "A cabinet holds the full case file. Its four-digit lock needs the numbers you found, in the order you found them.",
+      "hint": "Look at the evidence board. Use the numbers from the first room to the last.",
+      "lockHint": "Type the four numbers from your evidence board, in order.",
+      "afterLock": "The cabinet opens. The case file confirms the dates on the screen. The car left the dealership with no inspection recorded.",
+      "prompt": "What is the most likely explanation, and what should you do?",
+      "options": ["The inspection was done twice", "The record was completed after the handover, so the inspection may not have been done before delivery. Report it so it can be investigated.", "The customer lost the form", "Change the dates so they match, to keep things tidy"],
+      "correct": 1,
+      "explain": "The record was filled in after the handover. That is a serious concern, so you report it and let it be investigated. You never alter dates to make a record look right.",
+      "reveal": "The final door swings open. Case solved."
+    }
+  ],
+  "solved": {
+    "heading": "Case solved",
+    "lessons": ["A pre-delivery inspection must be done and signed off before the customer receives the car.", "Records must be accurate and made at the time. Never back-date or change them.", "If a record does not add up, report it so it can be investigated."]
+  },
+  "result": { "pass": "Case closed. You spotted the problem and knew what to do about it.", "fail": "The case is solved, but too many hints and retries cost you points. Try again for a cleaner run.", "retry": "Play the case again" }
+}

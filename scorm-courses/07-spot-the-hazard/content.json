@@ -1,0 +1,32 @@
+{
+  "slug": "07-spot-the-hazard",
+  "title": "Spot the hazard: the busy workshop",
+  "language": "en",
+  "passMark": 80,
+  "minutes": 6,
+  "seconds": 90,
+  "extraTimeFactor": 2,
+  "falseAlarmPenalty": 0.5,
+  "intro": {
+    "heading": "Walk the workshop",
+    "body": "This workshop has 8 safety hazards, and a few things that look odd but are perfectly fine. Select the hazards before the timer runs out.",
+    "task": "You can select items with a mouse or touch, or move between them with Tab and press Enter. Choosing something that is actually safe costs half a point. You need 80% to pass.",
+    "extraTime": "I need extra time (doubles the timer)",
+    "start": "Start the timer"
+  },
+  "items": [
+    { "id": "oil", "kind": "hazard", "label": "Liquid on the floor by the walkway", "why": "Spilled oil is a slip hazard. Contain it with absorbent material, clean it up and mark the area until it is dry." },
+    { "id": "cabinet", "kind": "safe", "label": "Closed tool cabinet", "why": "This is fine. A closed cabinet keeps tools stored securely and out of the walkway." },
+    { "id": "grind", "kind": "hazard", "label": "Technician grinding at the bench", "why": "Grinding throws sparks and fragments. Eye protection, such as safety glasses or a face shield, must be worn." },
+    { "id": "hose", "kind": "hazard", "label": "Hose across the walkway", "why": "A hose lying across a walkway is a trip hazard. Route it overhead or coil it away after use." },
+    { "id": "firstaid", "kind": "safe", "label": "First-aid box on the wall", "why": "This is fine. The first-aid box is visible, mounted and easy to reach." },
+    { "id": "jack", "kind": "hazard", "label": "Car raised on a jack", "why": "Never work under a car held only by a jack. Use axle stands or a vehicle lift with the locks engaged." },
+    { "id": "cord", "kind": "hazard", "label": "Power cord on the bench", "why": "A damaged cord can cause electric shock or fire. Take the tool out of use, label it and report it." },
+    { "id": "shelf", "kind": "hazard", "label": "Tool on the edge of the high shelf", "why": "A tool balanced on a high edge can fall onto someone. Store tools securely, not on the edge." },
+    { "id": "extwall", "kind": "safe", "label": "Fire extinguisher on the wall", "why": "This is fine. It is mounted, visible and easy to reach." },
+    { "id": "can", "kind": "hazard", "label": "Open can near the grinding sparks", "why": "Flammable liquids belong in closed, labelled containers, away from sparks and heat." },
+    { "id": "boxes", "kind": "hazard", "label": "Fire extinguisher behind boxes", "why": "Emergency equipment must always be clear and easy to reach. Move the boxes and keep the area free." },
+    { "id": "bin", "kind": "safe", "label": "Closed metal bin", "why": "This is fine. A closed metal bin is the right place for oily rags." }
+  ],
+  "result": { "pass": "Sharp eyes. You noticed what matters and left the safe items alone.", "fail": "A few hazards got past you. Review them below, then walk the workshop again.", "retry": "Walk the workshop again", "missed": "Hazards you missed", "found": "Hazards you found", "alarms": "Things that were actually fine" }
+}
