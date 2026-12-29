@@ -63,6 +63,22 @@ describe('parseOutline: problems are named, never guessed', () => {
   it('whatever it accepts is valid for the generator and the report', () => { for (const t of [OUTLINE_EXAMPLE, 'Text: a\nKnowledge check: b']) expect(validateSlots(parseOutline(t).slots)).toEqual([]); });
 });
 
+describe('parseOutline: more plain words, and an honest note for things that are not scenes yet', () => {
+  it('understands chapter, lesson, episode, section, part and checkpoint', () => {
+    expect(types('Chapter: a\nLesson 2\nEpisodes: b\nSection: c\nPart: d').length).toBe(4);
+    expect(types('Chapter: a\nPart: d')).toEqual(['bullets', 'bullets']); expect(types('Check point: a\nCheckpoint: b')).toEqual(['knowledge_check', 'knowledge_check']);
+  });
+  it('video and animation lines get a plain note, never a guess, and still block the outline', () => {
+    for (const w of ['Video', 'videos', 'Animation', 'Animated video']) {
+      const r = parseOutline(`${w}: show the steps\nText: x`); expect(r.ok).toBe(false); expect(r.lines[0]!.problem).toMatch(/not available yet/); expect(r.lines[0]!.problem).toMatch(/pick one of the scene types/); expect(r.lines[0]!.suggestion).toBeUndefined();
+    }
+  });
+  it('every unrecognised line can be fixed by picking one of the 12 scene names, and each name works', () => {
+    for (const w of OUTLINE_WORDS) { const r = parseOutline(`${w.scene}: keep my text\nText: x`); expect(r.ok, w.scene).toBe(true); expect(r.slots[0]!.purpose).toBe('keep my text'); }
+    expect(OUTLINE_WORDS).toHaveLength(12);
+  });
+});
+
 describe('an outline drives generation and the report', () => {
   it('the free template asks the AI for exactly these scenes, in order', () => {
     const t = freeTemplate(parseOutline('Opening: a\nScenario: b\nRecap: c').slots); const p = slotPrompt(t, false);
@@ -90,7 +106,7 @@ describe('wiring', () => {
     expect(builder).toMatch(/if \(isFree\) fd\.append\('customOutline', outlineText\)/); expect(builder).toMatch(/\(isFree && !outlineOk\)/); expect(builder).toMatch(/setOutlineOk\(false\)/); expect(builder).toMatch(/<OutlineBox /);
   });
   it('the box explains the shape, shows each line, offers the example, and only confirms a fully understood outline', () => {
-    expect(box).toMatch(/Use the example/); expect(box).toMatch(/How to write it/); expect(box).toMatch(/Scene types you can use/); expect(box).toMatch(/Did you mean/); expect(box).toMatch(/disabled=\{!parsed\.ok \|\| confirmed\}/); expect(box).toMatch(/role="alert"/);
+    expect(box).toMatch(/Use the example/); expect(box).toMatch(/How to write it/); expect(box).toMatch(/Scene types you can use/); expect(box).toMatch(/Did you mean/); expect(box).toMatch(/Or pick one:/); expect(box).toMatch(/OUTLINE_WORDS\.map\(\(w\) => <button/); expect(box).toMatch(/keepText \? `\$\{word\}: \$\{l\.trim\(\)\}`/); expect(box).toMatch(/disabled=\{!parsed\.ok \|\| confirmed\}/); expect(box).toMatch(/role="alert"/);
   });
   it('uses no native select in the new box, and never says the banned word on screen', () => { expect(box).not.toMatch(/<select/); expect(box.replace(/\/\/.*$/gm, '')).not.toMatch(/explainer/i); expect(OUTLINE_EXAMPLE).not.toMatch(/explainer/i); });
 });

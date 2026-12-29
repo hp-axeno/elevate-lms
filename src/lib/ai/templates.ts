@@ -227,7 +227,7 @@ export const MAX_OUTLINE_LINES = 60;
 const ALIASES: Record<string, SlotType> = {
   opening: 'title', intro: 'title', introduction: 'title', title: 'title', welcome: 'title',
   text: 'text', paragraph: 'text', explanation: 'text',
-  'key points': 'bullets', 'key point': 'bullets', bullets: 'bullets', points: 'bullets', list: 'bullets', checklist: 'bullets', recap: 'bullets', summary: 'bullets', conclusion: 'bullets', 'wrap up': 'bullets',
+  'key points': 'bullets', 'key point': 'bullets', bullets: 'bullets', points: 'bullets', list: 'bullets', checklist: 'bullets', recap: 'bullets', summary: 'bullets', conclusion: 'bullets', 'wrap up': 'bullets', chapter: 'bullets', lesson: 'bullets', episode: 'bullets', section: 'bullets', part: 'bullets',
   callout: 'callout', highlight: 'callout', note: 'callout', tip: 'callout', 'key message': 'callout',
   'key number': 'stat', stat: 'stat', statistic: 'stat', number: 'stat', figure: 'stat',
   scenario: 'scenario', decision: 'scenario', case: 'scenario', story: 'scenario', situation: 'scenario',
@@ -236,8 +236,10 @@ const ALIASES: Record<string, SlotType> = {
   'expandable list': 'accordion', accordion: 'accordion', faq: 'accordion', expandable: 'accordion',
   'step by step': 'steps', steps: 'steps', process: 'steps', 'how to': 'steps',
   timeline: 'timeline', history: 'timeline',
-  'knowledge check': 'knowledge_check', check: 'knowledge_check', quiz: 'knowledge_check', quizzes: 'knowledge_check', question: 'knowledge_check', 'test yourself': 'knowledge_check',
+  'knowledge check': 'knowledge_check', check: 'knowledge_check', checkpoint: 'knowledge_check', 'check point': 'knowledge_check', quiz: 'knowledge_check', quizzes: 'knowledge_check', question: 'knowledge_check', 'test yourself': 'knowledge_check',
 };
+/** Things authors ask for that are not a scene type yet. They get a plain explanation instead of a guess. */
+const NOT_YET = new Set(['video', 'videos', 'animation', 'animations', 'animated', 'animated video']);
 const RECAP_WORDS = new Set(['recap', 'summary', 'conclusion', 'wrap up']);
 const OPENING_WORDS = new Set(['opening', 'intro', 'introduction', 'welcome']);
 
@@ -279,6 +281,10 @@ export function parseOutline(text: unknown): ParsedOutline {
     const colon = line.indexOf(':');
     const head = colon >= 0 ? line.slice(0, colon) : line; const rest = colon >= 0 ? line.slice(colon + 1).trim() : '';
     const key = lookup(head);
+    if (!key && NOT_YET.has(normWord(head))) {
+      lines.push({ n, raw: rawLine, ok: false, problem: `"${head.trim().slice(0, 40)}" scenes are not available yet. An animated video-style format is planned. For now, pick one of the scene types below.` });
+      return;
+    }
     if (!key) {
       const sug = suggestSceneWord(head); const word = head.trim().slice(0, 40);
       lines.push({ n, raw: rawLine, ok: false, problem: colon >= 0 || head.trim().split(' ').length <= 3 ? `"${word}" is not a scene type I know.` : 'Start the line with a scene type, then a colon, then what it should do.', ...(sug ? { suggestion: titleCase(sug) } : {}) });
@@ -320,8 +326,8 @@ Recap: what to remember`;
 
 /** The scene words to list under the box, with a few plain alternatives. */
 export const OUTLINE_WORDS: { scene: string; also: string }[] = [
-  { scene: 'Opening', also: 'intro, welcome' }, { scene: 'Text', also: 'paragraph, explanation' }, { scene: 'Key points', also: 'bullets, checklist, recap, summary' },
+  { scene: 'Opening', also: 'intro, welcome' }, { scene: 'Text', also: 'paragraph, explanation' }, { scene: 'Key points', also: 'bullets, checklist, recap, summary, chapter, lesson' },
   { scene: 'Callout', also: 'highlight, note, tip' }, { scene: 'Key number', also: 'stat, figure' }, { scene: 'Scenario', also: 'decision, case, story' },
   { scene: 'Comparison', also: 'versus, do and do not' }, { scene: 'Flip cards', also: 'flashcards, terms' }, { scene: 'Expandable list', also: 'faq' },
-  { scene: 'Step by step', also: 'steps, process, how to' }, { scene: 'Timeline', also: 'history' }, { scene: 'Knowledge check', also: 'quiz, question' },
+  { scene: 'Step by step', also: 'steps, process, how to' }, { scene: 'Timeline', also: 'history' }, { scene: 'Knowledge check', also: 'quiz, question, checkpoint' },
 ];

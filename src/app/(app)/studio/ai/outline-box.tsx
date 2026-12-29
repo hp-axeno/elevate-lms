@@ -8,9 +8,10 @@ import { OUTLINE_EXAMPLE, OUTLINE_WORDS, SLOT_LABEL, MAX_SLOTS, parseOutline } f
  */
 export function OutlineBox({ text, onText, confirmed, onConfirm }: { text: string; onText: (t: string) => void; confirmed: boolean; onConfirm: (v: boolean) => void }) {
   const parsed = parseOutline(text);
-  const fixLine = (n: number, word: string) => {
+  /** Replaces the scene word on line n. With a colon only the word before it changes. Without one, a suggestion replaces the whole (typo) line, and a pick keeps the author's text as the description. */
+  const fixLine = (n: number, word: string, keepText: boolean) => {
     const lines = text.split(/\r?\n/); let seen = 0;
-    const out = lines.map((l) => { if (!l.trim()) return l; seen += 1; if (seen !== n) return l; const colon = l.indexOf(':'); return colon >= 0 ? `${word}${l.slice(colon)}` : word; });
+    const out = lines.map((l) => { if (!l.trim()) return l; seen += 1; if (seen !== n) return l; const colon = l.indexOf(':'); return colon >= 0 ? `${word}${l.slice(colon)}` : keepText ? `${word}: ${l.trim()}` : word; });
     onText(out.join('\n'));
   };
   return (
@@ -44,7 +45,11 @@ export function OutlineBox({ text, onText, confirmed, onConfirm }: { text: strin
               ) : (
                 <span role="alert" className="min-w-0 flex-1 text-danger">
                   <AlertTriangle className="inline h-4 w-4 mr-1 -mt-0.5" aria-hidden="true" />{l.problem} <span className="text-muted">“{l.raw.slice(0, 80)}”</span>
-                  {l.suggestion && <> <button type="button" className="underline text-accent" onClick={() => fixLine(l.n, l.suggestion!)}>Did you mean “{l.suggestion}”? Use it</button></>}
+                  {l.suggestion && <> <button type="button" className="underline text-accent" onClick={() => fixLine(l.n, l.suggestion!, false)}>Did you mean “{l.suggestion}”? Use it</button></>}
+                  <span className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Pick a scene type for line ${l.n}`}>
+                    <span className="text-xs text-muted">Or pick one:</span>
+                    {OUTLINE_WORDS.map((w) => <button key={w.scene} type="button" className="chip border border-line text-[11px] text-ink hover:border-accent hover:text-accent" onClick={() => fixLine(l.n, w.scene, true)}>{w.scene}</button>)}
+                  </span>
                 </span>
               )}
             </li>
