@@ -2,7 +2,8 @@ import { after } from 'next/server';
 import { assertPerm, HttpError, jsonError } from '@/lib/session';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { loadAiSettings, recordBreach } from '@/lib/ai/guardrail-server';
-import { scanAuthorPrompt } from '@/lib/ai/guardrails';
+import { scanAuthorPrompt, RULE_LABELS } from '@/lib/ai/guardrails';
+import { detectRequests } from '@/lib/ai/instruction-report';
 import { summarisePii } from '@/lib/ai/pii';
 import { breachMessageForAuthor } from '@/lib/ai/breach';
 import { cleanTone, isCourseType } from '@/lib/ai/course-types';
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
     const instructions = String(form.get('instructions') ?? '').trim();
     const overridePii = String(form.get('overridePii') ?? '') === 'true' && s.perms.has('ai.guardrails.manage');
     const warnings: string[] = [];
+    let blockedRules: string[] = [];
     if (instructions) {
       if (!settings.guardrails.authorPromptsAllowed) throw new HttpError(403, 'Your organisation does not allow custom instructions for the AI. Remove them and try again.');
       if (instructions.length > settings.guardrails.maxPromptChars) throw new HttpError(400, `Your instructions are ${instructions.length} characters long; the limit is ${settings.guardrails.maxPromptChars}. Please shorten them.`);
@@ -43,10 +45,12 @@ export async function POST(req: Request) {
         throw new HttpError(422, `${summarisePii(pii)} ${breachMessageForAuthor(count, 'These instructions were stopped')}`);
       }
       if (rules.length) {
+        blockedRules = [...new Set(rules.map((r) => RULE_LABELS[r.rule]))];
         const count = await recordBreach(guard, { orgId: s.profile.org_id, userId: s.userId, kind: 'author_prompt_rule', detail: { rules: [...new Set(rules.map((r) => r.rule))] }, what: 'the instructions ask for content the AI rules forbid' });
         warnings.push(breachMessageForAuthor(count, 'Your instructions ask for something your organisation\'s AI rules forbid (the AI will not do it)'));
       }
     }
+    const asked = new Set(detectRequests(instructions).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
@@ -56,6 +60,9 @@ export async function POST(req: Request) {
       formats: String(form.get('formats') ?? 'mcq,true_false,multi,scenario').split(',').filter((f) => ['mcq', 'true_false', 'multi', 'scenario', 'match', 'ordering'].includes(f)),
       length: (['short', 'standard', 'long'].includes(String(form.get('length'))) ? form.get('length') : 'standard') as 'standard',
       interactive: String(form.get('interactive') ?? 'true') !== 'false',
+      // asking for a case study or an overview in the instructions counts as switching it on
+      caseStudy: String(form.get('caseStudy') ?? 'true') !== 'false' || asked.has('case_study'),
+      buildOverview: String(form.get('buildOverview') ?? 'true') !== 'false' || asked.has('overview'),
       bonusXp: Math.min(Math.max(Number(form.get('bonusXp') ?? 50), 0), 1000),
       catalogueIds: String(form.get('catalogues') ?? '').split(',').filter(Boolean),
     };
@@ -86,7 +93,7 @@ export async function POST(req: Request) {
         throw new HttpError(503, 'Your instructions could not be saved for audit, so nothing was generated. Please try again.');
       }
     }
-    after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: instructions || undefined, overridePii }));
+    after(() => runDocToCourse(job.id, uploads.map((u) => ({ name: u.file.name, bytes: u.bytes })), { ...opts, authorPrompt: instructions || undefined, overridePii, blockedRules }));
     return Response.json({ jobId: job.id, warnings }, { status: 202 });
   } catch (e) { return jsonError(e); }
 }
