@@ -17,17 +17,17 @@ const gen = (t: CourseTemplate | undefined, extra: Record<string, unknown> = {})
   { questionCount: 6, passMark: 70, tone: 'professional', length: t?.defaults.length ?? 'standard', caseStudy: false, interactive: true, template: t, ...extra }, { kind: 'offline' });
 
 describe('the built-in templates', () => {
-  it('are the Standard course plus four starters, with unique keys', () => {
-    expect(BUILTIN_TEMPLATES.map((t) => t.key)).toEqual(['standard', 'story', 'quick_reference', 'microlearning', 'policy_walkthrough']);
-    expect(new Set(BUILTIN_TEMPLATES.map((t) => t.key)).size).toBe(5);
-    expect(BUILTIN_TEMPLATES.map((t) => t.name)).toEqual(['Standard course', 'Story and scenario', 'Quick reference', 'Microlearning', 'Policy walkthrough']);
+  it('are the Standard course plus five starters, with unique keys', () => {
+    expect(BUILTIN_TEMPLATES.map((t) => t.key)).toEqual(['standard', 'story', 'quick_reference', 'microlearning', 'policy_walkthrough', 'animated_lesson']);
+    expect(new Set(BUILTIN_TEMPLATES.map((t) => t.key)).size).toBe(6);
+    expect(BUILTIN_TEMPLATES.map((t) => t.name)).toEqual(['Standard course', 'Story and scenario', 'Quick reference', 'Microlearning', 'Policy walkthrough', 'Animated lesson']);
   });
   it('keep the Standard course as the original recipe: no slots', () => { expect(STANDARD_TEMPLATE.slots).toBeNull(); });
   it('all have valid slots, sensible defaults and an opening and a recap', () => {
     for (const t of BUILTIN_TEMPLATES.filter((x) => x.slots)) {
       expect(validateSlots(t.slots), t.key).toEqual([]);
       expect(t.slots![0]).toMatchObject({ type: 'title', role: 'opening' });
-      expect(t.slots!.at(-1)!.role).toBe('recap');
+      if (t.key !== 'animated_lesson') expect(t.slots!.at(-1)!.role).toBe('recap');
       expect(t.defaults.questionCount).toBeGreaterThanOrEqual(3); expect(t.defaults.questionCount).toBeLessThanOrEqual(30);
       expect(['short', 'standard', 'long']).toContain(t.defaults.length);
       expect(t.slots!.length).toBeGreaterThanOrEqual(4); // enough suitable scenes for a Quick overview

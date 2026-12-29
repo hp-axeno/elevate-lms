@@ -43,6 +43,8 @@ export type ModuleContent = {
   scenes: Scene[];
   quiz: { pass_mark?: number; time_limit_sec?: number; shuffle?: boolean; questions: Question[] };
   sources?: { ref: string; excerpt: string; location?: string }[];
+  /** 'animated': made from the Animated lesson template, so the course page shows the animated lesson first and says so. */
+  format?: 'animated';
   /** Imported SCORM package: the course plays in the native SCORM player instead of scenes. */
   scorm?: { package_id: string; version: '1.2' | '2004'; title: string; launch: string; sco_count?: number; file_count?: number };
 };

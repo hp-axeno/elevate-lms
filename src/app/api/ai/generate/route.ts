@@ -11,7 +11,7 @@ import { detectKind } from '@/lib/ai/extract';
 import { checkUploads, sourceLabel } from '@/lib/ai/merge';
 import { runDocToCourse } from '@/lib/ai/job';
 import { resolveOrgTemplate } from '@/lib/ai/template-server';
-import { FREE_KEY, freeTemplate, parseOutline } from '@/lib/ai/templates';
+import { ANIMATED_KEY, FREE_KEY, clampChapters, freeTemplate, parseOutline, withChapters } from '@/lib/ai/templates';
 import { MAX_REQUEST_CHARS } from '@/lib/ai/plan';
 
 export const runtime = 'nodejs';
@@ -66,13 +66,16 @@ export async function POST(req: Request) {
       }
     }
     // The template the author picked. An unknown key means the Standard course; an organisation's own template is looked up for this organisation only; the template's own defaults are applied by the form, not here.
-    const template = outline ? freeTemplate(outline.slots) : await resolveOrgTemplate(guard, s.profile.org_id, form.get('template'));
+    const chapters = clampChapters(form.get('chapters'));
+    const template = outline ? freeTemplate(outline.slots) : withChapters(await resolveOrgTemplate(guard, s.profile.org_id, form.get('template')), chapters);
+    const animated = template.key === ANIMATED_KEY;
     const asked = new Set(detectRequests([instructions, planRequest].filter(Boolean).join('\n')).map((r) => r.topic));
     const opts = {
       questionCount: Math.min(Math.max(Number(form.get('questionCount') ?? 10), 3), 30),
       passMark: Math.min(Math.max(Number(form.get('passMark') ?? 70), 0), 100),
       tone: cleanTone(form.get('tone')),
       templateKey: template.key,
+      ...(animated ? { chapters } : {}),
       ...(outline ? { customSlots: outline.slots } : {}),
       courseType: isCourseType(form.get('courseType')) ? String(form.get('courseType')) : 'general',
       audience: String(form.get('audience') ?? '').slice(0, 200),
@@ -82,7 +85,8 @@ export async function POST(req: Request) {
       interactive: String(form.get('interactive') ?? 'true') !== 'false',
       // asking for a case study or an overview in the instructions counts as switching it on
       caseStudy: String(form.get('caseStudy') ?? 'true') !== 'false' || asked.has('case_study'),
-      buildOverview: String(form.get('buildOverview') ?? 'true') !== 'false' || asked.has('overview'),
+      // an animated lesson always builds its animated player: that is what the template is for
+      buildOverview: animated || String(form.get('buildOverview') ?? 'true') !== 'false' || asked.has('overview'),
       bonusXp: Math.min(Math.max(Number(form.get('bonusXp') ?? 50), 0), 1000),
       catalogueIds: String(form.get('catalogues') ?? '').split(',').filter(Boolean),
     };

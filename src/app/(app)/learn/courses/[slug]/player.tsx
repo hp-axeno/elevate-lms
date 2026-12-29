@@ -161,7 +161,12 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
         </div>
       )}
 
-      {stage === 'overview' && explainer && <div className="mb-6">{explainer}</div>}
+      {stage === 'overview' && explainer && (
+        <div className="mb-6">
+          {data.version.content.format === 'animated' && <p className="mb-2 text-sm" role="note"><b>Watch the animated lesson first.</b> <span className="text-muted">It has captions and a transcript. Then read the written lesson and take the quiz.</span></p>}
+          {explainer}
+        </div>
+      )}
       {stage === 'overview' && (
         <div className="grid lg:grid-cols-[1fr_320px] gap-6 animate-rise">
           <div className="card overflow-hidden">
@@ -173,6 +178,7 @@ export function ModulePlayer({ data, me, jobAids, myRating, sessions, preview, r
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-muted" />{m.duration_min} min</span>
                 <span className="flex items-center gap-1.5"><BookOpen className="h-4 w-4 text-muted" />{scenes.length} scenes</span>
+                {data.version.content.format === 'animated' && explainer && <span className="chip border border-line">Animated lesson</span>}
               </div>
               {data.blocked_by.length > 0 ? (
                 <div className="mt-6 card p-4 bg-warning/5 border-warning/30 flex gap-3"><Lock className="h-5 w-5 text-warning" /><div><p className="font-medium">Complete the prerequisite first</p>

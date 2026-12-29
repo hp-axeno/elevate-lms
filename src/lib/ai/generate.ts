@@ -400,7 +400,7 @@ export async function generateCourse(title: string, sections: Section[], o: GenO
     instructionNotes: course.instruction_notes, slotReport: o.template ? matchSlots(o.template, scenes) : null,
     title: tidyText(course.title).slice(0, 200) || title, description: tidyText(course.description), topic: course.topic || 'General', tags: (course.tags ?? []).slice(0, 8), provider: used, refIssues,
     duration: Math.max(5, Math.round(words / 140 + scenes.length * 0.4 + questions.length * 0.6)),
-    content: { scenes, quiz: { pass_mark: o.passMark, shuffle: true, time_limit_sec: questions.length * 35, questions }, sources: sections.map((s) => ({ ref: s.ref, excerpt: s.text.slice(0, 600), location: s.location })) },
+    content: { ...(o.template?.key === 'animated_lesson' ? { format: 'animated' as const } : {}), scenes, quiz: { pass_mark: o.passMark, shuffle: true, time_limit_sec: questions.length * 35, questions }, sources: sections.map((s) => ({ ref: s.ref, excerpt: s.text.slice(0, 600), location: s.location })) },
   };
 }
 

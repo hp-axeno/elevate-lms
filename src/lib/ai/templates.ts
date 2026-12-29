@@ -30,6 +30,39 @@ export const MAX_PURPOSE = 200;
 
 const S = (type: SlotType, purpose: string, extra: Partial<Slot> = {}): Slot => ({ type, purpose, required: true, ...extra });
 
+// ---------------------------------------------------------------- Animated lesson: the course plays as an animated, narrated lesson of N chapters
+export const ANIMATED_KEY = 'animated_lesson';
+export const MIN_CHAPTERS = 4;      // the animated player needs at least 4 content scenes, and fits at most 6 (it adds its own intro and recap)
+export const MAX_CHAPTERS = 6;
+export const DEFAULT_CHAPTERS = 5;
+/** Scene types that turn into clean animated screens (see explainer/from-course.ts). A chapter is one idea in a few short points. */
+const CHAPTER_TYPES: SlotType[] = ['bullets', 'comparison', 'flipcards', 'bullets', 'steps', 'bullets'];
+const CHAPTER_PURPOSE: Record<string, string> = {
+  bullets: 'one idea in 3 or 4 short points, each under 20 words',
+  steps: 'a short process in 3 to 5 stages, each stage a few words',
+  comparison: 'two things side by side, 2 or 3 short points on each side',
+  flipcards: '2 to 4 key terms or questions with a short answer on the back',
+};
+export const clampChapters = (n: unknown): number => { const v = n === null || n === undefined || n === '' ? NaN : Math.round(Number(n)); return Number.isFinite(v) ? Math.min(Math.max(v, MIN_CHAPTERS), MAX_CHAPTERS) : DEFAULT_CHAPTERS; };
+
+/** The Animated lesson template for a number of chapters. The course is built normally, then the animated player is built from its chapters. */
+export function animatedTemplate(chapters: number = DEFAULT_CHAPTERS): CourseTemplate {
+  const n = clampChapters(chapters);
+  const slots: Slot[] = [
+    S('title', 'Open the lesson: say in one sentence what the learner will be able to do.', { role: 'opening' }),
+    ...Array.from({ length: n }, (_, i): Slot => { const type = CHAPTER_TYPES[i]!; return S(type, `Chapter ${i + 1}: ${CHAPTER_PURPOSE[type]}.`); }),
+    S('knowledge_check', 'A quick check on the most important point of the lesson.'),
+  ];
+  return {
+    key: ANIMATED_KEY, name: 'Animated lesson', bestFor: 'Short, watchable lessons',
+    description: `The course plays as an animated, narrated lesson of ${n} chapters with captions and a transcript, then the written lesson and the quiz.`,
+    guidance: 'This course will be shown as an animated, narrated lesson, so write for the ear and the screen. One idea per chapter. Short sentences. Never more than 4 points per chapter. Use the source wording for rules and numbers and never add facts.',
+    slots, defaults: { length: 'standard', questionCount: 6, courseType: 'general', interactive: true, caseStudy: false, buildOverview: true },
+  };
+}
+/** A template for a chosen number of chapters; any other template is returned unchanged. */
+export const withChapters = (t: CourseTemplate, chapters: unknown): CourseTemplate => (t.key === ANIMATED_KEY ? animatedTemplate(clampChapters(chapters)) : t);
+
 export const STANDARD_TEMPLATE: CourseTemplate = {
   key: 'standard', name: 'Standard course', bestFor: 'Any document', slots: null,
   description: 'The original recipe: an opening, a varied mix of scenes, a scenario and a recap. The length setting decides how many scenes.',
@@ -105,6 +138,7 @@ export const BUILTIN_TEMPLATES: CourseTemplate[] = [
     ],
     defaults: { length: 'standard', questionCount: 10, courseType: 'compliance', interactive: true, caseStudy: false, buildOverview: true, formats: ['scenario', 'mcq', 'true_false', 'multi'] },
   },
+  animatedTemplate(),
 ];
 
 export const getTemplate = (key: unknown): CourseTemplate | undefined => BUILTIN_TEMPLATES.find((t) => t.key === key);

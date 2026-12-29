@@ -10,7 +10,7 @@ import { Bar, Field, StatusPill, Switch, Tabs, toast, Select, useConfirm } from 
 import { COURSE_TYPES, TONE_MAX, TONE_PRESETS } from '@/lib/ai/course-types';
 import { LENGTHS, estimateOutline, type LengthKey } from '@/lib/ai/outline';
 import { OutlineBox, type PlanResponse } from './outline-box';
-import { FREE_KEY, freeTemplate, parseOutline, BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
+import { ANIMATED_KEY, DEFAULT_CHAPTERS, MIN_CHAPTERS, MAX_CHAPTERS, withChapters, FREE_KEY, freeTemplate, parseOutline, BUILTIN_TEMPLATES, STANDARD_TEMPLATE, SLOT_LABEL, getTemplate, templateOutline, type CourseTemplate } from '@/lib/ai/templates';
 import { caseStudySceneCount } from '@/lib/ai/case-study';
 import { checkUploads, MAX_FILES, sourceLabel } from '@/lib/ai/merge';
 import { cn, relTime } from '@/lib/utils';
@@ -53,6 +53,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
   const [job, setJob] = useState<Job | null>(null); const [elapsed, setElapsed] = useState(0); const started = useRef(0);
   const [jobs, setJobs] = useState(initial); const [showRules, setShowRules] = useState(false);
   const [templateKey, setTemplateKey] = useState('standard');
+  const [chapters, setChapters] = useState(DEFAULT_CHAPTERS);
   const [outlineText, setOutlineText] = useState(''); const [outlineOk, setOutlineOk] = useState(false);
   const [planText, setPlanText] = useState(''); const [plannedFrom, setPlannedFrom] = useState('');   // what the author typed, and what the current plan was made from
   /** A plan from "Create my course plan": its lines fill the outline (still to be confirmed) and the settings it picked up are applied to the form. */
@@ -65,7 +66,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
   }
   const isFree = templateKey === FREE_KEY;
   const allTemplates = [...BUILTIN_TEMPLATES, ...customTemplates];
-  const template: CourseTemplate = isFree ? freeTemplate(parseOutline(outlineText).slots) : allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE; const withSlots = isFree || !!template.slots;
+  const template: CourseTemplate = isFree ? freeTemplate(parseOutline(outlineText).slots) : withChapters(allTemplates.find((t) => t.key === templateKey) ?? getTemplate(templateKey) ?? STANDARD_TEMPLATE, chapters); const isAnimated = template.key === ANIMATED_KEY; const withSlots = isFree || !!template.slots;
   const outline = withSlots ? templateOutline(template, { questionCount: opts.questionCount, bonusXp: opts.bonusXp, caseStudy: opts.caseStudy, caseScenes: caseStudySceneCount(template.defaults.length) })
     : estimateOutline({ length: opts.length as LengthKey, questionCount: opts.questionCount, interactive: opts.interactive, caseStudy: opts.caseStudy, bonusXp: opts.bonusXp });
   /** Picking a template fills the form with that template's defaults; the author can still change every one of them. */
@@ -107,7 +108,7 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
     const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('questionCount', String(opts.questionCount)); fd.append('passMark', String(opts.passMark));
     fd.append('tone', opts.tone); fd.append('audience', opts.audience); fd.append('formats', opts.formats.join(',')); fd.append('catalogues', opts.catalogues.join(','));
     fd.append('length', opts.length); fd.append('interactive', String(opts.interactive)); fd.append('caseStudy', String(opts.caseStudy)); fd.append('buildOverview', String(opts.buildOverview)); fd.append('bonusXp', String(opts.bonusXp));
-    fd.append('courseType', courseType); fd.append('template', templateKey); if (isFree) { fd.append('customOutline', outlineText); if (plannedFrom) fd.append('planRequest', plannedFrom); } if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
+    fd.append('courseType', courseType); fd.append('template', templateKey); if (isAnimated) fd.append('chapters', String(chapters)); if (isFree) { fd.append('customOutline', outlineText); if (plannedFrom) fd.append('planRequest', plannedFrom); } if (rules.promptsAllowed && instructions.trim()) fd.append('instructions', instructions.trim()); if (rules.canOverride && override) fd.append('overridePii', 'true');
     setBlocked(null);
     started.current = Date.now(); setElapsed(0);
     setJob({ id: '', status: 'queued', progress: 2, source_name: sourceLabel(files.map((f) => f.name)), provider: null, timings: {}, result_module_id: null, error: null, created_at: new Date().toISOString() });
@@ -201,7 +202,8 @@ export function AiBuilder({ jobs: initial, catalogues, provider, rules, customTe
                         {TONE_PRESETS.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}<option value="__custom">Write my own…</option></Select>}
                 </Field>
                 <div className="sm:col-span-2"><Switch checked={opts.caseStudy} onChange={(v) => setOpts({ ...opts, caseStudy: v })} label="Include a case study" /><p className="text-xs text-muted mt-1 pl-11">A short illustrative case with decisions, built only from your documents. Short courses get a compact one.</p></div>
-                <div className="sm:col-span-2"><Switch checked={opts.buildOverview} onChange={(v) => setOpts({ ...opts, buildOverview: v })} label="Also build a Quick overview" /><p className="text-xs text-muted mt-1 pl-11">A short animated, read-aloud summary built from the course scenes. It needs at least 4 suitable scenes, and the report after generating tells you if it could not be built.</p></div>
+                {isAnimated && <div className="sm:col-span-2"><Stepper label="Chapters" value={chapters} min={MIN_CHAPTERS} max={MAX_CHAPTERS} onChange={setChapters} /><p className="text-xs text-muted mt-1">Each chapter becomes one animated scene with read-aloud voice. The animated lesson is always built.</p></div>}
+                <div className="sm:col-span-2"><Switch disabled={isAnimated} checked={opts.buildOverview || isAnimated} onChange={(v) => setOpts({ ...opts, buildOverview: v })} label="Also build a Quick overview" /><p className="text-xs text-muted mt-1 pl-11">A short animated, read-aloud summary built from the course scenes. It needs at least 4 suitable scenes, and the report after generating tells you if it could not be built.</p></div>
                 <Field label="Audience (optional)" className="sm:col-span-2"><input className="input" placeholder="e.g. Sales Consultants" value={opts.audience} onChange={(e) => setOpts({ ...opts, audience: e.target.value })} /></Field>
               </div>
             </Section>

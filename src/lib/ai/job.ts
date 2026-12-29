@@ -13,10 +13,10 @@ import { buildReport, checkRequests, detectRequests, settingsUsed, type Overview
 import { isCaseStudyScene } from './case-study';
 import { saveOverview } from '../explainer/save';
 import { resolveOrgTemplate } from './template-server';
-import { FREE_KEY, freeTemplate, validateSlots, type Slot } from './templates';
+import { ANIMATED_KEY, FREE_KEY, freeTemplate, validateSlots, withChapters, type Slot } from './templates';
 
 /** Runs a document-to-course job in the background; progress is written to ai_jobs for the UI to poll. */
-export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[]; templateKey?: string; customSlots?: Slot[] }) {
+export async function runDocToCourse(jobId: string, files: { name: string; bytes: Uint8Array }[], opts: GenOptions & { catalogueIds?: string[]; bonusXp?: number; overridePii?: boolean; buildOverview?: boolean; blockedRules?: string[]; templateKey?: string; customSlots?: Slot[]; chapters?: number }) {
   const db = supabaseAdmin();
   const t0 = Date.now(); const timings: Record<string, number> = {};
   const step = async (status: string, progress: number, extra: Record<string, unknown> = {}) => {
@@ -68,7 +68,7 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
       ? { ...settings, brandVoice: { ...settings.brandVoice, preferredWording: [...settings.brandVoice.preferredWording, { avoid: 'customer', use: customer }] } } : settings;
     // An author's own outline travels with the job; it is checked again here, and a bad one stops the job rather than quietly changing the layout.
     if (opts.templateKey === FREE_KEY && validateSlots(opts.customSlots).length) throw new Error('The outline could not be read, so nothing was generated. Please try again.');
-    const template = opts.templateKey === FREE_KEY ? freeTemplate(opts.customSlots!) : await resolveOrgTemplate(db, job.org_id, opts.templateKey);
+    const template = opts.templateKey === FREE_KEY ? freeTemplate(opts.customSlots!) : withChapters(await resolveOrgTemplate(db, job.org_id, opts.templateKey), opts.chapters);
     const course = await generateCourse(doc.title, doc.sections, { ...opts, template, audience: opts.audience || settings.brandVoice.audience || undefined, system: buildSystem(withTerm), maxPromptChars: settings.guardrails.maxPromptChars }, provider);
     const report = scanCourse(course.content, withTerm, doc.sections.map((s) => s.text).join('\n'), { version, refIssues: course.refIssues });
     // Safety net: personal data in what the AI wrote stops the job before anything is saved.
@@ -103,6 +103,8 @@ export async function runDocToCourse(jobId: string, files: { name: string; bytes
         }
       } catch (e) { console.error('[ai] quick overview skipped:', (e as Error).message); overview.reason = 'The Quick overview could not be saved. You can try again from the Overview tab.'; }
     }
+    // An animated lesson that could not be animated is a normal written course. Say so plainly in the report instead of leaving the author to find out.
+    if (template.key === ANIMATED_KEY && !overview.built) overview.reason = `The animated lesson could not be built, so this is a normal written course. ${overview.reason ?? ''}`.trim();
     const facts = { overview, caseStudyIncluded: course.content.scenes.some(isCaseStudyScene), questionsMade: course.content.quiz.questions.length, questionsSetting: opts.questionCount, scenesMade: course.content.scenes.length };
     const instructionReport = buildReport({ settings: settingsUsed({ ...opts, template: template.slots ? template.name : undefined, buildOverview: overview.built || opts.buildOverview !== false }, files.length, !!opts.authorPrompt, opts.blockedRules?.length ?? 0),
       checked: checkRequests(reqs, facts), ai: course.instructionNotes, blocked: opts.blockedRules, overview, template: course.slotReport });
